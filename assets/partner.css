@@ -767,3 +767,18 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt .pt-dialog .pt-upi-frame { width: 224px; }
 .pt .pt-dialog .pt-upi-qr { width: 200px; height: 200px; }
 @media (hover: hover) and (pointer: fine) { .pt .pt-upi-app { display: none; } }
+
+/* Payment screenshot: one big tap area with a preview */
+.pt .pt-shot { position: relative; display: block; cursor: pointer; border-radius: 18px; border: 2px dashed var(--border-strong); background: var(--surface); overflow: hidden; transition: border-color .15s, background .15s; }
+.pt .pt-shot:hover, .pt .pt-shot:focus-within { border-color: var(--accent); }
+.pt .pt-shot input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.pt .pt-shot-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px 16px; text-align: center; pointer-events: none; }
+.pt .pt-shot-ico { font-size: 30px; line-height: 1; }
+.pt .pt-shot-empty b { font-size: 16px; color: var(--accent); }
+.pt .pt-shot-empty small { font-size: 13px; color: var(--muted); }
+.pt .pt-shot-img { display: block; max-height: 320px; width: 100%; object-fit: contain; background: var(--bg); pointer-events: none; }
+.pt .pt-shot-change { display: none; position: absolute; right: 10px; bottom: 10px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(11, 16, 32, .7); color: #fff; pointer-events: none; }
+.pt .pt-shot-img[hidden] { display: none; }
+.pt .pt-shot.has { border-style: solid; border-color: var(--accent); }
+.pt .pt-shot.has .pt-shot-empty { display: none; }
+.pt .pt-shot.has .pt-shot-change { display: block; }

@@ -1,5 +1,5 @@
 <?php
-// Partner: money with Looma — balance, what is due, "I paid" (amount + UTR + screenshot), payout of COD money,
+// Partner: money with Looma — balance, what is due, "I paid" (amount + payment screenshot), payout of COD money,
 // statement. (GST invoices are sent by Looma separately, not shown here.)
 require __DIR__ . '/../inc/bootstrap.php';
 require __DIR__ . '/../inc/partner_money.php';
@@ -127,15 +127,17 @@ partner_head('Money', 'money', $pu);
         <p class="pt-hint">Chat with Looma on WhatsApp — we send you the payment QR code.</p>
         <a class="pt-btn filled wide pt-wa" href="<?= h(partner_recharge_link($p, (float)($suggest !== '' ? $suggest : 0), $poFor['ref'] ?? '')) ?>" target="_blank" rel="noopener">Get the QR on WhatsApp</a>
       <?php endif; ?></div></li>
-    <li><span class="pt-stepn">3</span><div class="pt-stepb"><b>Send the proof</b>
-      <div class="pt-fields">
-        <label><span>UTR / reference</span><input name="ref" maxlength="100" value="<?= h($_POST['ref'] ?? '') ?>" placeholder="12-digit number in your UPI app"></label>
-        <label><span>Payment screenshot</span><input type="file" name="proof" accept="image/jpeg,image/png,image/webp"></label>
-      </div></div></li>
+    <li><span class="pt-stepn">3</span><div class="pt-stepb"><b>Add the payment screenshot</b>
+      <label class="pt-shot" id="ptShot"><input type="file" name="proof" accept="image/jpeg,image/png,image/webp" required>
+        <span class="pt-shot-empty"><span class="pt-shot-ico" aria-hidden="true">📸</span><b>Add screenshot</b><small>The “payment successful” screen from your UPI app</small></span>
+        <img class="pt-shot-img" alt="Your payment screenshot" hidden><span class="pt-shot-change">Change</span></label>
+      </div></li>
   </ol>
   <button class="pt-btn filled wide">Send to Looma</button>
   <p class="pt-hint" style="text-align:center">Looma checks it and adds it to your <?= partner_prepays($p) ? 'wallet' : 'account' ?> — waiting orders then go ahead by themselves.<?php if ($hasQr): ?> <a class="pt-wa-link" style="display:inline" href="<?= h(partner_recharge_link($p, 0)) ?>" target="_blank" rel="noopener">Questions? WhatsApp Looma</a><?php endif; ?></p>
 </form>
+<script>(function () { var s = document.getElementById('ptShot'), i = s.querySelector('input'), im = s.querySelector('img');
+  i.addEventListener('change', function () { var f = i.files[0]; s.classList.toggle('has', !!f); if (f) { im.src = URL.createObjectURL(f); im.hidden = false; } else { im.hidden = true; } }); })();</script>
 <script>(function () { var f = document.getElementById('ptPayForm'), a = f.elements.amount, o = f.querySelector('[data-payamt]');
   if (o) a.addEventListener('input', function () { o.textContent = '₹' + (a.value || 0); }); })();</script>
 

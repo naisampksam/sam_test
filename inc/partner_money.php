@@ -518,7 +518,7 @@ function partner_statement(int $partnerId, int $limit = 200): array
               WHERE l.partner_id = ? ORDER BY l.id DESC LIMIT ' . (int)$limit, [$partnerId])->fetchAll();
 }
 
-/** Partner: "I paid ₹X" with UTR and a screenshot — waits for the team to confirm. */
+/** Partner: "I paid ₹X" with the payment screenshot — waits for the team to confirm. */
 function partner_payment_send(array $pu, array $in, ?array $file, ?int $poId = null): ?string
 {
     $amt = round((float)str_replace([',', '₹', ' '], '', (string)($in['amount'] ?? '')), 2);
@@ -526,8 +526,8 @@ function partner_payment_send(array $pu, array $in, ?array $file, ?int $poId = n
     if ($amt <= 0 || $amt > 10000000) {
         return 'Type the amount you paid.';
     }
-    if ($ref === '' && (!$file || $file['error'] === UPLOAD_ERR_NO_FILE)) {
-        return 'Add the UTR / reference number or a screenshot of the payment.';
+    if (!$file || $file['error'] === UPLOAD_ERR_NO_FILE) {
+        return 'Add the screenshot of your payment.';
     }
     $proof = '';
     if ($file && $file['error'] !== UPLOAD_ERR_NO_FILE) {

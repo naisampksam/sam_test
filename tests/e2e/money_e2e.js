@@ -1,6 +1,6 @@
 // Browser test — see tests/e2e/README.md. Run against a TEST copy of the app and database only.
 // Partner money: price list (T-shirt + print + packing + shipping + COD fee, before GST), cost shown to the partner,
-// wallet needs the money first (pay with UTR → team confirms), Accept makes the bill (internal without GSTIN, GST
+// wallet needs the money first (pay, send the screenshot → team confirms), Accept makes the bill (internal without GSTIN, GST
 // invoice with one) and charges the account, COD received (courier file) and payout; credit limit; re-pricing on edit.
 const { chromium } = require(process.env.PWPATH);
 const { execSync } = require('child_process');
@@ -85,9 +85,9 @@ const ROOT = __dirname + '/../..';
   ok(await dlg.isHidden() && /Recharge ₹1,000 to send this order/.test(await t.locator('.pt-recharge').innerText()) && !/recharge=1/.test(t.url()), '“Later” closes it; the order page keeps a “Recharge ₹1,000” card');
   await t.click('.pt-recharge [data-recharge]');
   ok(await dlg.isVisible(), '“Recharge now” opens it again'); await dlg.locator('button:has-text("Later")').click();
-  ok(await t.locator('.pt-recharge a:has-text("I already paid")').count() === 1, '…and “I already paid” (UTR / screenshot)');
+  ok(await t.locator('.pt-recharge a:has-text("I already paid")').count() === 1, '…and “I already paid” (screenshot)');
 
-  // 3. team can't accept yet (admin may override); partner pays with UTR; team confirms
+  // 3. team can't accept yet (admin may override); partner pays and sends the screenshot; team confirms
   await a.goto(U + 'partner_orders.php');
   const card = a.locator(`.po-card[data-po="${poId}"]`);
   ok(/Needs ₹930/.test(await card.locator('.po-money').innerText()) && await card.locator('[name=override]').count() === 1, 'Accept list: “⚠ Needs ₹930 more”, admin can tick “Accept anyway”');
@@ -95,10 +95,16 @@ const ROOT = __dirname + '/../..';
   ok(/Needs ₹930/.test(await a.locator('.alert.err').innerText()) && sql(`SELECT status FROM partner_orders WHERE id = ${poId}`) === 'new', 'Accept without money is refused');
   await t.click('.pt-recharge a:has-text("I already paid")'); await t.waitForLoadState();
   ok(await t.inputValue('[name=amount]') === '1000' && await t.locator('#ptPayForm img.pt-qr').count() === 1, 'pay page: amount ₹1000 (rounded up), with the QR code');
-  await t.fill('[name=amount]', '900'); await t.fill('[name=ref]', 'UTR1'); await t.evaluate(() => document.querySelector('[name=amount]').removeAttribute('min'));
+  ok(await t.locator('#ptPayForm [name=ref]').count() === 0 && /Add the payment screenshot/.test(await t.locator('#ptPayForm').innerText()), 'step 3: only the payment screenshot (no UTR box)');
+  await t.fill('[name=amount]', '1000'); await t.evaluate(() => document.querySelector('[name=proof]').removeAttribute('required')); await t.click('button:has-text("Send to Looma")'); await t.waitForLoadState();
+  ok(/Add the screenshot of your payment/.test(await t.locator('.pt-note.err').innerText()), 'no screenshot → asked for it');
+  const SHOT = __dirname + '/shots/pay-shot.png'; execSync(`php -r '$i = imagecreatetruecolor(300, 600); imagefill($i, 0, 0, imagecolorallocate($i, 30, 160, 90)); imagepng($i, "${SHOT}");'`);
+  await t.setInputFiles('[name=proof]', SHOT);
+  ok(await t.locator('#ptShot.has img.pt-shot-img').waitFor({ timeout: 5000 }).then(() => true, () => false), 'the screenshot shows as a preview');
+  await t.fill('[name=amount]', '900'); await t.setInputFiles('[name=proof]', SHOT); await t.evaluate(() => document.querySelector('[name=amount]').removeAttribute('min'));
   await t.click('button:has-text("Send to Looma")'); await t.waitForLoadState();
   ok(/needs at least ₹930/.test(await t.locator('.pt-note.err').innerText()), 'less than the order needs is refused');
-  await t.fill('[name=amount]', '1000'); await t.fill('[name=ref]', 'UTR123456'); await t.click('button:has-text("Send to Looma")'); await t.waitForLoadState();
+  await t.fill('[name=amount]', '1000'); await t.setInputFiles('[name=proof]', SHOT); await t.click('button:has-text("Send to Looma")'); await t.waitForLoadState();
   ok(/waiting for Looma to confirm/.test(await t.locator('.pt-balance').innerText()), 'partner: ₹1000 waiting for Looma to confirm');
   await a.goto(U + 'partner_money.php');
   await a.locator('.pm-row', { hasText: 'Money Co' }).locator('button[value=confirm]').click(); await a.waitForLoadState();

@@ -21,7 +21,7 @@ $waits = [
     ['🙋', 'Sign-ups to approve', $c['signups'], 'admin/partners.php', 'New partners who signed up themselves'],
     ['📥', 'Orders to accept', $c['orders'], 'partner_orders.php', 'Check and ✓ Accept — they become normal orders'],
     ['✏️', 'Change requests', $c['changes'], 'partner_orders.php?tab=changes', 'Partners asked to change an accepted order'],
-    ['💳', 'Payments to confirm', $c['payments'], 'partner_money.php', 'Recharges / payments they sent with UTR or screenshot'],
+    ['💳', 'Payments to confirm', $c['payments'], 'partner_money.php', 'Recharges / payments they sent with a screenshot'],
     ['💸', 'Payouts asked', $c['payouts'], 'partner_money.php', 'COD money they asked Looma to transfer'],
     ['🚚', 'COD to receive', $c['cod'], 'partner_money.php', 'Shipped COD orders — tick when the courier pays'],
 ];

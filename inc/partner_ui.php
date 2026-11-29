@@ -112,7 +112,7 @@ function partner_upi_block(array $upi, string $amountSel, float $amount, string 
 
 /**
  * "Recharge your wallet" pop-up: amount (at least what is needed, rounded up to the next ₹100, can be raised),
- * the payment QR code to scan, then "I've paid" (UTR / screenshot). No QR set → WhatsApp chat (Looma sends the QR).
+ * the payment QR code to scan, then "I've paid" (payment screenshot). No QR set → WhatsApp chat (Looma sends the QR).
  */
 function partner_recharge_dialog(array $p, float $need, float $orderTotal, float $wallet, string $ref = '', int $poId = 0, bool $open = false): void
 {
