@@ -796,6 +796,9 @@ require __DIR__ . '/inc/header.php';
   <div class="alert warn">🔁 <b><?= h($chg['name']) ?> asked for a change</b> (<?= h($chg['ref']) ?>, <?= h(fmt_date($chg['change_at'], true)) ?>): <?= nl2br(h((string)$chg['change_req'])) ?>
     <br><a href="partner_orders.php?tab=changes">Answer it in Partner orders →</a></div>
 <?php endif; ?>
+<?php if ($plab = partner_label_for_order($id)): ?>
+  <div class="alert warn po-label-alert">🏷 <b>The partner booked the courier — use their label</b> (<?= h($plab['ref']) ?>): <a href="<?= h(base_url('image.php?f=' . urlencode($plab['label_file']))) ?>" target="_blank" rel="noopener">open / print the label</a></div>
+<?php endif; ?>
 <section class="panel ticks-panel" data-id="<?= $id ?>">
   <?php $stageTick = function (string $s) use ($o): void { if (!can_view($s)) return; ?>
     <button type="button" class="tick big <?= $o[$s] ? 'done' : '' ?>" data-stage="<?= $s ?>" <?= can_edit($s) ? '' : 'disabled' ?>>

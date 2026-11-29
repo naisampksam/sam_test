@@ -22,9 +22,9 @@
   function lineHtml(n, ln) {
     var pr = byKey[ln.tshirt] || (products.length === 1 ? products[0] : null);
     var designs = DES.map(function (d) {
-      return '<label class="pt-tile"><input type="radio" name="lines[' + n + '][design_id]" value="' + d.id + '"' + (String(ln.design_id) === String(d.id) ? ' checked' : '') + '>'
+      return '<label class="pt-tile" data-n="' + esc(String(d.name).toLowerCase()) + '"><input type="radio" name="lines[' + n + '][design_id]" value="' + d.id + '"' + (String(ln.design_id) === String(d.id) ? ' checked' : '') + '>'
         + (d.thumb ? '<img src="' + esc(d.thumb) + '" alt="" loading="lazy">' : '<span class="pt-tile-ph">👕</span>') + '<span>' + esc(d.name) + '</span></label>';
-    }).join('') + '<a class="pt-tile add" href="' + esc(form.dataset.newdesign) + '"><span class="pt-tile-ph">＋</span><span>New product</span></a>';
+    }).join('');
     var tsh = '<option value="">Choose…</option>' + products.map(function (x) {
       return '<option value="' + esc(x.key) + '"' + (pr && pr.key === x.key ? ' selected' : '') + '>' + esc(x.p.name + ' · ' + x.gsm) + '</option>'; }).join('');
     var src = ln.src || 'new';
@@ -34,6 +34,9 @@
     return '<section class="pt-card pt-line" data-line="' + n + '">'
       + srcs
       + '<div class="pt-line-top"><b>Product</b><button type="button" class="pt-x" data-rm aria-label="Remove">Remove</button></div>'
+      + '<div class="pt-psearch"><input type="search" class="pt-psq" placeholder="Search product name" aria-label="Search your products" autocomplete="off" enterkeyhint="search">'
+      + '<a class="pt-btn tinted pt-small" href="' + esc(form.dataset.newdesign) + '">＋ New</a></div>'
+      + '<p class="pt-hint pt-psq-hint"></p>'
       + '<div class="pt-tiles" role="radiogroup">' + designs + '</div>'
       + '<div class="pt-psum" hidden><i></i><span></span><button type="button" class="pt-btn plain pt-small" data-pedit>Edit</button></div>'
       + '<label class="pt-pick"><span>T-shirt</span><select name="lines[' + n + '][tshirt]" data-tshirt>' + tsh + '</select></label>'
@@ -56,6 +59,20 @@
     var none = src !== 'new' && !sizes.replace(/\s/g, '');
     return '<div class="pt-colpart"><div class="pt-sub2">Colour</div><div class="pt-sws" role="radiogroup">' + cols + '</div></div><div class="pt-sub2">Sizes</div>'
       + (src !== 'new' && !ln.color ? '<p class="pt-hint">Tap the colour to see what is left.</p>' : none ? '<p class="pt-hint">None of this left in ' + (src === 'return' ? 'your returns' : 'your own T-shirts') + '.</p>' : '<div class="pt-steps-grid">' + sizes + '</div>');
+  }
+  // Product search: nothing is listed until the partner types part of the name; the chosen product stays shown.
+  var MAX_HITS = 24;
+  function findProducts(line) {
+    var q = line.querySelector('.pt-psq').value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean), hits = 0, chosen = null;
+    [].forEach.call(line.querySelectorAll('.pt-tiles .pt-tile'), function (t) {
+      var on = t.querySelector('input').checked, hit = words.length && words.every(function (w) { return t.dataset.n.indexOf(w) >= 0; });
+      if (hit && !on) { hits++; if (hits > MAX_HITS) hit = false; }
+      t.hidden = !(on || hit); t.classList.toggle('pt-chosen', on); if (on) chosen = t;
+    });
+    var hint = line.querySelector('.pt-psq-hint');
+    hint.textContent = !words.length ? (chosen ? '' : 'Type the product name — matching products show here.')
+      : !hits ? 'No product with “' + q + '”. Check the spelling, or tap ＋ New.' : hits > MAX_HITS ? 'Showing ' + MAX_HITS + ' — type more of the name.' : '';
+    hint.hidden = !hint.textContent;
   }
   // A saved product brings its T-shirt and colour: the line shows them in one row, "Edit" opens the choices.
   function desOf(id) { return DES.filter(function (d) { return String(d.id) === String(id); })[0]; }
@@ -85,6 +102,7 @@
     var line = box.lastElementChild;
     // a single design is chosen for you
     if (DES.length === 1 && !ln.design_id) { var r = line.querySelector('.pt-tile input'); if (r) { r.checked = true; ln.design_id = r.value; } }
+    findProducts(line);
     var d = desOf(ln.design_id);
     if (d && d.tshirt && (!ln.tshirt || (ln.tshirt === d.tshirt && (!ln.color || ln.color === d.color)))) useProduct(line, d);
     tidy();
@@ -121,7 +139,7 @@
   box.addEventListener('change', function (e) {
     if (!e.target.matches('[data-tshirt], .pt-sw input, .pt-tile input, .pt-src input')) return;
     var line = e.target.closest('[data-line]'), n = line.dataset.line;
-    if (e.target.matches('.pt-tile input')) { var dd = desOf(e.target.value); if (dd && dd.tshirt && byKey[dd.tshirt]) { useProduct(line, dd); tidy(); return; } fix(line, false); }
+    if (e.target.matches('.pt-tile input')) { line.querySelector('.pt-psq').value = ''; findProducts(line); var dd = desOf(e.target.value); if (dd && dd.tshirt && byKey[dd.tshirt]) { useProduct(line, dd); tidy(); return; } fix(line, false); }
     var src = (line.querySelector('.pt-src input:checked') || { value: 'new' }).value;
     if (e.target.matches('.pt-sw input') && src === 'new') return; // nothing depends on the colour
     var keep = {}; [].forEach.call(line.querySelectorAll('.pt-step input'), function (i) { keep[i.name.replace(/.*\[(.+)\]$/, '$1')] = i.value; });
@@ -129,7 +147,8 @@
     line.querySelector('[data-opts]').innerHTML = optsHtml(n, byKey[line.querySelector('[data-tshirt]').value], { color: col ? col.value : '', qty: keep, src: src, design_id: des ? des.value : 0 });
     tidy();
   });
-  box.addEventListener('input', function (e) { if (e.target.matches('.pt-step input')) { e.target.closest('.pt-step').classList.toggle('on', (parseInt(e.target.value, 10) || 0) > 0); tidy(); } });
+  box.addEventListener('input', function (e) { if (e.target.matches('.pt-psq')) { findProducts(e.target.closest('[data-line]')); return; } if (e.target.matches('.pt-step input')) { e.target.closest('.pt-step').classList.toggle('on', (parseInt(e.target.value, 10) || 0) > 0); tidy(); } });
+  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('.pt-psq')) { e.preventDefault(); var f = e.target.closest('[data-line]').querySelector('.pt-tile:not([hidden]):not(.pt-chosen) input'); if (f) { f.checked = true; f.dispatchEvent(new Event('change', { bubbles: true })); } } });
   box.addEventListener('focusin', function (e) { if (e.target.matches('.pt-step input')) e.target.select(); });
 
   // Deliver to: my customer / me (bulk order) — bulk fills the partner's own address, is prepaid, allows big quantities

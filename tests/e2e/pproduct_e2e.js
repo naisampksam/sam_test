@@ -69,7 +69,7 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   await t.locator('.pt-mk-old').nth(1).click();
   await t.click('.pt-mk-mode label:has-text("Upload photos")'); await t.setInputFiles('[name="photos[]"]', PHOTO);
   await t.fill('[name=name]', 'Made Tee 2');
-  await t.click('#newDesign button.pt-btn.filled'); await t.waitForLoadState();
+  await Promise.all([t.waitForNavigation(), t.click('#newDesign button.pt-btn.filled')]); // waits for the photo still uploading
   ok(sql(`SELECT CONCAT_WS('|', name, color) FROM designs WHERE id = ${did}`) === `Made Tee 2|${c2}`, 'edit saved: new name and colour');
   const f2 = sql(`SELECT GROUP_CONCAT(filename ORDER BY id) FROM design_images WHERE design_id = ${did}`).split(',');
   ok(f2.length === 2 && f2[0] === files[0] && !f2.includes(files[1]), 'back picture removed, front kept, photo added');

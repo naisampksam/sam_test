@@ -136,8 +136,21 @@ partner_head('Money', 'money', $pu);
   <button class="pt-btn filled wide">Send to Looma</button>
   <p class="pt-hint" style="text-align:center">Looma checks it and adds it to your <?= partner_prepays($p) ? 'wallet' : 'account' ?> — waiting orders then go ahead by themselves.<?php if ($hasQr): ?> <a class="pt-wa-link" style="display:inline" href="<?= h(partner_recharge_link($p, 0)) ?>" target="_blank" rel="noopener">Questions? WhatsApp Looma</a><?php endif; ?></p>
 </form>
-<script>(function () { var s = document.getElementById('ptShot'), i = s.querySelector('input'), im = s.querySelector('img');
-  i.addEventListener('change', function () { var f = i.files[0]; s.classList.toggle('has', !!f); if (f) { im.src = URL.createObjectURL(f); im.hidden = false; } else { im.hidden = true; } }); })();</script>
+<script src="<?= h(asset('assets/partner_upload.js')) ?>"></script>
+<script>(function () { var s = document.getElementById('ptShot'), i = s.querySelector('input'), im = s.querySelector('img'), form = i.form, busy = null;
+  // the screenshot is made smaller on the phone at once (still easy to read), so "Send to Looma" goes quickly
+  i.addEventListener('change', function () {
+    var f = i.files[0]; s.classList.toggle('has', !!f);
+    if (!f) { im.hidden = true; return; }
+    im.src = URL.createObjectURL(f); im.hidden = false;
+    if (i._small === f || !window.ptShrink || typeof DataTransfer === 'undefined') return;
+    busy = window.ptShrink(f, 1600, 0.9).then(function (small) {
+      try { var dt = new DataTransfer(); dt.items.add(small); i._small = small; i.files = dt.files; } catch (e) { /* old browser: the original goes */ }
+      busy = null;
+    });
+  });
+  form.addEventListener('submit', function (e) { if (busy) { e.preventDefault(); busy.then(function () { form.requestSubmit ? form.requestSubmit() : form.submit(); }); } });
+})();</script>
 <script>(function () { var f = document.getElementById('ptPayForm'), a = f.elements.amount, o = f.querySelector('[data-payamt]');
   if (o) a.addEventListener('input', function () { o.textContent = '₹' + (a.value || 0); }); })();</script>
 

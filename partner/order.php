@@ -75,6 +75,7 @@ if (!$editing):
   <ol class="pt-steps" aria-label="Progress">
     <?php foreach (partner_steps($po, $o) as [$sl, $done]): ?><li class="<?= $done ? 'done' : '' ?>"><span></span><?= h($sl) ?></li><?php endforeach; ?>
   </ol>
+  <?php if (($po['label_file'] ?? '') !== ''): ?><p class="pt-hint pt-label-now">🏷 Your courier label is with this order — <a href="<?= h(partner_img($po['label_file'], false)) ?>" target="_blank" rel="noopener">open it</a></p><?php endif; ?>
   <?php if ($o && $o['shipped']): ?>
     <section class="pt-card pt-track">
       <div><small>Shipped with <?= h($o['courier'] ?: 'courier') ?></small><b class="mono"><?= h($o['tracking_no'] ?: '—') ?></b></div>
@@ -194,9 +195,9 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
   <h2 class="pt-h2">Deliver to</h2>
   <div class="pt-seg pt-dest" role="radiogroup" aria-label="Deliver to">
     <label><input type="radio" name="bulk" value="0" <?= empty($v['bulk']) ? 'checked' : '' ?>><span>My customer</span></label>
-    <label><input type="radio" name="bulk" value="1" <?= !empty($v['bulk']) ? 'checked' : '' ?>><span>Me (bulk order)</span></label>
+    <label><input type="radio" name="bulk" value="1" <?= !empty($v['bulk']) ? 'checked' : '' ?>><span>To me</span></label>
   </div>
-  <p class="pt-hint pt-bulk-only" <?= empty($v['bulk']) ? 'hidden' : '' ?>>Delivered to you — your saved address is filled in; change it if needed. Bulk orders are prepaid; shipping goes by weight.</p>
+  <p class="pt-hint pt-bulk-only" <?= empty($v['bulk']) ? 'hidden' : '' ?>>Sent to you — your saved address is filled in; change it if needed. Prepaid; shipping goes by weight.</p>
   <section class="pt-card pt-fields">
     <label><span>Mobile</span><input name="ship_phone" value="<?= h($v['ship_phone']) ?>" inputmode="tel" autocomplete="off" placeholder="10-digit mobile" required></label>
     <p class="pt-hint" id="ptKnown" hidden></p>
@@ -227,6 +228,18 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
       <label><span>Courier</span><input name="courier" value="<?= h($v['courier']) ?>" list="dl_pt_courier" placeholder="Looma chooses"></label>
       <label class="tall"><span>Note</span><textarea name="notes" rows="2" placeholder="Anything Looma should know"><?= h($v['notes']) ?></textarea></label>
     </section></details>
+  <?php $curLabel = (string)($po['label_file'] ?? ''); $tmpLabel = (int)($in['tmp_label'] ?? 0); ?>
+  <h2 class="pt-h2">Courier label <small>Booked the courier yourself? Add its label — Looma puts it on the parcel.</small></h2>
+  <?php if ($curLabel !== ''): ?>
+    <p class="pt-hint pt-label-now">🏷 Label added — <a href="<?= h(partner_img($curLabel, false)) ?>" target="_blank" rel="noopener">open it</a>
+      <label class="pt-label-rm"><input type="checkbox" name="label_remove" value="1"> Remove</label></p>
+  <?php endif; ?>
+  <?php if ($tmpLabel): ?><p class="pt-hint pt-label-now">🏷 Label added ✓<input type="hidden" name="tmp_label" value="<?= $tmpLabel ?>"></p><?php endif; ?>
+  <label class="pt-drop pt-labeldrop">
+    <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-up="<?= h(base_url('partner/upload_temp.php')) ?>" data-up-kind="label" data-up-name="tmp_label" data-up-list="#ptLabelUp" data-up-max="1">
+    <span class="pt-drop-empty"><span class="pt-empty-ico">🏷</span><b><?= $curLabel !== '' || $tmpLabel ? 'Change the courier label' : 'Add courier label' ?></b><small>PDF or photo · only if you booked the courier</small></span>
+  </label>
+  <div class="pt-ups" id="ptLabelUp" hidden></div>
   <datalist id="dl_pt_courier"><?php foreach (couriers() as $c): ?><option value="<?= h($c) ?>"><?php endforeach; ?></datalist>
   <?php if ($errors && preg_grep('/already sent today/', $errors)): ?>
     <section class="pt-card pt-fields"><label class="pt-switch"><span>Yes, send it again (a second order)</span><input type="checkbox" name="dup_ok" value="1" role="switch"><i></i></label></section>
@@ -238,5 +251,6 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
     <button class="pt-btn filled" id="ptSend"><?= $po ? 'Save changes' : 'Send order' ?></button>
   </div>
 </form>
+<script src="<?= h(asset('assets/partner_upload.js')) ?>"></script>
 <script src="<?= h(asset('assets/partner.js')) ?>"></script>
 <?php partner_foot(); ?>

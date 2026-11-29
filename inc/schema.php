@@ -639,6 +639,8 @@ function migrate(PDO $pdo): void
         ['partners', 'approval', "VARCHAR(10) NOT NULL DEFAULT 'approved' AFTER active"],
         ['partner_orders', 'bulk', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER urgent'],
         ['partner_orders', 'bulk_ship', 'DECIMAL(10,2) NULL AFTER bulk'],
+        // the courier label a partner booked themselves (PDF or picture in uploads/)
+        ['partner_orders', 'label_file', "VARCHAR(100) NOT NULL DEFAULT '' AFTER courier"],
         ['partners', 'signup_note', 'TEXT NULL AFTER notes'],
         ['tasks', 'needs_review', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER priority'],
         ['orders', 'photo_sent_at', 'DATETIME NULL AFTER proof_needed'],

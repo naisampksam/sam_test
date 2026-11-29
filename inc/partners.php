@@ -329,6 +329,72 @@ function partner_design(array $p, int $designId): ?array
 /** Mock-ups of partner products are kept small: 1200px WebP (thumbnail 480px) — looks the same on a phone, a fraction of the space. */
 const PARTNER_MOCK_PX = 1200;
 
+/** A product photo from the partner: JPG, PNG or WEBP only, stored small (WebP, 1200px). [path, error]. */
+function partner_store_photo(array $f): array
+{
+    $mime = $f['error'] === UPLOAD_ERR_OK && is_uploaded_file($f['tmp_name']) ? (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) : '';
+    if ($f['error'] === UPLOAD_ERR_OK && !in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        return [null, $f['name'] . ' is not a JPG, PNG or WEBP photo.'];
+    }
+    return store_upload($f, PARTNER_MOCK_PX, true);
+}
+
+/**
+ * The courier label a partner booked themselves: a PDF (kept as it is, up to 10 MB) or a photo / screenshot
+ * (stored as WebP up to 2000px — sharp enough for the barcode, a fraction of the size). [path, error].
+ */
+function partner_store_label(array $f): array
+{
+    if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+        return [null, 'The label could not be uploaded (file may be too large).'];
+    }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+    if ($mime === 'application/pdf') {
+        if ($f['size'] > 10 * 1024 * 1024) {
+            return [null, 'The label PDF is larger than 10 MB.'];
+        }
+        $sub = date('Y/m');
+        $dir = upload_dir() . '/' . $sub;
+        if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
+            return [null, 'Could not create the uploads folder.'];
+        }
+        $name = bin2hex(random_bytes(12)) . '.pdf';
+        return move_uploaded_file($f['tmp_name'], $dir . '/' . $name) ? [$sub . '/' . $name, null] : [null, 'Could not save the label.'];
+    }
+    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        return [null, 'The label must be a PDF or a photo (JPG, PNG, WEBP).'];
+    }
+    return store_upload($f, 2000, true);
+}
+
+/** A partner order's courier label for this order (staff): the partner order row, or null. */
+function partner_label_for_order(int $orderId): ?array
+{
+    $r = q("SELECT id, ref, label_file FROM partner_orders WHERE order_id = ? AND label_file <> '' LIMIT 1", [$orderId])->fetch();
+    return $r ?: null;
+}
+
+/** Files this partner login uploaded while filling a form (partner/upload_temp.php): [id => path] for the given ids. */
+function partner_temp_files(array $pu, array $ids): array
+{
+    $out = [];
+    foreach (array_unique(array_filter(array_map('intval', $ids))) as $tid) {
+        $fn = q('SELECT filename FROM temp_uploads WHERE id = ? AND user_id = ?', [$tid, -(int)$pu['id']])->fetchColumn();
+        if ($fn) {
+            $out[$tid] = (string)$fn;
+        }
+    }
+    return $out;
+}
+
+/** The uploads are now part of a product / order: no longer temporary (the files stay). */
+function partner_temp_done(array $ids): void
+{
+    foreach ($ids as $tid) {
+        q('DELETE FROM temp_uploads WHERE id = ?', [(int)$tid]);
+    }
+}
+
 /** A mock-up made in the browser (data:image/…;base64), saved like an upload. [path, error]. */
 function partner_store_made_mockup(string $data): array
 {
@@ -415,6 +481,7 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
         }
     }
     $made = array_values(array_filter(array_map('strval', (array)($in['made'] ?? [])), fn($x) => $x !== ''));
+    $tmp = partner_temp_files($pu, (array)($in['tmp_photo'] ?? [])); // photos already uploaded while the form was filled
     $keepIds = [];
     $removeIds = array_map('intval', (array)($in['remove_img'] ?? []));
     if ($old) {
@@ -424,7 +491,7 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
             }
         }
     }
-    $total = count($keepIds) + count($list) + count($made);
+    $total = count($keepIds) + count($list) + count($made) + count($tmp);
     if (!$total) {
         $errors[] = 'Add a mock-up: make it here, or upload a photo.';
     } elseif ($total > 8) {
@@ -457,8 +524,12 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
             $paths[] = [$path, mb_substr($f['name'], 0, 250)];
         }
     }
+    $fresh = $paths; // stored just now (removed again if saving fails); the early uploads stay for another try
+    foreach ($tmp as $path) {
+        $paths[] = [$path, 'photo.webp'];
+    }
     if ($errors || (!$paths && !$keepIds)) {
-        foreach ($paths as [$path]) {
+        foreach ($fresh as [$path]) {
             unlink_if_unused($path);
         }
         return [null, $errors ?: ['The pictures could not be saved.']];
@@ -620,6 +691,9 @@ function partner_owns_image(array $p, string $file): bool
     $file = preg_replace('/_t(\.\w+)$/', '$1', $file);
     if (q('SELECT 1 FROM partner_ledger WHERE proof = ? AND partner_id = ? LIMIT 1', [$file, $p['id']])->fetchColumn()) {
         return true; // their payment screenshot
+    }
+    if (q('SELECT 1 FROM partner_orders WHERE label_file = ? AND partner_id = ? LIMIT 1', [$file, $p['id']])->fetchColumn()) {
+        return true; // their courier label
     }
     return (bool)q('SELECT 1 FROM design_images di JOIN design_customers dc ON dc.design_id = di.design_id WHERE di.filename = ? AND dc.customer_code = ? LIMIT 1',
         [$file, $p['code']])->fetchColumn();
@@ -793,8 +867,20 @@ function partner_order_save(array $pu, ?int $id, array $in): array
     $cols = ['ship_name', 'ship_phone', 'ship_phone2', 'ship_address', 'landmark', 'ship_pincode', 'ship_email', 'payment_type', 'cod_amount', 'courier', 'urgent', 'bulk', 'notes'];
     $row = array_intersect_key($d, array_flip($cols));
     $row['items'] = json_encode($d['items'], JSON_UNESCAPED_UNICODE);
+    // Their own courier label (uploaded while the form was filled), or taken off again
+    $label = partner_temp_files($pu, [(int)($in['tmp_label'] ?? 0)]);
+    $oldLabel = $id ? (string)(q('SELECT label_file FROM partner_orders WHERE id = ?', [$id])->fetchColumn() ?: '') : '';
+    if ($label) {
+        $row['label_file'] = reset($label);
+    } elseif (!empty($in['label_remove'])) {
+        $row['label_file'] = '';
+    }
     if ($id) {
         update_row('partner_orders', $id, $row + ['updated_at' => now()]);
+        partner_temp_done(array_keys($label));
+        if ($oldLabel !== '' && array_key_exists('label_file', $row) && $row['label_file'] !== $oldLabel) {
+            unlink_if_unused($oldLabel);
+        }
         return [$id, []];
     }
     $pdo = db();
@@ -812,7 +898,8 @@ function partner_order_save(array $pu, ?int $id, array $in): array
         $pdo->rollBack();
         throw $e;
     }
-    partner_notify_new($p, $row['ref']);
+    partner_temp_done(array_keys($label));
+    partner_notify_new($p, $row['ref'] . (!empty($row['label_file']) ? ' (with their courier label)' : ''));
     return [$id, []];
 }
 
@@ -901,7 +988,7 @@ function partner_notify_new(array $p, string $ref): void
 /** A message on the team's phones (after the page is sent, so nobody waits for it). */
 function partner_notify(array $p, string $text, string $page = 'partner_orders.php'): void
 {
-    register_shutdown_function(function () use ($p, $text, $page) {
+    after_response(function () use ($p, $text, $page) {
         try {
             require_once __DIR__ . '/push.php';
             foreach (ship_alert_users() as $uid) {
@@ -1014,7 +1101,7 @@ function partner_order_accept(int $id, bool $override = false): array
         }
     }
     $srcNote .= $links ? "\nPrint file " . implode("\nPrint file ", $links) : '';
-    $notes = trim(($po['urgent'] ? '⚡ URGENT · ' : '') . (!empty($po['bulk']) ? '📦 BULK ORDER to the partner · ' : '') . 'Partner order ' . $po['ref'] . $srcNote . ($po['ship_phone2'] !== '' ? ' · 2nd phone ' . $po['ship_phone2'] : '')
+    $notes = trim(($po['urgent'] ? '⚡ URGENT · ' : '') . (!empty($po['bulk']) ? '📦 BULK ORDER to the partner · ' : '') . (($po['label_file'] ?? '') !== '' ? '🏷 USE THE PARTNER\'S COURIER LABEL · ' : '') . 'Partner order ' . $po['ref'] . $srcNote . ($po['ship_phone2'] !== '' ? ' · 2nd phone ' . $po['ship_phone2'] : '')
         . ($po['notes'] !== '' ? "\n" . $po['notes'] : ''));
     $post = ['customer_id' => $p['code'], 'customer_name' => $p['name'], 'order_ref' => $po['ref'], 'ship_name' => $po['ship_name'],
         'ship_phone' => $po['ship_phone'], 'ship_address' => $address, 'ship_pincode' => $po['ship_pincode'], 'ship_email' => $po['ship_email'],

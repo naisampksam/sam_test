@@ -91,10 +91,10 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <p class="pt-hint">Only the finished mock-up is saved (small, to keep space). Send the print file by Google Drive link below.</p>
   </div>
   <label class="pt-drop" id="ptDrop" hidden>
-    <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>
-    <span class="pt-drop-empty"><span class="pt-empty-ico">🖼</span><b>Add mock-up photos</b><small>Front and back · JPG, PNG or WEBP · up to 8</small></span>
-    <span class="pt-drop-prev" hidden></span>
+    <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple data-up="<?= h(base_url('partner/upload_temp.php')) ?>" data-up-kind="photo" data-up-name="tmp_photo[]" data-up-list="#pdUps" data-up-max="8">
+    <span class="pt-drop-empty"><span class="pt-empty-ico">🖼</span><b>Add mock-up photos</b><small>Front and back · JPG, PNG or WEBP · up to 8 · made small on your phone and sent at once</small></span>
   </label>
+  <div class="pt-ups" id="pdUps" hidden></div>
   <?php if ($edImgs): ?>
     <div class="pt-sub2">Saved pictures <small>— tap ✕ to remove</small></div>
     <p class="pt-hint">Changed the colour? Make a new mock-up above and remove the old picture.</p>
@@ -126,6 +126,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
 <link rel="stylesheet" href="<?= h(asset('assets/studio/fonts.css')) ?>">
 <link rel="stylesheet" href="<?= h(asset('assets/studio/studio.css')) ?>">
 <script src="<?= h(asset('assets/studio/studio.js')) ?>"></script>
+<script src="<?= h(asset('assets/partner_upload.js')) ?>"></script>
 <script src="<?= h(asset('assets/partner_product.js')) ?>"></script>
 <?php endif; ?>
 <?php if ($designs && !$ed): ?>

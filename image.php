@@ -4,7 +4,7 @@ require __DIR__ . '/inc/bootstrap.php';
 
 require_login();
 $f = (string)($_GET['f'] ?? '');
-if (!preg_match('~^\d{4}/\d{2}/[a-f0-9]{24}(_t)?\.(jpg|png|webp|gif)$~', $f)) {
+if (!preg_match('~^\d{4}/\d{2}/[a-f0-9]{24}(_t)?\.(jpg|png|webp|gif|pdf)$~', $f)) {
     http_response_code(404);
     exit;
 }
@@ -18,6 +18,14 @@ if (!$proofOk && cap('partners')) {
         || (bool)q('SELECT 1 FROM design_images di JOIN design_customers dc ON dc.design_id = di.design_id JOIN partners p ON p.code = dc.customer_code WHERE di.filename = ? LIMIT 1', [$base])->fetchColumn()
         || (bool)q('SELECT 1 FROM partners WHERE settings LIKE ? LIMIT 1', ['%' . $base . '%'])->fetchColumn();
 }
+// A partner's own courier label: whoever handles partners or ships orders.
+if (!$proofOk && (cap('partners') || can_view('courier') || can_view('shipped') || can_view('mockups'))) {
+    $proofOk = (bool)q('SELECT 1 FROM partner_orders WHERE label_file = ? LIMIT 1', [$base])->fetchColumn();
+}
+if (str_ends_with($f, '.pdf') && !$proofOk) {
+    http_response_code(403);
+    exit;
+}
 if (!$proofOk && !can_view('mockups')) {
     require_once __DIR__ . '/inc/tasks.php';
     if (!has_task_page() || !q('SELECT 1 FROM task_files WHERE filename = ? LIMIT 1', [preg_replace('/_t(\.\w+)$/', '$1', $f)])->fetchColumn()) {
@@ -30,7 +38,7 @@ if (!is_file($path)) {
     http_response_code(404);
     exit;
 }
-$types = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif'];
+$types = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif', 'pdf' => 'application/pdf'];
 session_write_close();
 header('Content-Type: ' . $types[pathinfo($path, PATHINFO_EXTENSION)]);
 header('Content-Length: ' . filesize($path));

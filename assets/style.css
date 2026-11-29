@@ -1767,3 +1767,4 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
 .pm-qrfields { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .pm-qrmsg:empty { display: none; }
 .pm-qrmsg { margin: 0; }
+.po-label { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: var(--warn-bg, #fff7e0); font-size: 14px; }

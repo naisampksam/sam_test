@@ -35,13 +35,10 @@
   // Make it here / Upload photos
   var make = document.getElementById('pdMake'), drop = document.getElementById('ptDrop');
   function upload() { return form.querySelector('[name=mk_mode]:checked').value === 'upload'; }
-  function mode() { make.hidden = upload(); drop.hidden = !upload(); }
+  var ups = document.getElementById('pdUps');
+  function mode() { make.hidden = upload(); drop.hidden = !upload(); ups.hidden = !upload() || !ups.querySelector('.pt-up'); }
   form.addEventListener('change', function (e) { if (e.target.name === 'mk_mode') mode(); });
-  var inp = drop.querySelector('input'), prev = drop.querySelector('.pt-drop-prev');
-  inp.addEventListener('change', function () {
-    prev.innerHTML = ''; [].slice.call(inp.files, 0, 8).forEach(function (f) { var i = new Image(); i.src = URL.createObjectURL(f); i.alt = ''; prev.appendChild(i); });
-    prev.hidden = !inp.files.length; drop.querySelector('.pt-drop-empty').hidden = !!inp.files.length;
-  });
+  // photos upload as soon as they are picked (assets/partner_upload.js) and show as tiles under the box
   ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.add('over'); }); });
   ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.remove('over'); }); });
 
@@ -50,7 +47,7 @@
   var sending = false;
   form.addEventListener('submit', function (e) {
     if (sending || !S() || !studio || studio.hidden || upload()) return;
-    var saved = form.querySelectorAll('[name="remove_img[]"]').length, files = inp.files.length;
+    var saved = form.querySelectorAll('[name="remove_img[]"]').length, files = ups.querySelectorAll('.pt-up').length;
     if (!S().layers() && (saved || files)) return; // nothing designed: keep what is there (a plain picture only for a new product)
     e.preventDefault();
     var btn = form.querySelector('.pt-actions .pt-btn.filled'), label = btn.textContent;

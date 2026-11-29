@@ -177,6 +177,9 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
         <?php endforeach; ?>
         <button class="btn small primary">Save</button></form>
     <?php endif; ?>
+    <?php if (($r['label_file'] ?? '') !== ''): ?>
+      <div class="po-label">🏷 <b>Use their own courier label</b> — <a href="<?= h(base_url('image.php?f=' . urlencode($r['label_file']))) ?>" target="_blank" rel="noopener">open / print</a></div>
+    <?php endif; ?>
     <?php if ($r['change_state'] !== ''): ?>
       <div class="po-change <?= h($r['change_state']) ?>"><b>🔁 Change asked <?= $r['change_at'] ? h(fmt_date($r['change_at'], true)) : '' ?>:</b> <?= nl2br(h((string)$r['change_req'])) ?>
         <?php if ($r['change_state'] === 'open'): ?>

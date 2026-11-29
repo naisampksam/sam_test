@@ -543,7 +543,7 @@ function partner_payment_send(array $pu, array $in, ?array $file, ?int $poId = n
         if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
             return 'The screenshot must be a JPG, PNG or WEBP picture.';
         }
-        [$path, $err] = store_upload($file);
+        [$path, $err] = store_upload($file, 1600, true); // a screenshot: WebP, still readable, a fraction of the size
         if ($err) {
             return $err;
         }

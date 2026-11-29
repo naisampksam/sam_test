@@ -78,7 +78,7 @@ const IMG = __dirname + '/shots/partner-mock.png';
   const firstColour = await t.locator('#pdColors .pt-sw input').first().getAttribute('value');
   await t.click('.pt-mk-mode label:has-text("Upload photos")');
   await t.fill('[name=name]', 'Kanye Test'); await t.setInputFiles('[name="photos[]"]', IMG); await t.fill('[name=note]', 'Front A3');
-  await t.click('#newDesign button.pt-btn.filled'); await t.waitForLoadState();
+  await Promise.all([t.waitForNavigation(), t.click('#newDesign button.pt-btn.filled')]); // waits for the photo still uploading
   const did = sql("SELECT d.id FROM designs d JOIN design_customers dc ON dc.design_id = d.id WHERE dc.customer_code = 'PTEST1' AND d.name = 'Kanye Test' AND d.active = 1");
   ok(did && sql(`SELECT COUNT(*) FROM design_images WHERE design_id = ${did}`) === '1', 'design saved into Saved designs, linked to the partner, with its photo');
   const img = await t.locator('.pt-dcard img').first().getAttribute('src');

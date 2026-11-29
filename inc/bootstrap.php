@@ -199,18 +199,41 @@ function require_login(): array
     return $u;
 }
 
+/**
+ * Run $fn after the page has gone to the browser, so nobody waits for it (phone notifications, backups…).
+ * The session is saved first, so the next page (e.g. after a redirect) does not wait for it either.
+ */
+function after_response(callable $fn): void
+{
+    register_shutdown_function(function () use ($fn) {
+        static $finished = false;
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        if (!$finished) {
+            $finished = true;
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            } elseif (function_exists('litespeed_finish_request')) {
+                litespeed_finish_request();
+            }
+        }
+        @ignore_user_abort(true);
+        try {
+            $fn();
+        } catch (Throwable $e) {
+            error_log('Looma after response: ' . $e->getMessage());
+        }
+    });
+}
+
 /** Once a day: clear photos picked but never saved on an order (2 days+) and old login attempts. */
 function housekeeping(): void
 {
     // Orders waiting to ship: tell the production team's phones when the number goes up (after this page is sent).
     $due = fn(string $k, string $h) => setting($k . '_sent', '') !== today() && (int)date('G') >= (int)setting($k . '_hour', $h) && date('w') !== '0';
     if (setting('ship_alert_at', '') <= date('Y-m-d H:i:s', time() - 600) || $due('morning', '9') || $due('evening', '18')) {
-        register_shutdown_function(function () {
-            if (function_exists('fastcgi_finish_request')) {
-                fastcgi_finish_request();
-            } elseif (function_exists('litespeed_finish_request')) {
-                litespeed_finish_request();
-            }
+        after_response(function () {
             try {
                 require_once __DIR__ . '/push.php';
                 ship_alert_check();
@@ -225,12 +248,7 @@ function housekeeping(): void
     // A failed try is repeated at most every 3 hours.
     if (setting('backup_auto', '1') === '1' && setting('backup_last_day', '') !== today() && setting('backup_tried_at', '') < date('Y-m-d H:i:s', strtotime('-3 hours'))) {
         set_setting('backup_tried_at', now());
-        register_shutdown_function(function () {
-            if (function_exists('fastcgi_finish_request')) {
-                fastcgi_finish_request();
-            } elseif (function_exists('litespeed_finish_request')) {
-                litespeed_finish_request();
-            }
+        after_response(function () {
             try {
                 require_once __DIR__ . '/backup.php';
                 backup_daily();

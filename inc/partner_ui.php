@@ -78,6 +78,10 @@ document.addEventListener('click', function (e) { var b = e.target.closest('[dat
   var t = b.getAttribute('data-theme-set'); document.cookie = 'looma_theme=' + t + ';path=/;max-age=31536000;samesite=lax';
   if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
   [].forEach.call(document.querySelectorAll('[data-theme-set]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); });
+// The account menu (top right) closes when you tap anywhere else, or press Esc.
+// (that first tap only closes it — it does not also press whatever was under the finger)
+document.addEventListener('click', function (e) { [].forEach.call(document.querySelectorAll('details.pt-me[open]'), function (d) { if (!d.contains(e.target)) { d.open = false; e.preventDefault(); e.stopPropagation(); } }); }, true);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') [].forEach.call(document.querySelectorAll('details.pt-me[open]'), function (d) { d.open = false; d.querySelector('summary').focus(); }); });
 // A link to #export (or another closed section) opens it.
 if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.tagName === 'DETAILS') t.open = true; }
 document.addEventListener('click', function (e) { var c = e.target.closest('[data-copy]'); if (!c || !navigator.clipboard) return; e.preventDefault();
