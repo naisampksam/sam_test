@@ -51,7 +51,7 @@ const ROOT = __dirname + '/../..';
   execSync(`php -r '$i = imagecreatetruecolor(500, 500); imagefill($i, 0, 0, imagecolorallocate($i, 255, 255, 255)); imagefilledrectangle($i, 300, 300, 460, 460, 0); imagepng($i, "${QN}");'`);
   sql("DELETE FROM settings WHERE k LIKE 'partner\\_upi\\_%'");
   await a.goto(U + 'admin/partners.php');
-  ok(await a.inputValue('[name=upi_nogst]') === 'looma78qr@fbl' && await a.inputValue('[name=upi_nogst_name]') === 'LOOMA APPARELS LLP' && await a.inputValue('[name=upi_gst]') === 'loomaapparels1@oksbi', 'Partner payments: UPI IDs ready — non-GST looma78qr@fbl (LOOMA APPARELS LLP), GST loomaapparels1@oksbi');
+  ok(await a.inputValue('[name=upi_gst]') === 'looma78qr@fbl' && await a.inputValue('[name=upi_gst_name]') === 'LOOMA APPARELS LLP' && await a.inputValue('[name=upi_nogst]') === 'loomaapparels1@oksbi', 'Partner payments: UPI IDs ready — GST looma78qr@fbl (LOOMA APPARELS LLP), non-GST loomaapparels1@oksbi');
   await a.setInputFiles('[name=qr_gst]', QG); await a.setInputFiles('[name=qr_nogst]', QN);
   await a.waitForFunction(() => document.querySelectorAll('.pm-qrmsg.err-text').length === 2);
   ok(await a.inputValue('[name=upi_nogst]') === '' && /Could not read the QR/.test(await a.locator('#paysetup .pm-qrmsg').first().innerText()), 'a custom QR picture that can\'t be read: UPI ID emptied → the picture is shown as it is');
@@ -194,7 +194,7 @@ const ROOT = __dirname + '/../..';
     ok(/^intent:\/\/pay\?pa=looma-gst@okaxis.*am=700\.00.*#Intent;scheme=upi;package=com\.google\.android\.apps\.nbu\.paisa\.user;end$/.test(h), 'Android: Google Pay button opens Google Pay itself with ₹700');
     ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Android phone: fits'); await m.close(); }
   ok(!(await t.locator('#ptPayForm .pt-upi-go').isVisible()), 'computer: no app buttons (scan the QR)');
-  sql("UPDATE settings SET v = 'looma78qr@fbl' WHERE k = 'partner_upi_nogst'");
+  sql("UPDATE settings SET v = 'loomaapparels1@oksbi' WHERE k = 'partner_upi_nogst'");
   sql(`UPDATE partners SET pay_mode = 'credit' WHERE id = ${pid}`);
   sql(`UPDATE partners SET pay_mode = 'credit' WHERE id = ${pid}`);
   let phoneN = 10;

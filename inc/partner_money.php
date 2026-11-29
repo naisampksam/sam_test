@@ -430,8 +430,8 @@ function partner_qr_file(array $p): string
 
 /** UPI IDs partners pay to: GST partners / non-GST partners. Changed in Partners → Partner payments. */
 const PARTNER_UPI_DEFAULTS = [
-    'gst' => ['loomaapparels1@oksbi', 'Looma Apparels'],
-    'nogst' => ['looma78qr@fbl', 'LOOMA APPARELS LLP'],
+    'gst' => ['looma78qr@fbl', 'LOOMA APPARELS LLP'],
+    'nogst' => ['loomaapparels1@oksbi', 'Looma Apparels'],
 ];
 
 /** Phone buttons that open one UPI app with the payment filled in: key => [label, icon letters, colour]. */
