@@ -177,5 +177,31 @@ t('Kerala pincodes 67/68/69', is_kerala_pincode('671121') && is_kerala_pincode('
 t('recharge rounded up to ₹100: 540→600, 450→500, 650→700, 500→500, 504→600',
     [partner_round_up(540), partner_round_up(450), partner_round_up(650), partner_round_up(500), partner_round_up(504)] === [600.0, 500.0, 700.0, 500.0, 600.0]);
 
+// UPI payment: which UPI ID a partner pays to, and the link the QR holds
+t('UPI ID check: name@bank ok; spaces / no @ / no bank refused', partner_upi_valid('looma78qr@fbl') && partner_upi_valid('loomaapparels1@oksbi') && partner_upi_valid('a.b-c_9@ybl')
+    && !partner_upi_valid('looma78qr') && !partner_upi_valid('loo ma@fbl') && !partner_upi_valid('@fbl') && !partner_upi_valid('x@'));
+$upiSaved = [];
+foreach (['partner_upi_gst', 'partner_upi_gst_name', 'partner_upi_nogst', 'partner_upi_nogst_name'] as $k) {
+    $upiSaved[$k] = setting($k);
+    $c = &settings_cache(); unset($c[$k]); unset($c);
+}
+$pu = fn(string $gstin, array $s = []) => partner_upi(['gstin' => $gstin, 'settings' => json_encode($s)]);
+t('GST partner (auto) → looma78qr@fbl, LOOMA APPARELS LLP', $pu('29ABCDE1234F1Z5') === ['id' => 'looma78qr@fbl', 'name' => 'LOOMA APPARELS LLP'], $pu('29ABCDE1234F1Z5'));
+t('non-GST partner (auto) → loomaapparels1@oksbi, Looma Apparels', $pu('') === ['id' => 'loomaapparels1@oksbi', 'name' => 'Looma Apparels'], $pu(''));
+t('chosen “GST QR” for a partner without GSTIN → the GST UPI', ($pu('', ['qr' => 'gst'])['id'] ?? '') === 'looma78qr@fbl');
+t('chosen “Non-GST QR” for a GST partner → the non-GST UPI', ($pu('29ABCDE1234F1Z5', ['qr' => 'nogst'])['id'] ?? '') === 'loomaapparels1@oksbi');
+t('their own UPI ID → that one; own picture only → none (picture shown)', ($pu('', ['qr' => 'own', 'own_upi' => 'crew@okaxis', 'own_upi_name' => 'Crew'])['id'] ?? '') === 'crew@okaxis'
+    && $pu('', ['qr' => 'own', 'qr_file' => 'x.png']) === null);
+t('“No QR (WhatsApp only)” → none', $pu('', ['qr' => 'none']) === null);
+set_setting('partner_upi_gst', '');
+t('GST UPI emptied in Partner payments → none (the uploaded picture is shown)', $pu('29ABCDE1234F1Z5') === null);
+foreach ($upiSaved as $k => $v) {
+    if ($v === null) { q('DELETE FROM settings WHERE k = ?', [$k]); $c = &settings_cache(); unset($c[$k]); unset($c); } else { set_setting($k, $v); }
+}
+$lk = partner_upi_link(['id' => 'looma78qr@fbl', 'name' => 'LOOMA APPARELS LLP'], 1234.5, 'Looma PTEST1 OC-0012');
+t('QR link: UPI ID (@ kept), name, amount with 2 decimals, INR, note', $lk === 'upi://pay?pa=looma78qr@fbl&pn=LOOMA%20APPARELS%20LLP&am=1234.50&cu=INR&tn=Looma%20PTEST1%20OC-0012', $lk);
+t('QR link without an amount: no am= (they type it)', !str_contains(partner_upi_link(['id' => 'a@b', 'name' => 'X'], 0), 'am='));
+t('payment note: “Looma CODE REF”', partner_upi_note(['code' => 'PTEST1'], 'OC-0012') === 'Looma PTEST1 OC-0012' && partner_upi_note(['code' => 'PTEST1']) === 'Looma PTEST1');
+
 echo "---\n" . ($fails ? "$fails of $count FAILED\n" : "ALL PASSED ($count checks)\n");
 exit($fails ? 1 : 0);
