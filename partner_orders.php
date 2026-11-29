@@ -102,6 +102,7 @@ require __DIR__ . '/inc/header.php';
   <div><h1>Partner orders</h1><p class="muted small">Sent by print-on-demand partners. ✓ Accept makes a normal order (customer = the partner, their brand on the label).</p></div>
   <div class="actions"><?php if (cap('partners')): ?><a class="btn" href="<?= h(base_url('admin/partners.php')) ?>">Partners & logins</a><?php endif; ?></div>
 </div>
+<?php partner_admin_tabs('orders'); ?>
 <nav class="tabs" aria-label="Partner orders">
   <?php foreach ($tabs as $k => $l): ?><a href="?tab=<?= $k ?><?= $partnerF ? '&partner=' . $partnerF : '' ?>" class="<?= $tab === $k ? 'on' : '' ?> <?= in_array($k, ['new', 'changes'], true) && $counts[$k] ? 'warn' : '' ?>"><?= h($l) ?> <span class="count"><?= $counts[$k] ?></span></a><?php endforeach; ?>
 </nav>

@@ -526,6 +526,60 @@ function partner_delete_product(array $pu, int $designId): ?string
     return null;
 }
 
+/** What waits for the team in partner management (for the Partners home and its tabs). */
+function partner_admin_counts(): array
+{
+    $one = function (string $sql): int {
+        try {
+            return (int)q($sql)->fetchColumn();
+        } catch (Throwable $e) {
+            return 0;
+        }
+    };
+    return [
+        'signups' => $one("SELECT COUNT(*) FROM partners WHERE approval = 'pending'"),
+        'orders' => $one("SELECT COUNT(*) FROM partner_orders WHERE status = 'new'"),
+        'changes' => $one("SELECT COUNT(*) FROM partner_orders WHERE change_state = 'open'"),
+        'payments' => $one("SELECT COUNT(*) FROM partner_ledger WHERE status = 'pending' AND kind = 'payment'"),
+        'payouts' => $one("SELECT COUNT(*) FROM partner_ledger WHERE status = 'pending' AND kind = 'payout'"),
+        'cod' => $one("SELECT COUNT(*) FROM partner_orders po JOIN orders o ON o.id = po.order_id WHERE po.status = 'accepted' AND po.rto_at IS NULL AND o.payment_type = 'cod'
+                       AND o.shipped = 1 AND o.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM partner_ledger l WHERE l.order_id = o.id AND l.kind = 'cod' AND l.status = 'ok')"),
+        'partners' => $one("SELECT COUNT(*) FROM partners WHERE approval <> 'pending'"),
+    ];
+}
+
+/** Tabs on every partner-management page (only the pages this person may open). */
+function partner_admin_tabs(string $on): void
+{
+    $c = partner_admin_counts();
+    $tabs = [];
+    if (cap('partners')) {
+        $tabs['home'] = ['Overview', 'partners.php', $c['signups'] + $c['orders'] + $c['changes'] + $c['payments'] + $c['payouts']];
+    }
+    if (cap('create') || cap('partners')) {
+        $tabs['orders'] = ['Orders', 'partner_orders.php', $c['orders'] + $c['changes']];
+    }
+    if (cap('billing') || cap('partners')) {
+        $tabs['money'] = ['Money', 'partner_money.php', $c['payments'] + $c['payouts']];
+    }
+    if (cap('create') || cap('stock') || cap('partners')) {
+        $tabs['stock'] = ['Stock', 'partner_stock.php', 0];
+    }
+    if (cap('partners')) {
+        $tabs['partners'] = ['Partners & logins', 'admin/partners.php', $c['signups']];
+        $tabs['payments'] = ['QR & WhatsApp', 'admin/partners.php#paysetup', 0];
+    }
+    if (count($tabs) < 2) {
+        return;
+    }
+    echo '<nav class="tabs pm-tabs" aria-label="Partner management">';
+    foreach ($tabs as $k => [$l, $u, $n]) {
+        echo '<a href="' . h(base_url($u)) . '" class="' . ($k === $on ? 'on' : '') . ($n ? ' warn' : '') . '"' . ($k === $on ? ' aria-current="page"' : '') . '>'
+            . h($l) . ($n ? ' <span class="count">' . $n . '</span>' : '') . '</a>';
+    }
+    echo '</nav>';
+}
+
 /** Staff working on a partner's products (admin → Partners): acts as that partner, noted with the staff member's name. */
 function staff_as_partner(array $p): array
 {

@@ -93,6 +93,7 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
     <p class="muted small">Companies whose customers' orders you print and ship. They log in at <b><?= h($portal) ?></b>, save designs and send orders; you accept them in <a href="<?= h(base_url('partner_orders.php')) ?>">Partner orders</a>.</p></div>
   <div class="actions"><?php if ($p || $id === 0 && empty($_GET['new'])): ?><a class="btn primary" href="?new=1">＋ Add partner</a><?php endif; ?></div>
 </div>
+<?php partner_admin_tabs('partners'); ?>
 <?php if ($errors): ?><div class="alert err"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
 
 <?php if ($p || !empty($_GET['new'])): $v = $_POST && ($_POST['action'] ?? '') === 'partner' ? $_POST + ['active' => 0] : ($p ?: ['name' => '', 'code' => '', 'prefix' => '', 'phone' => '', 'email' => '',

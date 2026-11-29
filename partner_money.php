@@ -53,6 +53,7 @@ require __DIR__ . '/inc/header.php';
   <div><h1>Partner money</h1><p class="muted small">Balances, payments, payouts and COD of print-on-demand partners.</p></div>
   <div class="actions"><a class="btn" href="<?= h(base_url('partner_orders.php')) ?>">Partner orders</a></div>
 </div>
+<?php partner_admin_tabs('money'); ?>
 
 <div class="cards">
 <?php foreach ($partners as $p): $a = partner_account($p); ?>

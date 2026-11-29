@@ -39,6 +39,7 @@ require __DIR__ . '/inc/header.php';
 <div class="page-head">
   <div><h1>Partner stock</h1><p class="muted small">Their returned T-shirts and their own blank T-shirts kept at Looma (not part of Looma’s stock).</p></div>
 </div>
+<?php partner_admin_tabs('stock'); ?>
 <?php if (count($partners) > 1): ?>
 <nav class="date-chips" aria-label="Partner"><?php foreach ($partners as $x): ?><a href="?partner=<?= (int)$x['id'] ?>" class="<?= $pid === (int)$x['id'] ? 'on' : '' ?>"><?= h($x['name']) ?></a><?php endforeach; ?></nav>
 <?php endif; ?>

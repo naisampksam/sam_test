@@ -73,11 +73,12 @@ function today(): string
 /** Indian digit grouping: 264061 → "2,64,061". */
 function inr_number(float $v, int $d = 0): string
 {
-    [$int, $frac] = array_pad(explode('.', number_format($v, $d, '.', '')), 2, '');
+    [$int, $frac] = array_pad(explode('.', number_format(abs($v), $d, '.', '')), 2, '');
     if (strlen($int) > 3) {
         $int = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', substr($int, 0, -3)) . ',' . substr($int, -3);
     }
-    return $int . ($frac !== '' ? '.' . $frac : '');
+    $neg = $v < 0 && (float)($int . ($frac !== '' ? '.' . $frac : '')) != 0; // the minus outside the grouping: −504 is "-504", not "-,504"
+    return ($neg ? '-' : '') . $int . ($frac !== '' ? '.' . $frac : '');
 }
 
 /** All settings, read once per page (kept up to date by set_setting). */
@@ -446,7 +447,7 @@ function absolute_url(string $path): string
         || strtolower((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on'
         || str_contains((string)($_SERVER['HTTP_CF_VISITOR'] ?? ''), 'https')
         // a real domain is always served over https; local test servers are not
-        || !preg_match('/^(localhost|127\.|\d+\.\d+\.\d+\.\d+)/', $host);
+        || (!preg_match('/^(localhost|127\.|\d+\.\d+\.\d+\.\d+)/', $host) && !preg_match('/:\d+$/', $host)); // a named site without a port (live) is https; local test addresses keep http
     return ($https ? 'https' : 'http') . '://' . $host . $path;
 }
 

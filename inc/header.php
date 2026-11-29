@@ -115,7 +115,7 @@ if (cap('partners')) { // the admin, and staff given “Partners (POD)”
     } catch (Throwable $e) {
         $pdWait = 0;
     }
-    $more['partners'] = ['Partners (POD)' . ($pdWait ? ' (' . $pdWait . ' new)' : ''), 'admin/partners.php', 'users', 'Setup'];
+    $more['partners'] = ['Partners (POD)' . ($pdWait ? ' (' . $pdWait . ' new)' : ''), 'partners.php', 'users', 'Setup'];
 }
 if (is_admin()) {
     $more['import'] = ['Import customers', 'admin/import.php', 'users', 'Setup'];

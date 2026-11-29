@@ -17,6 +17,16 @@ $doors[] = $admin
     ? ['attendance', 'Attendance', 'Attendance & salary', 'Attendance, leave, expenses, salary, incentive and payslips. No second password.', base_url('attendance/index.php?page=admin'),
         [['Clock-in page', base_url('attendance/index.php?page=kiosk')]]]
     : ['attendance', 'Clock in', 'Attendance', 'On the office clock-in computer: pick your name and enter your PIN.', base_url('attendance/index.php?page=kiosk'), []];
+// Partners (print on demand): the admin and staff the admin gave “Partners (POD)”.
+if (cap('partners', $me)) {
+    require_once __DIR__ . '/partners.php';
+    $pc = partner_admin_counts();
+    $pw = $pc['signups'] + $pc['orders'] + $pc['changes'] + $pc['payments'] + $pc['payouts'];
+    $partnerWait = $pw;
+    $doors[] = ['partners', 'Partners', 'Partner management',
+        'Partners, their logins, prices, products, orders to accept, money, QR codes and stock.', base_url('partners.php'),
+        [['Partner orders' . ($pc['orders'] ? ' (' . $pc['orders'] . ')' : ''), base_url('partner_orders.php')], ['Partner money', base_url('partner_money.php')]]];
+}
 ?><!doctype html>
 <html lang="en"<?= theme_attr() ?>>
 <head>
@@ -33,10 +43,10 @@ $doors[] = $admin
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 :root { color-scheme: dark; --bg: #07080a; --glow: #17191f; --card: #121317; --card-2: #181a1f; --line: #24262c; --text: #f2f2f0; --muted: #8d919b;
-  --orders: #6d8dff; --attendance: #3fcfbf; --tasks: #b996ff; --on-accent: #07080a; --spring: cubic-bezier(.22, 1, .36, 1); --spring-bounce: cubic-bezier(.34, 1.36, .64, 1); }
+  --orders: #6d8dff; --attendance: #3fcfbf; --tasks: #b996ff; --partners: #f3b25b; --on-accent: #07080a; --spring: cubic-bezier(.22, 1, .36, 1); --spring-bounce: cubic-bezier(.34, 1.36, .64, 1); }
 /* Dark unless Light is picked (same choice as the rest of the app). */
 :root[data-theme="light"] { color-scheme: light; --bg: #f2f2f0; --glow: #ffffff; --card: #ffffff; --card-2: #fbfbfa; --line: #e3e3e0; --text: #121316; --muted: #6b6f78;
-  --orders: #2b55d6; --attendance: #0d8a7d; --tasks: #7340d8; --on-accent: #ffffff; }
+  --orders: #2b55d6; --attendance: #0d8a7d; --tasks: #7340d8; --partners: #b36a00; --on-accent: #ffffff; }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { background: radial-gradient(1200px 600px at 50% -10%, var(--glow) 0%, var(--bg) 60%) fixed, var(--bg); color: var(--text);
@@ -57,7 +67,10 @@ body { background: radial-gradient(1200px 600px at 50% -10%, var(--glow) 0%, var
 .door:active { transform: scale(.98); transition-duration: 90ms; transition-timing-function: ease-out; }
 .door::after { content: ""; position: absolute; inset: auto -30% -55% -30%; height: 70%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 30%, transparent), transparent); pointer-events: none; }
 .door:hover, .door:focus-visible { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 60%, var(--line)); outline: none; }
-.door.attendance { --c: var(--attendance); } .door.tasks { --c: var(--tasks); }
+.wait-badge { position: absolute; top: 22px; right: 22px; z-index: 1; padding: 5px 11px; border-radius: 999px; background: var(--c); color: var(--on-accent); font-weight: 700; font-size: .78rem; }
+.door.attendance { --c: var(--attendance); } .door.tasks { --c: var(--tasks); } .door.partners { --c: var(--partners); }
+/* four boxes: two by two on a smaller computer screen */
+@media (max-width: 1180px) and (min-width: 861px) { .doors[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .doors[data-n="4"] .door { min-height: 300px; } }
 .icon { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
 .icon svg { width: 34px; height: 34px; }
 .door h2 { margin: 0; font-size: clamp(1.9rem, 4vw, 2.5rem); font-weight: 800; letter-spacing: -.03em; line-height: 1; }
@@ -87,10 +100,12 @@ html.theme-anim, html.theme-anim * { transition: background-color .32s ease, col
       <form method="post" action="<?= h(base_url('logout.php')) ?>"><?= csrf_field() ?><button>Log out</button></form></div>
   </header>
 
-  <nav class="doors" aria-label="Apps" style="--n: <?= count($doors) ?>">
+  <nav class="doors" aria-label="Apps" style="--n: <?= count($doors) ?>" data-n="<?= count($doors) ?>">
     <?php foreach ($doors as [$key, $title, $sub, $desc, $url, $more]): ?>
       <div class="door <?= $key ?>">
+        <?php if ($key === 'partners' && !empty($partnerWait)): ?><span class="wait-badge"><?= (int)$partnerWait ?> waiting</span><?php endif; ?>
         <span class="icon" aria-hidden="true"><?php if ($key === 'orders'): ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 3 6l2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0Z"/></svg>
+          <?php elseif ($key === 'partners'): ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M13.5 14.6c.9-.7 1.9-1.1 3-1.1 2.3 0 4 1.6 4.5 4.5"/></svg>
           <?php elseif ($key === 'attendance'): ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           <?php else: ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14 9.5h3M14 15.5h3"/></svg><?php endif; ?></span>
         <div><p class="sub"><?= h($sub) ?></p><h2><?= h($title) ?></h2><p class="desc"><?= h($desc) ?></p></div>

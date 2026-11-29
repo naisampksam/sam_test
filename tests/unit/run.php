@@ -159,6 +159,8 @@ $left = $mk(false); $stay = $mk(true);
 t('left mid-month (inactive): 17 days present, the other 10 working days are leave', $left['daysPresent'] === 17 && $left['leaveDays'] == 10, [$left['daysPresent'], $left['leaveDays']]);
 t('same for someone still active', $stay['leaveDays'] == 10, $stay['leaveDays']);
 
+t('inr_number with a minus: -504 → -504.00, -1222 → -1,222.00, -1234567.5 → -12,34,567.50, -0.001 → 0.00',
+    [inr_number(-504, 2), inr_number(-1222, 2), inr_number(-1234567.5, 2), inr_number(-0.001, 2), inr_number(123456)] === ['-504.00', '-1,222.00', '-12,34,567.50', '0.00', '1,23,456']);
 // ---- partner shipping: Kerala / outside Kerala per piece; bulk by weight; recharge rounded up to ₹100
 require_once $root . '/inc/partners.php';
 require_once $root . '/inc/partner_money.php';

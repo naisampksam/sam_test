@@ -126,7 +126,7 @@ const SECRET = 'shpss_test_secret_0123456789abcdef';
   await t.locator('summary:has-text("Request a change")').click(); await t.fill('[name=change]', 'Size XL instead of L please'); await t.click('button:has-text("Send to Looma")'); await t.waitForLoadState();
   ok(/Looking at it/.test(await t.locator('.pt-kv').last().innerText()), 'partner: change request sent, “Looking at it…”');
   await a.goto(U + 'partner_orders.php');
-  ok(/Change requests\s*1/.test(await a.locator('nav.tabs').innerText()), 'team: “Change requests 1” tab');
+  ok(/Change requests\s*1/.test(await a.locator('nav.tabs:not(.pm-tabs)').innerText()), 'team: “Change requests 1” tab');
   await a.goto(U + 'partner_orders.php?tab=changes');
   await a.locator(`.po-card[data-po="${p2}"] button:has-text("Not possible")`).click(); await a.waitForLoadState();
   await t.reload();

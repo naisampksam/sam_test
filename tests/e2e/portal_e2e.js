@@ -17,7 +17,7 @@ const ERP = `http://erp.looma.test:${port}/`;
   await a.goto(ERP);
   ok(/login\.php/.test(a.url()) && /ERP · staff login/.test(await a.locator('body').innerText()), 'erp asks to log in first');
   await login(a, 'admin', 'admin12345');
-  ok(new URL(a.url()).pathname === '/' && await doors(a) === 'Orders | Tasks | Attendance', 'admin home: ' + await doors(a));
+  ok(new URL(a.url()).pathname === '/' && await doors(a) === 'Orders | Tasks | Attendance | Partners', 'admin home: ' + await doors(a));
   await a.screenshot({ path: __dirname + '/shots/erp_home.png' });
   await a.click('[data-door=orders]'); await a.waitForLoadState();
   ok(/dashboard\.php/.test(a.url()), 'Orders opens the orders app');
