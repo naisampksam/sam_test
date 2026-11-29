@@ -83,6 +83,7 @@ if (!$editing):
   <?php elseif ($detail !== ''): ?><p class="pt-sub"><?= h($detail) ?></p><?php endif; ?>
 <?php endif; ?>
 
+<div class="pt-cols"><div class="pt-col">
 <h2 class="pt-h2">T-shirts</h2>
 <section class="pt-card pt-list">
   <?php foreach ($po['items'] as $it): $d = $byId[(int)$it['design_id']] ?? null; ?>
@@ -114,6 +115,7 @@ if (!$editing):
   <?php partner_recharge_dialog($p, $need, $total, $acct['balance'], $po['ref'], $id, !empty($_GET['recharge'])); ?>
 <?php endif; endif; ?>
 
+</div><div class="pt-col">
 <h2 class="pt-h2">Customer</h2>
 <section class="pt-card pt-kv">
   <div><small>Name</small><b><?= h($po['ship_name']) ?></b></div>
@@ -144,6 +146,7 @@ if (!$editing):
     <form method="post" onsubmit="return confirm('Cancel <?= h($po['ref']) ?>?')"><?= csrf_field() ?><input type="hidden" name="action" value="cancel"><button class="pt-btn plain danger">Cancel order</button></form>
   <?php endif; ?>
 </div>
+</div></div>
 <?php partner_foot(); exit; endif;
 
 // ---------------------------------------------------------------- new order / change
@@ -182,10 +185,12 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
       data-lines="<?= h(json_encode($lines, JSON_UNESCAPED_UNICODE)) ?>" data-stock="<?= h(json_encode(array_merge(partner_stock_map((int)$p['id']), partner_own_blanks($p) ? [] : ['blank' => (object)[]]), JSON_UNESCAPED_UNICODE)) ?>" data-lookup="<?= h(base_url('partner/customer.php')) ?>" data-newdesign="<?= h(base_url('partner/designs.php?new=1')) ?>">
   <?= csrf_field() ?>
 
+  <div class="pt-cols"><div class="pt-col">
   <h2 class="pt-h2">T-shirts</h2>
   <div id="ptLines"></div>
   <button type="button" class="pt-btn tinted wide" id="ptAddLine">＋ Another product or colour</button>
 
+  </div><div class="pt-col">
   <h2 class="pt-h2">Deliver to</h2>
   <div class="pt-seg pt-dest" role="radiogroup" aria-label="Deliver to">
     <label><input type="radio" name="bulk" value="0" <?= empty($v['bulk']) ? 'checked' : '' ?>><span>My customer</span></label>
@@ -227,6 +232,7 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
     <section class="pt-card pt-fields"><label class="pt-switch"><span>Yes, send it again (a second order)</span><input type="checkbox" name="dup_ok" value="1" role="switch"><i></i></label></section>
   <?php endif; ?>
 
+  </div></div>
   <div class="pt-dock">
     <span id="ptCount">0 T-shirts</span>
     <button class="pt-btn filled" id="ptSend"><?= $po ? 'Save changes' : 'Send order' ?></button>

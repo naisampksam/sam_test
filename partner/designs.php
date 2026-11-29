@@ -65,6 +65,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   <?= csrf_field() ?>
   <?php if ($errors): ?><div class="pt-note err" role="alert"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
 
+  <div class="pt-pform"><div class="pt-pf-ts">
   <h2 class="pt-h2">T-shirt</h2>
   <section class="pt-card pt-line pt-prod-ts">
     <label class="pt-pick"><span>T-shirt</span><select name="tshirt" id="pdTshirt" required>
@@ -78,6 +79,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <p class="pt-hint" id="pdSizes" hidden></p>
   </section>
 
+  </div><div class="pt-pf-mock">
   <h2 class="pt-h2">Mock-up</h2>
   <div class="pt-seg pt-mk-mode" role="radiogroup" aria-label="Mock-up">
     <label><input type="radio" name="mk_mode" value="make" checked><span>Make it here</span></label>
@@ -104,7 +106,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     </div>
   <?php endif; ?>
   <div id="pdMade"></div>
-
+  </div><div class="pt-pf-det">
   <h2 class="pt-h2">Details</h2>
   <section class="pt-card pt-fields">
     <label><span>Product name</span><input name="name" required maxlength="150" value="<?= h($v['name']) ?>" placeholder="As you call it, e.g. Kanye Black Oversized"></label>
@@ -113,6 +115,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   </section>
   <p class="pt-hint">Print file: upload the original (full size PNG / PDF) to Google Drive, set sharing to “Anyone with the link”, and paste the link above — or WhatsApp the original file to Looma.</p>
   <div class="pt-actions"><button class="pt-btn filled"><?= $ed ? 'Save changes' : 'Save product' ?></button><?php if ($designs): ?><a class="pt-btn plain" href="designs.php">Cancel</a><?php endif; ?></div>
+  </div></div>
 </form>
 <?php if ($ed): ?>
 <form method="post" class="pt-del" onsubmit="return confirm('Delete “' + <?= h(json_encode($ed['name'])) ?> + '”? It goes from your products. Orders already sent are not changed.')">

@@ -97,6 +97,7 @@ partner_head('Money', 'money', $pu);
   <a href="<?= h(base_url('partner/index.php')) ?>#export"><span aria-hidden="true">⬇️</span><b>Excel</b><small>Download your orders</small></a>
 </nav>
 
+<div class="pt-cols"><div class="pt-col">
 <?php if ($waiting && !$poFor): ?>
 <h2 class="pt-h2">Waiting for your recharge</h2>
 <section class="pt-card pt-list">
@@ -135,6 +136,7 @@ partner_head('Money', 'money', $pu);
 <script>(function () { var f = document.getElementById('ptPayForm'), a = f.elements.amount, o = f.querySelector('[data-payamt]');
   if (o) a.addEventListener('input', function () { o.textContent = '₹' + (a.value || 0); }); })();</script>
 
+</div><div class="pt-col">
 <h2 class="pt-h2" id="payout">Get your COD money</h2>
 <?php if ($a['available'] > 0): ?>
   <form method="post" class="pt-form-block"><?= csrf_field() ?><input type="hidden" name="action" value="payout">
@@ -160,5 +162,6 @@ partner_head('Money', 'money', $pu);
   <?php endforeach; ?>
 </section>
 <?php endif; ?>
+</div></div>
 
 <?php partner_foot(); ?>

@@ -716,3 +716,23 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 /* design studio: the "Upload your design" box sits on the chest (where the design goes), not over the T-shirt's hem */
 .pt .ds-studio .ds-empty { inset: 36% 0 auto; }
 .pt .ds-studio .ds-empty-btn { background: rgba(255, 255, 255, .92); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+/* =====================================================================================================
+   Computer: use the full screen — a wide page, and side-by-side columns where a page has two parts
+   ===================================================================================================== */
+@media (min-width: 1024px) {
+  .pt.pt-in .pt-main { max-width: 1280px; padding-left: 32px; padding-right: 32px; }
+  .pt .pt-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 32px; align-items: start; }
+  .pt .pt-cols > .pt-col > .pt-h2:first-child { margin-top: 18px; }
+  .pt .pt-cols > .pt-col:last-child { position: sticky; top: calc(var(--pt-bar-h) + 16px); }
+  .pt .pt-form .pt-cols > .pt-col:last-child { position: static; }
+  .pt .pt-dock { width: min(1216px, calc(100% - 64px)); }
+  /* product: the mock-up big on the left; T-shirt and details on the right */
+  .pt .pt-pform { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: "mock ts" "mock det"; gap: 0 32px; align-items: start; }
+  .pt .pt-pf-ts { grid-area: ts; } .pt .pt-pf-mock { grid-area: mock; } .pt .pt-pf-det { grid-area: det; }
+  .pt .pt-pf-mock .ds-studio { margin-top: 0; }
+  /* lists and grids get more per row */
+  .pt .pt-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .pt .pt-imp-list, .pt #ptImp { max-width: none; }
+}
+@media (min-width: 1024px) and (max-width: 1180px) { .pt .pt-pform { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
