@@ -434,6 +434,14 @@ const PARTNER_UPI_DEFAULTS = [
     'nogst' => ['looma78qr@fbl', 'LOOMA APPARELS LLP'],
 ];
 
+/** Phone buttons that open one UPI app with the payment filled in: key => [label, icon letters, colour]. */
+const PARTNER_UPI_APPS = [
+    'gpay' => ['Google Pay', 'G', '#1a73e8'],
+    'phonepe' => ['PhonePe', 'पे', '#5f259f'],
+    'paytm' => ['Paytm', 'P', '#00baf2'],
+    'cred' => ['CRED', 'C', '#111111'],
+];
+
 /** A UPI ID looks like name@bank. */
 function partner_upi_valid(string $id): bool
 {

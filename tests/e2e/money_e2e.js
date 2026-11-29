@@ -181,9 +181,19 @@ const ROOT = __dirname + '/../..';
   { const m = await (await b.newContext({ ...require(process.env.PWPATH).devices['iPhone 13'] })).newPage(); m.on('pageerror', e => errs.push(e.message));
     await m.goto(U + 'partner/'); await m.fill('[name=username]', 'moneyco'); await m.fill('[name=password]', 'money12345'); await m.click('.pt-login button'); await m.waitForLoadState();
     await m.goto(U + 'partner/money.php#recharge'); await m.fill('#ptPayForm [name=amount]', '500');
-    ok(await m.locator('#ptPayForm .pt-upi-app').isVisible() && /^upi:\/\/pay\?pa=looma-gst@okaxis.*am=500\.00/.test(await m.locator('#ptPayForm .pt-upi-app').getAttribute('href')), 'phone: “Pay in UPI app” opens GPay / PhonePe with ₹500 filled in');
+    const go = k => m.locator(`#ptPayForm .pt-upi-go a[data-app="${k}"]`);
+    ok(await go('gpay').isVisible() && /^gpay:\/\/upi\/pay\?pa=looma-gst@okaxis.*am=500\.00/.test(await go('gpay').getAttribute('href'))
+      && /^phonepe:\/\/pay\?.*am=500\.00/.test(await go('phonepe').getAttribute('href')) && /^paytmmp:\/\/pay\?/.test(await go('paytm').getAttribute('href'))
+      && /^credpay:\/\/upi\/pay\?/.test(await go('cred').getAttribute('href')) && /^upi:\/\/pay\?.*am=500\.00/.test(await go('any').getAttribute('href')), 'iPhone: Google Pay, PhonePe, Paytm, CRED, More apps — each opens with ₹500 filled in');
     await m.fill('#ptPayForm [name=amount]', '');
     ok(await m.locator('#ptPayForm .pt-upi.off').count() === 1 && await m.locator('.pt-upi-off').isVisible(), 'no amount → QR greyed: “Type the amount first”'); await m.close(); }
+  { const m = await (await b.newContext({ ...require(process.env.PWPATH).devices['Pixel 7'] })).newPage(); m.on('pageerror', e => errs.push(e.message));
+    await m.goto(U + 'partner/'); await m.fill('[name=username]', 'moneyco'); await m.fill('[name=password]', 'money12345'); await m.click('.pt-login button'); await m.waitForLoadState();
+    await m.goto(U + 'partner/money.php'); await m.fill('#ptPayForm [name=amount]', '700');
+    const h = await m.locator('#ptPayForm a[data-app="gpay"]').getAttribute('href');
+    ok(/^intent:\/\/pay\?pa=looma-gst@okaxis.*am=700\.00.*#Intent;scheme=upi;package=com\.google\.android\.apps\.nbu\.paisa\.user;end$/.test(h), 'Android: Google Pay button opens Google Pay itself with ₹700');
+    ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Android phone: fits'); await m.close(); }
+  ok(!(await t.locator('#ptPayForm .pt-upi-go').isVisible()), 'computer: no app buttons (scan the QR)');
   sql("UPDATE settings SET v = 'looma78qr@fbl' WHERE k = 'partner_upi_nogst'");
   sql(`UPDATE partners SET pay_mode = 'credit' WHERE id = ${pid}`);
   sql(`UPDATE partners SET pay_mode = 'credit' WHERE id = ${pid}`);

@@ -33,6 +33,22 @@
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + W + '">'
       + '<rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="' + INK + '"/>' + eyes + badge + '</svg>';
   }
+  // Each app's own link: Android opens the app by its package (Play Store if it isn't installed), iPhone by its scheme.
+  var APPS = {
+    gpay: ['com.google.android.apps.nbu.paisa.user', 'gpay://upi/pay?'],
+    phonepe: ['com.phonepe.app', 'phonepe://pay?'],
+    paytm: ['net.one97.paytm', 'paytmmp://pay?'],
+    cred: ['com.dreamplug.androidapp', 'credpay://upi/pay?'],
+  };
+  var ua = navigator.userAgent, android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  if (android || ios) document.documentElement.classList.add('pt-phone');
+  function appLink(app, url) {
+    var q = url.slice(url.indexOf('?') + 1), a = APPS[app];
+    if (!a) return url;
+    if (android) return 'intent://pay?' + q + '#Intent;scheme=upi;package=' + a[0] + ';end';
+    if (ios) return a[1] + q;
+    return url;
+  }
   function fmt(v) { return '₹' + v.toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
   [].forEach.call(document.querySelectorAll('[data-upi]'), function (b) {
     var input = document.querySelector(b.dataset.upiFor), box = b.querySelector('.pt-upi-qr'), last = null;
@@ -44,7 +60,7 @@
       b.dataset.link = url;
       if (url !== last) { box.innerHTML = svg(url); last = url; }
       [].forEach.call(b.querySelectorAll('[data-upi-amt]'), function (x) { x.textContent = ok ? fmt(v) : (min > 0 ? 'at least ' + fmt(min) : 'the amount'); });
-      var app = b.querySelector('.pt-upi-app'); if (app) app.href = url;
+      [].forEach.call(b.querySelectorAll('[data-app]'), function (x) { x.href = appLink(x.dataset.app, url); });
     }
     if (input) { input.addEventListener('input', draw); input.addEventListener('change', draw); }
     draw();

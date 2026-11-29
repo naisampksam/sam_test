@@ -101,8 +101,16 @@ function partner_upi_block(array $upi, string $amountSel, float $amount, string 
     <p class="pt-upi-off">Type the amount first</p></div>
   <p class="pt-upi-pay"><b data-upi-amt>₹<?= h(inr_number($amount, 2)) ?></b><small>fills in by itself when you scan</small></p>
   <p class="pt-upi-id"><code><?= h($upi['id']) ?></code> <button type="button" class="pt-upi-copy" data-copy="<?= h($upi['id']) ?>">Copy</button></p>
-  <a class="pt-btn filled wide pt-upi-app" href="<?= h($url) ?>">Pay in UPI app</a>
-  <p class="pt-upi-apps" aria-label="Works with any UPI app"><span>GPay</span><span>PhonePe</span><span>Paytm</span><span>BHIM</span><span>any UPI app</span></p>
+  <div class="pt-upi-go" aria-label="Pay in an app">
+    <p class="pt-upi-go-h">Or pay straight in your app</p>
+    <div class="pt-upi-go-list">
+      <?php foreach (PARTNER_UPI_APPS as $k => [$label, $short, $bg]): ?>
+        <a class="pt-upi-go-app" data-app="<?= h($k) ?>" href="<?= h($url) ?>"><span class="pt-upi-go-ico" style="--app:<?= h($bg) ?>" aria-hidden="true"><?= h($short) ?></span><span><?= h($label) ?></span></a>
+      <?php endforeach; ?>
+      <a class="pt-upi-go-app pt-upi-app" data-app="any" href="<?= h($url) ?>"><span class="pt-upi-go-ico more" aria-hidden="true">•••</span><span>More apps</span></a>
+    </div>
+  </div>
+  <p class="pt-upi-apps" aria-label="Works with any UPI app"><span>GPay</span><span>PhonePe</span><span>Paytm</span><span>CRED</span><span>any UPI app</span></p>
 </div>
 <?php if (!$js): $js = true; ?>
 <script src="<?= h(base_url('assets/vendor/qrcode.js')) ?>"></script>

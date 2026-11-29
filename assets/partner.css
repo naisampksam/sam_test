@@ -753,7 +753,7 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt .pt-upi-off { display: none; position: absolute; inset: 0; margin: 0; place-items: center; font-weight: 700; color: #1b2a4a; }
 .pt .pt-upi.off .pt-upi-qr { opacity: .12; filter: blur(3px); }
 .pt .pt-upi.off .pt-upi-off { display: grid; }
-.pt .pt-upi.off .pt-upi-app { pointer-events: none; opacity: .5; }
+.pt .pt-upi.off .pt-upi-go { pointer-events: none; opacity: .45; }
 .pt .pt-upi-pay { display: flex; flex-direction: column; gap: 2px; margin: 14px 16px 8px; }
 .pt .pt-upi-pay b { font-size: 30px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .pt .pt-upi-pay small { font-size: 13px; color: var(--muted); }
@@ -761,12 +761,22 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt .pt-upi-id { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 0 16px 12px; }
 .pt .pt-upi-id code { font: 600 14px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); word-break: break-all; padding: 6px 10px; border-radius: 10px; background: var(--bg); }
 .pt .pt-upi-copy { border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 600; background: var(--accent-soft); color: var(--accent); cursor: pointer; min-height: 32px; }
-.pt .pt-upi-app { margin: 0 16px 10px; width: auto; }
 .pt .pt-upi-apps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 12px; }
 .pt .pt-upi-apps span { font-size: 12px; font-weight: 600; color: var(--muted); padding: 3px 9px; border-radius: 999px; box-shadow: 0 0 0 1px var(--pt-line); }
 .pt .pt-dialog .pt-upi-frame { width: 224px; }
 .pt .pt-dialog .pt-upi-qr { width: 200px; height: 200px; }
-@media (hover: hover) and (pointer: fine) { .pt .pt-upi-app { display: none; } }
+/* phone: one tap opens Google Pay / PhonePe / Paytm / CRED / any UPI app */
+.pt .pt-upi-go { display: none; margin: 2px 12px 12px; }
+.pt-phone .pt .pt-upi-go, .pt-phone .pt-upi-go { display: block; }
+.pt-phone .pt .pt-upi-apps { display: none; }
+.pt .pt-upi-go-h { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.pt .pt-upi-go-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pt .pt-upi-go-app { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px 8px; border-radius: 14px; text-decoration: none; color: var(--text);
+  font-size: 12px; font-weight: 600; line-height: 1.2; background: var(--bg); min-height: 44px; -webkit-tap-highlight-color: transparent; transition: transform .1s; }
+.pt .pt-upi-go-app:active { transform: scale(.96); }
+.pt .pt-upi-go-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff; background: var(--app, #1b2a4a); }
+.pt .pt-upi-go-ico.more { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); font-size: 14px; letter-spacing: 1px; }
+@media (max-width: 340px) { .pt .pt-upi-go-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Payment screenshot: one big tap area with a preview */
 .pt .pt-shot { position: relative; display: block; cursor: pointer; border-radius: 18px; border: 2px dashed var(--border-strong); background: var(--surface); overflow: hidden; transition: border-color .15s, background .15s; }
