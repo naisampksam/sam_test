@@ -56,6 +56,8 @@ const IMG = __dirname + '/shots/partner-mock.png';
   ok(/Wrong username or password/.test(await t.locator('.pt-note.err').innerText()), 'wrong password refused');
   await t.fill('[name=username]', 'tcrew'); await t.fill('[name=password]', 'crew12345'); await t.click('.pt-login button'); await t.waitForLoadState();
   ok(/Test Crew/.test(await t.locator('.pt-brand').innerText()), 'partner logged in: their name in the bar');
+  ok(/^Hi, /.test(await t.locator('.pt-hello b').innerText()) && /₹/.test(await t.locator('.pt-walletcard b').innerText()) && /money\.php/.test(await t.locator('.pt-walletcard').getAttribute('href'))
+    && /New order[\s\S]*Products[\s\S]*Money[\s\S]*Excel/.test(await t.locator('.pt-quick').innerText()), 'home: “Hi, …”, the balance card (→ Money) and quick buttons New order · Products · Money · Excel');
   for (const pg of ['orders.php', 'dashboard.php', 'partner_orders.php', 'admin/partners.php', 'designs.php', 'image.php?f=2026/01/aaaaaaaaaaaaaaaaaaaaaaaa.jpg']) {
     const r = await t.goto(U + pg);
     ok(/login\.php/.test(t.url()) || r.status() >= 400, `partner can’t open staff page ${pg} → ${t.url().replace(U, '')} (${r.status()})`);

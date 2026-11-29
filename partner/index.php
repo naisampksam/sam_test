@@ -78,18 +78,30 @@ foreach (partner_designs($p) as $d) {
     }
 }
 partner_head('Orders', 'orders', $pu);
+$acctHome = partner_account($p);
+$hr = (int)date('G');
+$hello = $hr < 12 ? 'Good morning' : ($hr < 17 ? 'Good afternoon' : 'Good evening');
+$first = explode(' ', trim((string)($pu['name'] ?: $pu['username'])))[0];
 ?>
+<div class="pt-home">
+<section class="pt-hero" aria-label="Overview">
+  <div class="pt-hello"><small><?= h($hello) ?> 👋</small><b>Hi, <?= h($first) ?></b></div>
+  <a class="pt-walletcard<?= $acctHome['balance'] < 0 ? ' neg' : '' ?>" href="<?= h(base_url('partner/money.php' . (partner_prepays($p) ? '#recharge' : ''))) ?>">
+    <span><small><?= $acctHome['balance'] < 0 ? 'You owe Looma' : (partner_prepays($p) ? 'Wallet balance' : 'Balance') ?></small>
+      <b><?= $acctHome['balance'] < 0 ? '−' : '' ?>₹<?= h(inr_number(abs($acctHome['balance']), 2)) ?></b>
+      <em><?= h($p['name']) ?></em></span>
+    <span class="go"><?= partner_prepays($p) ? 'Recharge' : ($acctHome['balance'] < 0 ? 'Pay' : 'Money') ?> ›</span></a>
+  <nav class="pt-quick" aria-label="Quick actions">
+    <a class="main" href="<?= h(base_url('partner/order.php?new=1')) ?>"><i aria-hidden="true">＋</i>New order</a>
+    <a href="<?= h(base_url('partner/designs.php')) ?>"><i aria-hidden="true">👕</i>Products</a>
+    <a href="<?= h(base_url('partner/money.php')) ?>"><i aria-hidden="true">👛</i>Money</a>
+    <a href="#export" data-open-export><i aria-hidden="true">📊</i>Excel</a>
+  </nav>
+</section>
 <div class="pt-head">
   <h1 class="pt-title">Orders</h1>
   <a class="pt-btn filled pt-only-wide" href="<?= h(base_url('partner/order.php?new=1')) ?>">＋ New order</a>
 </div>
-<details class="pt-more pt-export" id="export"><summary>⬇ Download orders (Excel)</summary>
-  <form method="get" action="<?= h(base_url('partner/export.php')) ?>" class="pt-form-block">
-    <div class="pt-card pt-fields">
-      <label><span>From</span><input type="date" name="from" value="<?= h(date('Y-m-d', strtotime('-30 days'))) ?>"></label>
-      <label><span>To</span><input type="date" name="to" value="<?= h(today()) ?>"></label>
-    </div>
-    <button class="pt-btn tinted wide">Download</button></form></details>
 <?php if ($counts['all']):
     $acct = partner_account($p);
     $shippedMonth = (int)q("SELECT COUNT(*) FROM partner_orders po JOIN orders o ON o.id = po.order_id WHERE po.partner_id = ? AND o.shipped = 1 AND o.shipped_at >= ?", [$p['id'], date('Y-m-01')])->fetchColumn(); ?>
@@ -97,7 +109,7 @@ partner_head('Orders', 'orders', $pu);
   <a class="pt-stat" href="?tab=new"><small>Waiting for Looma</small><b><?= $counts['new'] ?></b></a>
   <a class="pt-stat" href="?tab=progress"><small>In progress</small><b><?= $counts['progress'] ?></b></a>
   <a class="pt-stat" href="?tab=shipped"><small>Shipped this month</small><b><?= $shippedMonth ?></b></a>
-  <a class="pt-stat <?= $acct['balance'] < 0 ? 'neg' : '' ?>" href="<?= h(base_url('partner/money.php')) ?>"><small><?= $acct['balance'] < 0 ? 'You owe' : 'Balance' ?></small><b>₹<?= h(inr_number(abs($acct['balance']))) ?></b></a>
+  <a class="pt-stat bal <?= $acct['balance'] < 0 ? 'neg' : '' ?>" href="<?= h(base_url('partner/money.php')) ?>"><small><?= $acct['balance'] < 0 ? 'You owe' : 'Balance' ?></small><b>₹<?= h(inr_number(abs($acct['balance']))) ?></b></a>
 </div>
 <?php endif; ?>
 <form class="pt-search" method="get" role="search">
@@ -140,4 +152,13 @@ partner_head('Orders', 'orders', $pu);
   <?php if ($page < $pages): ?><a class="pt-btn tinted" href="?<?= h(http_build_query(['tab' => $tab, 'q' => $qtext, 'page' => $page + 1])) ?>">Older ›</a><?php endif; ?>
 </nav>
 <?php endif; ?>
+<details class="pt-more pt-export" id="export"><summary>⬇ Download orders (Excel)</summary>
+  <form method="get" action="<?= h(base_url('partner/export.php')) ?>" class="pt-form-block">
+    <div class="pt-card pt-fields">
+      <label><span>From</span><input type="date" name="from" value="<?= h(date('Y-m-d', strtotime('-30 days'))) ?>"></label>
+      <label><span>To</span><input type="date" name="to" value="<?= h(today()) ?>"></label>
+    </div>
+    <button class="pt-btn tinted wide">Download</button></form></details>
+</div>
+<script>document.querySelector('[data-open-export]').addEventListener('click', function () { var d = document.getElementById('export'); d.open = true; setTimeout(function () { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 0); });</script>
 <?php partner_foot(); ?>
