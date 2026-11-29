@@ -70,6 +70,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         if (!$errors) {
+            foreach (['gst', 'nogst'] as $kind) {
+                $u = trim((string)($_POST['upi_' . $kind] ?? ''));
+                if ($u !== '' && !partner_upi_valid($u)) {
+                    $errors[] = 'UPI ID “' . $u . '” is not right — it looks like name@bank.';
+                    continue;
+                }
+                set_setting('partner_upi_' . $kind, $u);
+                set_setting('partner_upi_' . $kind . '_name', trim((string)($_POST['upi_' . $kind . '_name'] ?? '')));
+            }
+        }
+        if (!$errors) {
             set_setting('partner_whatsapp', trim((string)($_POST['partner_whatsapp'] ?? '')));
             flash('Payment QR codes and WhatsApp number saved.');
             redirect('admin/partners.php#paysetup');
@@ -81,6 +92,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('admin/partners.php?id=' . $id . '#logins');
         }
     }
+}
+
+/** A QR upload with its UPI ID and name (filled by reading the picture; can be typed). */
+function pm_qr_slot(string $file, string $label, string $idName, string $id, string $nameName, string $name): void
+{
+    ?><div class="pm-qrfields">
+      <label class="field"><span class="lbl"><?= $label ?></span><input type="file" name="<?= h($file) ?>" accept="image/png,image/jpeg,image/webp" data-qr-read></label>
+      <p class="pm-qrmsg small muted"></p>
+      <div class="grid-2">
+        <label class="field"><span class="lbl">UPI ID</span><input name="<?= h($idName) ?>" value="<?= h($id) ?>" placeholder="name@bank" data-upi-id autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span class="lbl">Name on UPI</span><input name="<?= h($nameName) ?>" value="<?= h($name) ?>" placeholder="LOOMA APPARELS LLP" data-upi-name></label>
+      </div>
+    </div><?php
 }
 
 $pageTitle = 'Partners';
@@ -170,12 +194,13 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
     </div>
     <label class="check"><input type="checkbox" name="own_blanks" value="1" <?= partner_own_blanks($p) ? 'checked' : '' ?>> Print-only partner (sends their own blank T-shirts)</label>
     <?php $ps = json_decode((string)($p['settings'] ?? '') ?: '{}', true) ?: []; $qrNow = partner_qr_file($p); ?>
-    <h3>Payment QR code <small class="muted">shown when their wallet needs a recharge · the GST / non-GST QR codes are in Settings</small></h3>
+    <h3>Payment QR code <small class="muted">shown when their wallet needs a recharge · the GST / non-GST ones are in <a href="#paysetup">Partner payments</a></small></h3>
     <div class="grid-2">
       <label class="field"><span class="lbl">QR code they see</span><select name="qr"><?php foreach (PARTNER_QR_CHOICES as $k => $l): ?><option value="<?= $k ?>" <?= ($ps['qr'] ?? 'auto') === $k ? 'selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select></label>
-      <label class="field"><span class="lbl">Their own QR <small class="muted">upload = use it</small></span><input type="file" name="qr_own" accept="image/png,image/jpeg,image/webp"></label>
+      <?php pm_qr_slot('qr_own', 'Their own QR <small class="muted">upload = use it</small>', 'own_upi', (string)($ps['own_upi'] ?? ''), 'own_upi_name', (string)($ps['own_upi_name'] ?? '')); ?>
     </div>
-    <p class="small"><?= $qrNow !== '' ? 'Now showing: <a href="' . h(base_url('image.php?f=' . urlencode($qrNow))) . '" target="_blank" rel="noopener">QR picture</a>' : '<span class="err-text">No QR picture yet — they get “Recharge on WhatsApp” only.</span> Add the QR codes in Settings.' ?></p>
+    <?php $upiNow = partner_upi($p); ?>
+    <p class="small"><?= $upiNow ? 'Now showing: a QR to <b>' . h($upiNow['id']) . '</b> (' . h($upiNow['name']) . ') with the amount filled in' : ($qrNow !== '' ? 'Now showing: <a href="' . h(base_url('image.php?f=' . urlencode($qrNow))) . '" target="_blank" rel="noopener">QR picture</a> (they type the amount)' : '<span class="err-text">No QR yet — they get “Recharge on WhatsApp” only.</span> Add the QR codes in Partner payments.') ?></p>
     <h3>T-shirt price <small class="muted">per piece · empty = your catalog price</small></h3>
     <div class="grid-3 pm-prices">
       <?php foreach (catalog() as $g) foreach ($g['products'] as $cp): $k = $g['gsm'] . '|' . $cp['name']; ?>
@@ -316,13 +341,15 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
   <h2>Partner payments <small class="muted">QR codes they scan to recharge · Looma WhatsApp for their questions</small></h2>
   <form method="post" enctype="multipart/form-data" class="stack"><?= csrf_field() ?><input type="hidden" name="action" value="pay_setup">
     <div class="pm-row-fields">
-      <?php foreach (['qr_gst' => ['partner_qr_gst', 'QR for partners with GST'], 'qr_nogst' => ['partner_qr_nogst', 'QR for partners without GST']] as $field => [$k, $label]): $cur = (string)setting($k, ''); ?>
-        <label class="field"><span class="lbl"><?= h($label) ?></span><input type="file" name="<?= $field ?>" accept="image/png,image/jpeg,image/webp">
-          <?php if ($cur !== ''): ?><a href="<?= h(base_url('image.php?f=' . urlencode($cur))) ?>" target="_blank" rel="noopener"><img class="pm-qr" src="<?= h(base_url('image.php?f=' . urlencode($cur))) ?>" alt="<?= h($label) ?>"></a><?php else: ?><small class="muted">Not added yet</small><?php endif; ?></label>
+      <?php foreach (['gst' => 'For partners with GST', 'nogst' => 'For partners without GST'] as $kind => $label): $cur = (string)setting('partner_qr_' . $kind, ''); ?>
+        <div class="pm-qrslot"><b><?= h($label) ?></b>
+          <?php pm_qr_slot('qr_' . $kind, 'Upload QR picture <small class="muted">its UPI ID is read by itself</small>', 'upi_' . $kind, (string)setting('partner_upi_' . $kind, PARTNER_UPI_DEFAULTS[$kind][0]), 'upi_' . $kind . '_name', (string)setting('partner_upi_' . $kind . '_name', PARTNER_UPI_DEFAULTS[$kind][1])); ?>
+          <?php if ($cur !== ''): ?><a href="<?= h(base_url('image.php?f=' . urlencode($cur))) ?>" target="_blank" rel="noopener"><img class="pm-qr" src="<?= h(base_url('image.php?f=' . urlencode($cur))) ?>" alt="<?= h($label) ?> QR"></a><?php endif; ?>
+        </div>
       <?php endforeach; ?>
       <label class="field"><span class="lbl">Looma WhatsApp for partners</span><input name="partner_whatsapp" value="<?= h((string)setting('partner_whatsapp', '')) ?>" inputmode="tel" placeholder="<?= h(setting('slip_ret_phone', '') ?: '10-digit mobile') ?>"></label>
     </div>
-    <p class="small muted" style="margin:0">A partner with a GSTIN sees the GST QR, others the non-GST QR — change it for one partner in their Prices &amp; payment.</p>
+    <p class="small muted" style="margin:0">With a UPI ID, partners see a QR with the amount they type already in it (and “Pay in UPI app” on a phone). No UPI ID → your QR picture as it is. A partner with a GSTIN gets the GST one, others the non-GST one — change it for one partner in their Prices &amp; payment.</p>
     <div class="status-btns"><button class="btn primary">Save</button></div>
   </form>
 </section>
@@ -339,4 +366,27 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
   <?php endforeach; ?>
 </div>
 <?php endif; ?>
+<script src="<?= h(base_url('assets/vendor/jsQR.js')) ?>"></script>
+<script>// Upload a QR picture → read its UPI ID and name into the boxes next to it (so partners get the amount filled in).
+document.addEventListener('change', function (e) {
+  var f = e.target.closest('[data-qr-read]'); if (!f || !f.files[0] || !window.jsQR) return;
+  var slot = f.closest('.pm-qrfields'), msg = slot.querySelector('.pm-qrmsg'), img = new Image(), url = URL.createObjectURL(f.files[0]);
+  img.onload = function () {
+    var res = null;
+    for (var size of [1000, 1600, 600]) {
+      var k = Math.min(1, size / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      var x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+      res = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (res) break;
+    }
+    URL.revokeObjectURL(url);
+    var m = res && /^upi:\/\/pay\?(.*)$/i.exec(res.data.trim());
+    if (!m) { msg.textContent = res ? 'This QR is not a UPI payment QR — it is shown as it is.' : 'Could not read the QR — type the UPI ID, or it is shown as a picture.'; msg.className = 'pm-qrmsg small err-text'; slot.querySelector('[data-upi-id]').value = ''; return; }
+    var q = new URLSearchParams(m[1]);
+    slot.querySelector('[data-upi-id]').value = q.get('pa') || '';
+    if (q.get('pn')) slot.querySelector('[data-upi-name]').value = q.get('pn');
+    msg.textContent = '✓ Read from the QR: ' + (q.get('pa') || '') + (q.get('pn') ? ' · ' + q.get('pn') : '') + ' — press Save.'; msg.className = 'pm-qrmsg small ok-text';
+  };
+  img.src = url;
+});</script>
 <?php require __DIR__ . '/../inc/footer.php'; ?>

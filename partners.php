@@ -33,7 +33,7 @@ $tools = [
     ['📦', 'Partner orders', 'partner_orders.php', 'Waiting, change requests, accepted, not accepted'],
     ['💰', 'Partner money', 'partner_money.php', 'Balances, payments, COD and payouts, statements'],
     ['↩️', 'Partner stock', 'partner_stock.php', 'Returned T-shirts (RTO) and their own blank T-shirts'],
-    ['🔳', 'QR codes & WhatsApp', 'admin/partners.php#paysetup', 'The GST / non-GST payment QR and the Looma WhatsApp they see'],
+    ['🔳', 'QR codes & WhatsApp', 'admin/partners.php#paysetup', 'GST / non-GST UPI ID or QR (their amount filled in) and the Looma WhatsApp'],
     ['🛍', 'Shopify', 'admin/partners.php', 'Open a partner → Shopify: webhook, signing key, linked products'],
     ['❓', 'How to', 'help.php?q=partner', 'Step-by-step help for partner work, English and Malayalam'],
 ];

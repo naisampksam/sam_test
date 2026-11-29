@@ -1713,6 +1713,7 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
   .pt-newlogin .btn { justify-self: start; }
 }
 .pm-row-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; align-items: end; }
+#paysetup .pm-row-fields { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
 .pm-ship { display: grid; grid-template-columns: minmax(110px, auto) repeat(2, minmax(0, 1fr)); gap: 8px 14px; align-items: center; max-width: 640px; }
 .pm-ship > b { font-size: .8rem; color: var(--muted, #6b7280); text-transform: uppercase; letter-spacing: .04em; }
 .pm-ship > span { font-weight: 600; }
@@ -1761,3 +1762,8 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
   .pm-list td.pm-links { margin-top: 4px; }
   .pm-panel .table-wrap { overflow: visible; }
 }
+/* Partner payments: QR upload + its UPI ID */
+.pm-qrslot { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 12px; min-width: 0; }
+.pm-qrfields { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pm-qrmsg:empty { display: none; }
+.pm-qrmsg { margin: 0; }

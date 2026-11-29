@@ -73,8 +73,17 @@ function save_partner_money(int $id, array $in, ?array $qrUpload = null): array
             @unlink(upload_dir() . '/' . $old);
         }
     }
-    if ($settings['qr'] === 'own' && empty($settings['qr_file'])) {
-        return ['Upload their own QR picture, or choose another QR.'];
+    $ownUpi = trim((string)($in['own_upi'] ?? $settings['own_upi'] ?? ''));
+    if ($ownUpi !== '' && !partner_upi_valid($ownUpi)) {
+        return ['Their UPI ID “' . $ownUpi . '” is not right — it looks like name@bank.'];
+    }
+    if ($ownUpi !== '' && $ownUpi !== (string)($settings['own_upi'] ?? '')) {
+        $settings['qr'] = 'own'; // a new UPI ID typed / read for them = use it
+    }
+    $settings['own_upi'] = $ownUpi;
+    $settings['own_upi_name'] = trim((string)($in['own_upi_name'] ?? $settings['own_upi_name'] ?? ''));
+    if ($settings['qr'] === 'own' && empty($settings['qr_file']) && $ownUpi === '') {
+        return ['Upload their own QR picture (or type its UPI ID), or choose another QR.'];
     }
     update_row('partners', $id, ['gstin' => $gstin, 'gst_add' => !empty($in['gst_add']) ? 1 : 0,
         'pay_mode' => isset(PARTNER_PAY_MODES[$in['pay_mode'] ?? '']) ? $in['pay_mode'] : 'credit',
@@ -372,7 +381,7 @@ function partner_round_up(float $amount): float
     return $amount <= 0.004 ? 0.0 : (float)(ceil(round($amount, 2) / 100) * 100);
 }
 
-const PARTNER_QR_CHOICES = ['auto' => 'Automatic: GST QR if they have a GSTIN, else non-GST QR', 'gst' => 'GST QR', 'nogst' => 'Non-GST QR', 'own' => 'Their own QR (upload below)', 'none' => 'No QR (WhatsApp only)'];
+const PARTNER_QR_CHOICES = ['auto' => 'Automatic: GST QR if they have a GSTIN, else non-GST QR', 'gst' => 'GST QR', 'nogst' => 'Non-GST QR', 'own' => 'Their own QR / UPI ID (below)', 'none' => 'No QR (WhatsApp only)'];
 
 /** Save a payment QR picture as a sharp PNG (QR codes must stay crisp). [path under uploads/, error]. */
 function partner_qr_store(?array $f): array
@@ -417,6 +426,65 @@ function partner_qr_file(array $p): string
         default => (string)setting(trim((string)$p['gstin']) !== '' ? 'partner_qr_gst' : 'partner_qr_nogst', ''),
     };
     return $file !== '' && is_file(upload_dir() . '/' . $file) ? $file : '';
+}
+
+/** UPI IDs partners pay to: GST partners / non-GST partners. Changed in Partners → Partner payments. */
+const PARTNER_UPI_DEFAULTS = [
+    'gst' => ['loomaapparels1@oksbi', 'Looma Apparels'],
+    'nogst' => ['looma78qr@fbl', 'LOOMA APPARELS LLP'],
+];
+
+/** A UPI ID looks like name@bank. */
+function partner_upi_valid(string $id): bool
+{
+    return (bool)preg_match('/^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$/', $id);
+}
+
+/**
+ * Where this partner pays by UPI: ['id' => 'looma78qr@fbl', 'name' => 'LOOMA APPARELS LLP'] (GST or non-GST, as their
+ * QR choice says), or null — their own QR picture, “no QR”, or no UPI ID set. The page then makes a QR with the amount in it.
+ */
+function partner_upi(array $p): ?array
+{
+    $s = json_decode((string)($p['settings'] ?? '') ?: '{}', true) ?: [];
+    $kind = match ($s['qr'] ?? 'auto') {
+        'gst' => 'gst',
+        'nogst' => 'nogst',
+        'own' => 'own',
+        'none' => '',
+        default => trim((string)$p['gstin']) !== '' ? 'gst' : 'nogst',
+    };
+    if ($kind === '') {
+        return null;
+    }
+    if ($kind === 'own') {
+        $id = trim((string)($s['own_upi'] ?? ''));
+        $name = trim((string)($s['own_upi_name'] ?? ''));
+        return partner_upi_valid($id) ? ['id' => $id, 'name' => $name !== '' ? $name : 'Looma Apparels'] : null;
+    }
+    $id = trim((string)setting('partner_upi_' . $kind, PARTNER_UPI_DEFAULTS[$kind][0]));
+    $name = trim((string)setting('partner_upi_' . $kind . '_name', PARTNER_UPI_DEFAULTS[$kind][1]));
+    return partner_upi_valid($id) ? ['id' => $id, 'name' => $name !== '' ? $name : 'Looma Apparels'] : null;
+}
+
+/** Note shown in the partner's UPI app and Looma's bank statement: “Looma PTEST1 OC-0012”. */
+function partner_upi_note(array $p, string $ref = ''): string
+{
+    return trim('Looma ' . $p['code'] . ' ' . $ref);
+}
+
+/** upi:// payment link (what the QR holds): payee, amount (₹, 2 decimals; 0 = partner types it), note. */
+function partner_upi_link(array $upi, float $amount, string $note = ''): string
+{
+    $q = ['pa' => $upi['id'], 'pn' => $upi['name']];
+    if ($amount > 0) {
+        $q['am'] = number_format($amount, 2, '.', '');
+    }
+    $q['cu'] = 'INR';
+    if ($note !== '') {
+        $q['tn'] = mb_substr($note, 0, 50);
+    }
+    return 'upi://pay?' . str_replace('%40', '@', http_build_query($q, '', '&', PHP_QUERY_RFC3986));
 }
 
 /** Staff: change the shipping of one bulk order (₹). '' = automatic by weight. An accepted order's bill is updated. */

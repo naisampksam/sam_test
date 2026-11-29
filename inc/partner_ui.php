@@ -87,6 +87,30 @@ document.addEventListener('click', function (e) { var c = e.target.closest('[dat
 }
 
 /**
+ * UPI payment block: a QR made in the page with the amount typed in the box $amountSel (it changes as they type, so the
+ * UPI app opens with that amount filled in), “Pay ₹… to NAME”, the UPI ID with Copy, and on a phone “Pay in UPI app”.
+ */
+function partner_upi_block(array $upi, string $amountSel, float $amount, string $note = ''): void
+{
+    static $js = false;
+    $url = partner_upi_link($upi, $amount, $note);
+    ?>
+<div class="pt-upi" data-upi="<?= h($upi['id']) ?>" data-upi-name="<?= h($upi['name']) ?>" data-upi-note="<?= h(mb_substr($note, 0, 50)) ?>" data-upi-for="<?= h($amountSel) ?>">
+  <div class="pt-upi-top"><span class="pt-upi-logo" aria-hidden="true"><?= h(mb_strtoupper(mb_substr($upi['name'], 0, 1))) ?></span><span class="pt-upi-to"><small>Paying</small><b><?= h($upi['name']) ?></b></span></div>
+  <div class="pt-upi-frame"><div class="pt-upi-qr" role="img" aria-label="UPI QR code to pay <?= h($upi['name']) ?>"></div>
+    <p class="pt-upi-off">Type the amount first</p></div>
+  <p class="pt-upi-pay"><b data-upi-amt>₹<?= h(inr_number($amount, 2)) ?></b><small>fills in by itself when you scan</small></p>
+  <p class="pt-upi-id"><code><?= h($upi['id']) ?></code> <button type="button" class="pt-upi-copy" data-copy="<?= h($upi['id']) ?>">Copy</button></p>
+  <a class="pt-btn filled wide pt-upi-app" href="<?= h($url) ?>">Pay in UPI app</a>
+  <p class="pt-upi-apps" aria-label="Works with any UPI app"><span>GPay</span><span>PhonePe</span><span>Paytm</span><span>BHIM</span><span>any UPI app</span></p>
+</div>
+<?php if (!$js): $js = true; ?>
+<script src="<?= h(base_url('assets/vendor/qrcode.js')) ?>"></script>
+<script src="<?= h(base_url('assets/partner_upi.js')) ?>?v=<?= @filemtime(__DIR__ . '/../assets/partner_upi.js') ?>"></script>
+<?php endif;
+}
+
+/**
  * "Recharge your wallet" pop-up: amount (at least what is needed, rounded up to the next ₹100, can be raised),
  * the payment QR code to scan, then "I've paid" (UTR / screenshot). No QR set → WhatsApp chat (Looma sends the QR).
  */
@@ -94,7 +118,8 @@ function partner_recharge_dialog(array $p, float $need, float $orderTotal, float
 {
     $min = round($need, 2);
     $amt = partner_round_up($min);
-    $qr = partner_qr_file($p) !== '';
+    $upi = partner_upi($p);
+    $qr = $upi || partner_qr_file($p) !== '';
     $paid = base_url('partner/money.php?' . ($poId ? 'po=' . $poId . '&' : '') . 'amount=');
     ?>
 <dialog class="pt-dialog" id="ptRecharge" aria-labelledby="ptRechargeT" data-min="<?= h((string)$min) ?>" data-paid="<?= h($paid) ?>">
@@ -104,8 +129,13 @@ function partner_recharge_dialog(array $p, float $need, float $orderTotal, float
   <label class="pt-amount"><span><i class="pt-stepn">1</i> How much? (₹)</span><input type="number" inputmode="decimal" id="ptRAmt" min="<?= h((string)$min) ?>" step="1" value="<?= h((string)$amt) ?>"></label>
   <p class="pt-hint" id="ptRHint"><?= $min > 0 ? 'At least ₹' . h(inr_number($min, 2)) . '. The rest stays in your wallet for the next orders.' : 'Any amount — it stays in your wallet for your orders.' ?></p>
   <?php if ($qr): ?>
+    <?php if ($upi): ?>
+    <p class="pt-dstep"><i class="pt-stepn">2</i> Scan and pay <b id="ptRPay">₹<?= h(inr_number($amt)) ?></b></p>
+    <?php partner_upi_block($upi, '#ptRAmt', $amt, partner_upi_note($p, $ref)); ?>
+    <?php else: ?>
     <p class="pt-dstep"><i class="pt-stepn">2</i> Scan with GPay, PhonePe, Paytm or any UPI app and pay <b id="ptRPay">₹<?= h(inr_number($amt)) ?></b></p>
     <img class="pt-qr" src="<?= h(base_url('partner/qr.php')) ?>" alt="Looma payment QR code" width="240" height="240">
+    <?php endif; ?>
     <p class="pt-dstep"><i class="pt-stepn">3</i> Send the screenshot — Looma adds it to your wallet</p>
     <a class="pt-btn filled wide" id="ptRPaid" href="<?= h($paid . $amt) ?>">I’ve paid — add the screenshot</a>
     <a class="pt-wa-link" href="<?= h(partner_recharge_link($p, $amt, $ref)) ?>" target="_blank" rel="noopener">Need help? WhatsApp Looma</a>

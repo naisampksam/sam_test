@@ -736,3 +736,34 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
   .pt .pt-imp-list, .pt #ptImp { max-width: none; }
 }
 @media (min-width: 1024px) and (max-width: 1180px) { .pt .pt-pform { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* UPI payment: a QR with the typed amount in it, who is paid, UPI ID + Copy, “Pay in UPI app” on phones */
+.pt .pt-upi { text-align: center; border-radius: 22px; padding: 0 0 14px; margin: 6px 0 10px; overflow: hidden; background: var(--surface);
+  box-shadow: 0 0 0 1px var(--pt-line), 0 10px 30px -12px rgba(27, 42, 74, .25); }
+.pt .pt-upi-top { display: flex; align-items: center; gap: 10px; padding: 14px 16px 52px; text-align: left; color: #fff;
+  background: linear-gradient(135deg, #1b2a4a 0%, #2b4170 100%); }
+.pt .pt-upi-logo { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 17px; background: #fff; color: #1b2a4a; }
+.pt .pt-upi-to { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.pt .pt-upi-to small { font-size: 12px; opacity: .75; text-transform: uppercase; letter-spacing: .06em; }
+.pt .pt-upi-to b { font-size: 15px; overflow-wrap: anywhere; }
+.pt .pt-upi-frame { position: relative; width: 254px; margin: -40px auto 0; padding: 12px; border-radius: 20px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(27, 42, 74, .08), 0 8px 22px -10px rgba(27, 42, 74, .35); }
+.pt .pt-upi-qr { width: 230px; height: 230px; transition: opacity .15s, filter .15s; }
+.pt .pt-upi-qr svg { display: block; width: 100%; height: 100%; }
+.pt .pt-upi-off { display: none; position: absolute; inset: 0; margin: 0; place-items: center; font-weight: 700; color: #1b2a4a; }
+.pt .pt-upi.off .pt-upi-qr { opacity: .12; filter: blur(3px); }
+.pt .pt-upi.off .pt-upi-off { display: grid; }
+.pt .pt-upi.off .pt-upi-app { pointer-events: none; opacity: .5; }
+.pt .pt-upi-pay { display: flex; flex-direction: column; gap: 2px; margin: 14px 16px 8px; }
+.pt .pt-upi-pay b { font-size: 30px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pt .pt-upi-pay small { font-size: 13px; color: var(--muted); }
+.pt .pt-upi.off .pt-upi-pay b { font-size: 18px; color: var(--muted); }
+.pt .pt-upi-id { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 0 16px 12px; }
+.pt .pt-upi-id code { font: 600 14px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); word-break: break-all; padding: 6px 10px; border-radius: 10px; background: var(--bg); }
+.pt .pt-upi-copy { border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 600; background: var(--accent-soft); color: var(--accent); cursor: pointer; min-height: 32px; }
+.pt .pt-upi-app { margin: 0 16px 10px; width: auto; }
+.pt .pt-upi-apps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 12px; }
+.pt .pt-upi-apps span { font-size: 12px; font-weight: 600; color: var(--muted); padding: 3px 9px; border-radius: 999px; box-shadow: 0 0 0 1px var(--pt-line); }
+.pt .pt-dialog .pt-upi-frame { width: 224px; }
+.pt .pt-dialog .pt-upi-qr { width: 200px; height: 200px; }
+@media (hover: hover) and (pointer: fine) { .pt .pt-upi-app { display: none; } }

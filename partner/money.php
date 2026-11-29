@@ -54,7 +54,8 @@ if (partner_prepays($p) && $suggest !== '') {
 if (isset($_GET['amount']) && is_numeric($_GET['amount']) && (float)$_GET['amount'] >= $minPay) {
     $suggest = (string)round((float)$_GET['amount'], 2);
 }
-$hasQr = partner_qr_file($p) !== '';
+$upi = partner_upi($p);
+$hasQr = $upi || partner_qr_file($p) !== '';
 // Orders that wait for money (wallet / pay in advance): what each still needs.
 $waiting = [];
 if (partner_prepays($p)) {
@@ -117,7 +118,9 @@ partner_head('Money', 'money', $pu);
       <label class="pt-amount"><span class="pt-vh">Amount ₹</span><input name="amount" type="number" step="1" inputmode="decimal" required value="<?= h($_POST['amount'] ?? $suggest) ?>" placeholder="₹ amount"<?= $minPay > 0 ? ' min="' . h((string)$minPay) . '"' : ' min="1"' ?>></label>
       <p class="pt-hint"><?= $minPay > 0 ? 'At least ₹' . h(inr_number($minPay, 2)) . ' for ' . h($poFor['ref']) . '. ' : '' ?><?= partner_prepays($p) ? 'Rounded up to the next ₹100 — what is left stays in your wallet for the next orders. You can change it.' : 'Type what you pay.' ?></p></div></li>
     <li><span class="pt-stepn">2</span><div class="pt-stepb"><b>Scan and pay</b>
-      <?php if ($hasQr): ?>
+      <?php if ($upi): ?>
+        <?php partner_upi_block($upi, '#ptPayForm [name=amount]', (float)($_POST['amount'] ?? $suggest), partner_upi_note($p, $poFor['ref'] ?? '')); ?>
+      <?php elseif ($hasQr): ?>
         <img class="pt-qr" src="<?= h(base_url('partner/qr.php')) ?>" alt="Looma payment QR code" width="220" height="220">
         <p class="pt-hint" style="text-align:center">Open GPay, PhonePe, Paytm or any UPI app, scan, and pay <b data-payamt>₹<?= h($_POST['amount'] ?? $suggest) ?></b>.</p>
       <?php else: ?>
