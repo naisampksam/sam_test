@@ -246,7 +246,11 @@ a new reel; they are the best examples of Looma's voice.
 - **Address the viewer directly:** "ningalkku oru clothing brand undaakkan
   kazhiyilla" is preferred over impersonal lines.
 - **Word choice:** prefer "kazhiyilla" over "pattilla".
-- **Numbered points are fine** ("1: ... 2: ... 3: ...").
+- **Prefer flowing speech over lists.** Looma has asked twice for scripts
+  "in a flow": one idea leads into the next with natural connectors ("Appo...",
+  "Pakshe...", "Ivideyaanu...", "Athukond..."), like talking to a friend. Avoid
+  section labels ("Aadyam / Ini / Randaamathe bhaagam") and numbered points
+  unless the topic is clearly a list and Looma asks for one.
 - **Opinion and talking-head reels still pitch Looma at the end.** There is no
   topic-only reel.
 
