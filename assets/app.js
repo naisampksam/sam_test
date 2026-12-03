@@ -1334,6 +1334,7 @@
     var table = document.getElementById('billPreview');
     if (!table || !form) return;
     var panel = form.querySelector('.bill-panel'), gstDef = parseFloat(panel.dataset.gst) || 5;
+    var gstPrint = panel.dataset.gstPrint !== undefined && panel.dataset.gstPrint !== '' ? parseFloat(panel.dataset.gstPrint) : 18; // print-only jobs and DTF rolls
     var rs = function (v) { return '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var cards = $all(form, '#items .item-card').filter(function (c) { return !c.classList.contains('removing'); });
@@ -1350,13 +1351,13 @@
       var roll = c.classList.contains('type-dtf_roll'), only = c.classList.contains('type-print_only');
       if (roll) {
         var m = parseFloat((c.querySelector('[data-roll-len]') || {}).value) || 0, rr = typed(c, '[data-rate]');
-        lines.push({ d: 'DTF print roll', q: m, u: 'm', r: rr !== null ? rr : ((pricing.print.Roll || [240])[0]), g: gstDef });
+        lines.push({ d: 'DTF print roll', q: m, u: 'm', r: rr !== null ? rr : ((pricing.print.Roll || [240])[0]), g: gstPrint });
         return;
       }
       if (!qty) return;
       if (only) {
         var po = typed(c, '[data-rate]');
-        lines.push({ d: 'Printing' + (c._printWhat ? ' – ' + c._printWhat : ''), q: qty, u: 'pcs', r: po !== null ? po : (c._printPer || 0), g: gstDef });
+        lines.push({ d: 'Printing' + (c._printWhat ? ' – ' + c._printWhat : ''), q: qty, u: 'pcs', r: po !== null ? po : (c._printPer || 0), g: gstPrint });
         if (po === null && c._printMissing) missing = true;
       } else {
         var b = c._blank ? c._blank() : {}, res = c._res || {}, own = typed(c, '[data-rate]'), price = res.price || 0;
@@ -1369,7 +1370,7 @@
           if (c._printMissing) missing = true;
         }
       }
-      if (c._digit) lines.push({ d: 'Embroidery digitizing (one time)', q: 1, u: 'pcs', r: c._digit, g: gstDef });
+      if (c._digit) lines.push({ d: 'Embroidery digitizing (one time)', q: 1, u: 'pcs', r: c._digit, g: only ? gstPrint : gstDef });
     });
     var sub = 0;
     lines.forEach(function (l) { l.a = Math.round(l.q * l.r * 100) / 100; sub += l.a; });

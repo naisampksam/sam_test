@@ -454,14 +454,14 @@ function sop_topics(): array
             ], '']],
 
         // ------------------------------------------------------------ money
-        ['bills', 'money', 'money', 'bill invoice gst tax invoice print pdf share link customer bill number cancel bill',
+        ['bills', 'money', 'money', 'bill invoice gst tax invoice print pdf share link customer bill number cancel bill print only 18% gst rate dtf roll',
             ['Bills', [
-                'A bill is made with the order. :: GST by the customer’s state (Kerala: CGST + SGST).',
+                'A bill is made with the order. :: GST by the customer’s state (Kerala: CGST + SGST). T-shirts 5%; “Print only” and DTF rolls 18% (Settings).',
                 'Open “Bills” → the bill. :: Month arrows and search at the top.',
                 '“🖨 Print / PDF” or “🔗 Copy link”. :: Send the link on WhatsApp. “✎ Edit” changes lines.',
             ], ''],
             ['ബിൽ', [
-                'ഓർഡറിനൊപ്പം ബിൽ ഉണ്ടാകും. :: കസ്റ്റമറിന്റെ സ്റ്റേറ്റ് അനുസരിച്ച് GST (കേരളം: CGST + SGST).',
+                'ഓർഡറിനൊപ്പം ബിൽ ഉണ്ടാകും. :: കസ്റ്റമറിന്റെ സ്റ്റേറ്റ് അനുസരിച്ച് GST (കേരളം: CGST + SGST). ടീ-ഷർട്ട് 5%; “Print only”, DTF റോൾ 18% (Settings).',
                 '“Bills” → ബിൽ തുറക്കുക. :: മുകളിൽ മാസം മാറ്റാനും സെർച്ചിനും.',
                 '“🖨 Print / PDF” അല്ലെങ്കിൽ “🔗 Copy link”. :: ലിങ്ക് WhatsApp-ൽ അയയ്ക്കാം. “✎ Edit” ലൈൻ മാറ്റാൻ.',
             ], '']],
@@ -652,14 +652,14 @@ function sop_topics(): array
             ['Partner money', [
                 'Partners (POD) → partner → Prices & payment. :: Prices, how they pay, GSTIN, QR. Shipping: Kerala / outside Kerala; bulk by weight. GST invoices: send them yourself (not in their portal).',
                 'Partners (POD) → “Partner payments”. :: UPI ID for GST and non-GST partners — or upload your QR, its UPI ID is read by itself. They scan a QR with their amount in it; on a phone, one tap opens GPay / PhonePe / Paytm / CRED.',
-                'More → “Partner money” → “✓ Received”. :: Check their payment screenshot, then tick. Accept charges their wallet.',
+                'More → “Partner money” → “✓ Received”. :: Check their payment screenshot, then tick. Screenshots are deleted after 30 days.',
                 'Bulk order shipping different? Partner orders → type ₹ → Save. :: Empty = by weight (e.g. 4 × 300 g = 2 kg × ₹60 = ₹120).',
                 'COD: tick or upload the courier file. Payout asked? Transfer → “✓ Paid”. :: COD goes to their balance. Statement: tap the partner’s card.',
             ], ''],
             ['പാർട്ണർ പണം', [
                 'Partners (POD) → പാർട്ണർ → Prices & payment. :: വില, പേയ്മെന്റ് രീതി, GSTIN, QR. ഷിപ്പിംഗ്: കേരളം / പുറത്ത്; ബൾക്ക് ഭാരം നോക്കി. GST ഇൻവോയ്സ് നിങ്ങൾ തന്നെ അയക്കുക (പോർട്ടലിൽ ഇല്ല).',
                 'Partners (POD) → “Partner payments”. :: GST / GST ഇല്ലാത്തവർക്ക് UPI ID — അല്ലെങ്കിൽ QR അപ്‌ലോഡ്, UPI ID തനിയെ വായിക്കും. സ്കാൻ ചെയ്യുമ്പോൾ തുക തനിയെ വരും; ഫോണിൽ GPay / PhonePe / Paytm / CRED ബട്ടൺ.',
-                'More → “Partner money” → “✓ Received”. :: അവരുടെ പേയ്മെന്റ് സ്ക്രീൻഷോട്ട് നോക്കി ടിക്ക്. Accept ചെയ്താൽ wallet-ൽ നിന്ന് കുറയും.',
+                'More → “Partner money” → “✓ Received”. :: അവരുടെ പേയ്മെന്റ് സ്ക്രീൻഷോട്ട് നോക്കി ടിക്ക്. സ്ക്രീൻഷോട്ട് 30 ദിവസം കഴിഞ്ഞ് തനിയെ മായും.',
                 'ബൾക്ക് ഷിപ്പിംഗ് വേറെയാണോ? Partner orders → ₹ ടൈപ്പ് → Save. :: ഒഴിച്ചിട്ടാൽ ഭാരം നോക്കി (ഉദാ: 4 × 300 g = 2 kg × ₹60 = ₹120).',
                 'COD: ടിക്ക് അല്ലെങ്കിൽ കൊറിയർ ഫയൽ. പേഔട്ട് ചോദിച്ചോ? ട്രാൻസ്ഫർ → “✓ Paid”. :: COD അവരുടെ ബാലൻസിലേക്ക്. സ്റ്റേറ്റ്മെന്റ്: പാർട്ണറുടെ കാർഡ്.',
             ], '']],

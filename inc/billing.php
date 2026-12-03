@@ -190,7 +190,7 @@ function stock_for_picker(): array
     foreach (print_prices() as $size => [$one, $ten]) {
         $roll = strcasecmp($size, 'Roll') === 0;
         $label = $roll ? 'DTF roll 24" (per metre)' : 'DTF print ' . $size . (($d = print_size_label($size)) !== '' ? ' ' . $d : '');
-        $out[] = ['id' => 0, 'name' => $label, 'unit' => $roll ? 'm' : 'pcs', 'qty' => 0, 'rate' => (float)$one, 'hsn' => $hsn, 'gst' => $gst, 'track' => false,
+        $out[] = ['id' => 0, 'name' => $label, 'unit' => $roll ? 'm' : 'pcs', 'qty' => 0, 'rate' => (float)$one, 'hsn' => $hsn, 'gst' => print_only_gst(), 'track' => false,
             'service' => true, 'pkey' => 'print:' . $size, 'base' => (float)$one, 'tiers' => $roll ? [] : [[10, (float)$ten]]];
     }
     foreach (shipping_presets() as $p) {
@@ -697,11 +697,18 @@ function bill_lines_from_order(int $orderId): array
     return bill_lines_from_items(order_items($orderId));
 }
 
+/** GST % on print-only jobs (printing on the customer's own T-shirt, DTF rolls): a service, 18% unless changed in Settings. */
+function print_only_gst(): float
+{
+    return max(0, (float)setting('inv_print_only_gst', '18'));
+}
+
 /** Bill lines for order items (rows like order_items). $forReal = false (quotation): nothing is written, no stock items made. */
 function bill_lines_from_items(array $items, bool $forReal = true): array
 {
     $hsn = setting('inv_default_hsn', '6109');
     $gst = (float)setting('inv_default_gst', '5');
+    $gstPrint = print_only_gst();
     $perProduct = [];
     $printed = 0;
     foreach ($items as $it) {
@@ -720,15 +727,15 @@ function bill_lines_from_items(array $items, bool $forReal = true): array
         $qty = $type === 'dtf_roll' ? (float)$it['length_m'] : (int)$it['quantity'];
         if ($type === 'dtf_roll') {
             $lines[] = ['stock_id' => null, 'description' => 'DTF print roll (24")', 'hsn' => $hsn, 'qty' => $qty, 'unit' => 'm',
-                'rate' => $set($it['rate']) ? (float)$it['rate'] : (float)print_price('Roll', $qty), 'gst_rate' => $gst];
+                'rate' => $set($it['rate']) ? (float)$it['rate'] : (float)print_price('Roll', $qty), 'gst_rate' => $gstPrint];
             continue;
         }
         if ($type === 'print_only') {
             [$pc, $what, , $dg] = print_charge($it, $printed);
             $lines[] = ['stock_id' => null, 'description' => 'Printing' . ($what !== '' ? ' – ' . $what : ''), 'hsn' => $hsn, 'qty' => $qty, 'unit' => 'pcs',
-                'rate' => $set($it['rate']) ? (float)$it['rate'] : $pc, 'gst_rate' => $gst];
+                'rate' => $set($it['rate']) ? (float)$it['rate'] : $pc, 'gst_rate' => $gstPrint];
             if ($dg > 0) {
-                $lines[] = ['stock_id' => null, 'description' => 'Embroidery digitizing (one time)', 'hsn' => $hsn, 'qty' => 1, 'unit' => 'pcs', 'rate' => $dg, 'gst_rate' => $gst];
+                $lines[] = ['stock_id' => null, 'description' => 'Embroidery digitizing (one time)', 'hsn' => $hsn, 'qty' => 1, 'unit' => 'pcs', 'rate' => $dg, 'gst_rate' => $gstPrint];
             }
             continue;
         }

@@ -44,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_setting($k, trim((string)($_POST[$k] ?? '')));
             }
             set_setting('inv_default_gst', (string)max(0, (float)($_POST['inv_default_gst'] ?? 5)));
+            set_setting('inv_print_only_gst', (string)max(0, min(28, (float)($_POST['inv_print_only_gst'] ?? 18))));
             set_setting('bill_lock_days', (string)max(0, min(3650, (int)($_POST['bill_lock_days'] ?? 30))));
             set_setting('ship_gst', (string)max(0, min(28, (float)($_POST['ship_gst'] ?? 5))));
             set_setting('quote_validity_days', (string)max(1, min(365, (int)($_POST['quote_validity_days'] ?? 7))));
@@ -151,7 +152,8 @@ require __DIR__ . '/../inc/header.php';
     <label class="field"><span class="lbl">Invoice number prefix</span><input name="inv_prefix" value="<?= h(setting('inv_prefix', 'INV')) ?>" maxlength="10"></label>
     <label class="field"><span class="lbl">Proforma number prefix</span><input name="pi_prefix" value="<?= h(setting('pi_prefix', 'PI')) ?>" maxlength="10"></label>
     <label class="field"><span class="lbl">Default HSN code</span><input name="inv_default_hsn" value="<?= h(setting('inv_default_hsn', '6109')) ?>"></label>
-    <label class="field"><span class="lbl">Default GST %</span><input type="number" step="any" min="0" name="inv_default_gst" value="<?= h(setting('inv_default_gst', '5')) ?>"></label>
+    <label class="field"><span class="lbl">Default GST %</span><input type="number" step="any" min="0" name="inv_default_gst" value="<?= h(setting('inv_default_gst', '5')) ?>"><small class="hint">T-shirts, and printing on our T-shirts</small></label>
+    <label class="field"><span class="lbl">GST % for print-only jobs</span><input type="number" step="any" min="0" max="28" name="inv_print_only_gst" value="<?= h(setting('inv_print_only_gst', '18')) ?>"><small class="hint">“Print only” (their own T-shirt) and DTF rolls</small></label>
     <label class="field full"><span class="lbl">Bank / UPI details (printed on bills)</span><textarea name="inv_bank" rows="3" placeholder="Bank, A/c no, IFSC, UPI ID"><?= h(setting('inv_bank', '')) ?></textarea></label>
     <label class="field full"><span class="lbl">WhatsApp message for bills</span><textarea name="wa_bill" rows="3" placeholder="Hi {name}, here is your {doc} {number} dated {date} for {total}.{due}&#10;View / download: {link}&#10;Thank you!"><?= h(setting('wa_bill', '')) ?></textarea>
       <small class="hint">Leave empty for the standard message. You can use {name} {fullname} {doc} {number} {date} {total} {due} {link} {brand}</small></label>

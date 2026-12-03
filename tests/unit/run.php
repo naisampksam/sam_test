@@ -203,5 +203,46 @@ t('QR link: UPI ID (@ kept), name, amount with 2 decimals, INR, note', $lk === '
 t('QR link without an amount: no am= (they type it)', !str_contains(partner_upi_link(['id' => 'a@b', 'name' => 'X'], 0), 'am='));
 t('payment note: “Looma CODE REF”', partner_upi_note(['code' => 'PTEST1'], 'OC-0012') === 'Looma PTEST1 OC-0012' && partner_upi_note(['code' => 'PTEST1']) === 'Looma PTEST1');
 
+// GST: print-only jobs (their own T-shirt) and DTF rolls 18%; T-shirts and printing on our T-shirts stay at the default 5%
+$gp = setting('inv_print_only_gst');
+$c = &settings_cache(); unset($c['inv_print_only_gst']); unset($c);
+$gl = bill_lines_from_items([
+    ['item_type' => 'print_only', 'quantity' => 2, 'length_m' => null, 'rate' => 150, 'gsm' => '', 'product' => '', 'color' => '', 'size' => '', 'front_print' => '', 'back_print' => '', 'chest_print' => '', 'custom_print' => 'A4 DTF'],
+    ['item_type' => 'dtf_roll', 'quantity' => 1, 'length_m' => 2, 'rate' => 250, 'gsm' => '', 'product' => '', 'color' => '', 'size' => '', 'front_print' => '', 'back_print' => '', 'chest_print' => '', 'custom_print' => ''],
+    ['item_type' => 'plain', 'quantity' => 1, 'length_m' => null, 'rate' => 300, 'gsm' => '230 GSM', 'product' => 'Oversized Fit', 'color' => 'Black', 'size' => 'M', 'front_print' => '', 'back_print' => '', 'chest_print' => '', 'custom_print' => ''],
+], false);
+$byDesc = [];
+foreach ($gl as $l) { $byDesc[explode(' ', $l['description'])[0]] = (float)$l['gst_rate']; }
+t('print only → 18% GST, DTF roll → 18%, T-shirt stays ' . setting('inv_default_gst', '5') . '%', ($byDesc['Printing'] ?? 0) == 18 && ($byDesc['DTF'] ?? 0) == 18 && ($byDesc['T-shirt'] ?? 0) == (float)setting('inv_default_gst', '5'), $byDesc);
+set_setting('inv_print_only_gst', '12');
+t('print-only GST follows Settings (12%)', (float)bill_lines_from_items([['item_type' => 'print_only', 'quantity' => 1, 'length_m' => null, 'rate' => 100, 'gsm' => '', 'product' => '', 'color' => '', 'size' => '', 'front_print' => '', 'back_print' => '', 'chest_print' => '', 'custom_print' => 'x']], false)[0]['gst_rate'] === 12.0);
+if ($gp === null) { q("DELETE FROM settings WHERE k = 'inv_print_only_gst'"); $c = &settings_cache(); unset($c['inv_print_only_gst']); unset($c); } else { set_setting('inv_print_only_gst', $gp); }
+
+// partner payment screenshots: deleted 30 days after sending; one still waiting to be checked is kept
+$pid = (int)(q('SELECT id FROM partners ORDER BY id LIMIT 1')->fetchColumn() ?: 0);
+if ($pid) {
+    $mk = function (string $status, string $sent, ?string $done) use ($pid) {
+        $f = date('Y/m') . '/' . bin2hex(random_bytes(12)) . '.webp';
+        @mkdir(dirname(upload_dir() . '/' . $f), 0755, true);
+        file_put_contents(upload_dir() . '/' . $f, 'x'); file_put_contents(upload_dir() . '/' . preg_replace('/(\.\w+)$/', '_t$1', $f), 'x');
+        q("INSERT INTO partner_ledger (partner_id, kind, amount, status, proof, note, created_at, done_at) VALUES (?, 'payment', 1, ?, ?, 'UNITPROOF', ?, ?)", [$pid, $status, $f, $sent, $done]);
+        return [(int)db()->lastInsertId(), $f];
+    };
+    $old = $mk('ok', date('Y-m-d H:i:s', strtotime('-40 days')), date('Y-m-d H:i:s', strtotime('-39 days')));
+    $new = $mk('ok', date('Y-m-d H:i:s', strtotime('-5 days')), date('Y-m-d H:i:s', strtotime('-4 days')));
+    $wait = $mk('pending', date('Y-m-d H:i:s', strtotime('-40 days')), null);
+    $late = $mk('ok', date('Y-m-d H:i:s', strtotime('-40 days')), date('Y-m-d H:i:s', strtotime('-3 days'))); // checked only 3 days ago
+    partner_proof_cleanup();
+    $row = fn(array $x) => q('SELECT proof, note FROM partner_ledger WHERE id = ?', [$x[0]])->fetch();
+    t('screenshot older than 30 days: file + small copy deleted, payment kept with a note', $row($old)['proof'] === '' && !is_file(upload_dir() . '/' . $old[1])
+        && !is_file(upload_dir() . '/' . preg_replace('/(\.\w+)$/', '_t$1', $old[1])) && str_contains($row($old)['note'], 'screenshot removed after 30 days'), $row($old));
+    t('recent screenshot kept', $row($new)['proof'] === $new[1] && is_file(upload_dir() . '/' . $new[1]));
+    t('waiting to be checked: kept; checked 3 days ago: kept (30 days count from the check)', $row($wait)['proof'] === $wait[1] && $row($late)['proof'] === $late[1]);
+    foreach ([$old, $new, $wait, $late] as $x) {
+        q('DELETE FROM partner_ledger WHERE id = ?', [$x[0]]);
+        foreach ([$x[1], preg_replace('/(\.\w+)$/', '_t$1', $x[1])] as $f) { @unlink(upload_dir() . '/' . $f); }
+    }
+}
+
 echo "---\n" . ($fails ? "$fails of $count FAILED\n" : "ALL PASSED ($count checks)\n");
 exit($fails ? 1 : 0);

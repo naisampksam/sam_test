@@ -664,7 +664,7 @@ function order_bill_panel(?array $o): void
     $n = fn($x) => (float)$x ? rtrim(rtrim((string)$x, '0'), '.') : '';
     $oldOrder = $o && !$bill && $o['created_at'] < setting('auto_bill_since', '2000-01-01');
     ?>
-    <section class="panel bill-panel" data-gst="<?= h(setting('inv_default_gst', '5')) ?>" data-seller-state="<?= h(setting('inv_state', 'Kerala')) ?>">
+    <section class="panel bill-panel" data-gst="<?= h(setting('inv_default_gst', '5')) ?>" data-gst-print="<?= h((string)print_only_gst()) ?>" data-seller-state="<?= h(setting('inv_state', 'Kerala')) ?>">
       <?php if ($other): ?>
         <p>This order already has bill <a href="bill.php?id=<?= (int)$other['id'] ?>"><?= h($other['number']) ?></a> (made by hand). Change it on the bill page.</p>
       <?php elseif ($bill && !$locked && ($lockWhy = bill_lock_reason($bill))): ?>

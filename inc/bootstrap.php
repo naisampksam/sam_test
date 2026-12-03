@@ -227,6 +227,32 @@ function after_response(callable $fn): void
     });
 }
 
+/**
+ * Partner payment screenshots are deleted from the server 30 days after they were sent, to keep space free. A payment
+ * still waiting to be checked keeps its screenshot; the 30 days then count from the check. The payment itself stays,
+ * with a note. Runs once a day (housekeeping). Returns how many screenshots were removed.
+ */
+function partner_proof_cleanup(int $days = 30): int
+{
+    $before = date('Y-m-d H:i:s', strtotime('-' . $days . ' days'));
+    $rows = q("SELECT id, proof, note FROM partner_ledger WHERE proof <> '' AND status <> 'pending' AND created_at < ? AND IFNULL(done_at, created_at) < ?",
+        [$before, $before])->fetchAll();
+    foreach ($rows as $r) {
+        q('UPDATE partner_ledger SET proof = ?, note = ? WHERE id = ?',
+            ['', mb_substr(trim($r['note'] . ($r['note'] !== '' ? ' · ' : '') . 'screenshot removed after ' . $days . ' days'), 0, 255), $r['id']]);
+        if (!q('SELECT 1 FROM partner_ledger WHERE proof = ? LIMIT 1', [$r['proof']])->fetchColumn()) {
+            $thumb = preg_replace('/(\.\w+)$/', '_t$1', $r['proof']); // the picture and its small copy
+            foreach ([$r['proof'], $thumb] as $f) {
+                $path = upload_dir() . '/' . $f;
+                if (preg_match('~^\d{4}/\d{2}/[a-f0-9]{24}(_t)?\.\w+$~', $f) && is_file($path)) {
+                    @unlink($path);
+                }
+            }
+        }
+    }
+    return count($rows);
+}
+
 /** Once a day: clear photos picked but never saved on an order (2 days+) and old login attempts. */
 function housekeeping(): void
 {
@@ -268,6 +294,7 @@ function housekeeping(): void
             unlink_if_unused($old['filename']);
         }
         q('DELETE FROM login_attempts WHERE created_at < ?', [date('Y-m-d H:i:s', strtotime('-1 day'))]);
+        partner_proof_cleanup(); // partner payment screenshots older than 30 days (space on the server)
     } catch (Throwable $e) {
         error_log('Looma housekeeping: ' . $e->getMessage());
     }
