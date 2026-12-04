@@ -38,6 +38,7 @@ function sop_options(): array
         ['🧮', 'Cost estimate', 'കോസ്റ്റ് എസ്റ്റിമേറ്റ്', 'Cost of custom production.', 'കസ്റ്റം പ്രൊഡക്ഷൻ ചെലവ്.', 'estimate'],
         ['🧵', 'Plan production', 'പ്രൊഡക്ഷൻ പ്ലാൻ', 'Minimum stock; suggested rolls; vendor + cutting PDFs.', 'മിനിമം സ്റ്റോക്ക്; വാങ്ങേണ്ട റോൾ; വെണ്ടർ, കട്ടിംഗ് PDF.', 'plan-production'],
         ['👕', 'Products & stock', 'പ്രോഡക്റ്റ് & സ്റ്റോക്ക്', 'Add stock, fix counts, products and prices.', 'സ്റ്റോക്ക് ചേർക്കാൻ, എണ്ണം ശരിയാക്കാൻ, പ്രോഡക്റ്റ്, വില.', 'add-stock'],
+        ['🧵', 'Production history', 'പ്രൊഡക്ഷൻ ഹിസ്റ്ററി', 'Every batch: view, correct, remove.', 'എല്ലാ ബാച്ചും: കാണാൻ, തിരുത്താൻ, മാറ്റാൻ.', 'production-history'],
         ['📊', 'Expenses & profit', 'ചെലവ് & ലാഭം', 'Expenses, profit and balance sheet.', 'ചെലവ്, ലാഭം, ബാലൻസ് ഷീറ്റ്.', 'expenses'],
         ['📈', 'Dashboard', 'ഡാഷ്ബോർഡ്', 'The day at a glance.', 'ദിവസം ഒറ്റനോട്ടത്തിൽ.', 'dashboard'],
         ['📌', 'Tasks', 'ടാസ്കുകൾ', 'Your work list; give tasks.', 'നിങ്ങളുടെ ജോലി; ടാസ്ക് കൊടുക്കാൻ.', 'my-tasks'],
@@ -519,6 +520,19 @@ function sop_topics(): array
                 '“Products & stock” → “＋ Add stock”. :: മുകളിലെ ബാറിൽ.',
                 'പ്രോഡക്റ്റ്, കളർ, ഓരോ സൈസിലും എണ്ണം. :: ഓരോ സൈസിലും ഇപ്പോഴത്തെ സ്റ്റോക്ക് കാണാം.',
                 '“💾 Save stock”. :: നമ്മൾ ഉണ്ടാക്കിയതാണോ? “🧵 Production batch” നിറച്ചാൽ ഒരു പീസിന്റെ ചെലവ്. ബിൽ വരുമ്പോൾ സ്റ്റോക്ക് തനിയെ കുറയും.',
+            ], '']],
+        ['production-history', 'stock', 'money', 'production history batch batches edit batch correct batch wrong pieces fabric kg cutting cmt cost per piece remove batch made stitched',
+            ['Production history (batches)', [
+                '“Products & stock” → “🧵 Production history”. :: Every batch, newest first. Choose a month or a product.',
+                'Wrong number? Tap “✎ Edit” on the batch. :: Fix pieces per size, fabric, waste, costs, date or note.',
+                '“💾 Save batch”. :: Pieces changed? Stock changes by the difference (e.g. M 50 → 48 = 2 M off). Untick to fix the report only.',
+                'Entered by mistake? “✕ Remove batch”. :: Ticked: its pieces also come off the stock.',
+            ], ''],
+            ['പ്രൊഡക്ഷൻ ഹിസ്റ്ററി (ബാച്ചുകൾ)', [
+                '“Products & stock” → “🧵 Production history”. :: എല്ലാ ബാച്ചും, പുതിയത് ആദ്യം. മാസമോ പ്രോഡക്റ്റോ തിരഞ്ഞെടുക്കാം.',
+                'എണ്ണം തെറ്റിയോ? ബാച്ചിലെ “✎ Edit”. :: സൈസ് തിരിച്ചുള്ള എണ്ണം, ഫാബ്രിക്, വേസ്റ്റ്, ചെലവ്, തീയതി, നോട്ട് ശരിയാക്കാം.',
+                '“💾 Save batch”. :: എണ്ണം മാറ്റിയാൽ സ്റ്റോക്കും അത്രയും മാറും (ഉദാ: M 50 → 48 = 2 M കുറയും). റിപ്പോർട്ട് മാത്രം ശരിയാക്കാൻ ടിക്ക് മാറ്റുക.',
+                'തെറ്റി ചേർത്തതാണോ? “✕ Remove batch”. :: ടിക്ക് ഉണ്ടെങ്കിൽ അതിലെ പീസുകൾ സ്റ്റോക്കിൽ നിന്നും കുറയും.',
             ], '']],
         ['stock-mistake', 'stock', 'money', 'wrong stock mistake correct stock fix stock count set count adjust remove stock typing error',
             ['Fix a wrong stock number', [

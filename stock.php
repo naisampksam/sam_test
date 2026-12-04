@@ -178,13 +178,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'cutting_cost' => $opt('cutting_cost'), 'fabric_rate' => $opt('fabric_rate'), 'rib_rate' => $opt('rib_rate'), 'cmt_cost' => $opt('cmt_cost'),
             'transport_cost' => $opt('transport_cost'), 'note' => mb_substr(trim((string)($_POST['note'] ?? '')), 0, 200)];
         q('UPDATE production_batches SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($row))) . ' WHERE id = ?', array_merge(array_values($row), [$bt['id']]));
-        flash('Production batch saved.');
-        redirect(cap('dashboard') ? 'dashboard.php#production' : 'stock.php');
+        // Pieces per size changed: the stock goes up / down by the difference (unless they untick it).
+        $moved = [];
+        if (!empty($_POST['adjust_stock'])) {
+            $old = json_decode((string)$bt['sizes'], true) ?: [];
+            foreach (array_unique(array_merge(array_keys($old), array_keys($sizes))) as $sz) {
+                $diff = (int)($sizes[$sz] ?? 0) - (int)($old[$sz] ?? 0);
+                if ($diff !== 0 && $bt['gsm'] !== '' && $bt['product'] !== '') {
+                    stock_move(blank_stock_item($bt['gsm'], $bt['product'], $bt['color'], $sz), $diff, 'adjust', null,
+                        'Production batch of ' . fmt_date($bt['batch_date']) . ' corrected');
+                    $moved[] = $sz . ' ' . ($diff > 0 ? '+' : '−') . abs($diff);
+                }
+            }
+        }
+        flash('Production batch saved.' . ($moved ? ' Stock changed: ' . implode(', ', $moved) . '.' : ''));
+        redirect('stock.php?view=production');
     }
     if ($do === 'del_batch') {
+        $bt = q('SELECT * FROM production_batches WHERE id = ?', [(int)($_POST['batch'] ?? 0)])->fetch();
+        $off = 0;
+        if ($bt && !empty($_POST['adjust_stock']) && $bt['gsm'] !== '' && $bt['product'] !== '') {
+            // a batch entered by mistake: its pieces come off the stock again
+            foreach (json_decode((string)$bt['sizes'], true) ?: [] as $sz => $n) {
+                if ((int)$n > 0) {
+                    stock_move(blank_stock_item($bt['gsm'], $bt['product'], $bt['color'], (string)$sz), -(int)$n, 'adjust', null,
+                        'Production batch of ' . fmt_date($bt['batch_date']) . ' removed');
+                    $off += (int)$n;
+                }
+            }
+        }
         q('DELETE FROM production_batches WHERE id = ?', [(int)($_POST['batch'] ?? 0)]);
-        flash('Production batch removed (the stock it added is not changed).');
-        redirect(cap('dashboard') ? 'dashboard.php#production' : 'stock.php');
+        flash('Production batch removed' . ($off ? ' and its ' . $off . ' pieces taken off the stock.' : ' (the stock it added is not changed).'));
+        redirect(!empty($_POST['back']) && $_POST['back'] === 'dashboard' && cap('dashboard') ? 'dashboard.php#production' : 'stock.php?view=production');
     }
     if ($do === 'zero_all' && is_admin()) {
         // Admin: set every stock item to 0 (each through a recorded adjustment, so the history shows it).
@@ -281,8 +306,8 @@ if (!empty($_GET['batch']) && $canStock && ($bt = q('SELECT * FROM production_ba
     $pageTitle = 'Edit production batch';
     require __DIR__ . '/inc/header.php';
     ?>
-<div class="page-head"><div><a class="back" href="<?= cap('dashboard') ? 'dashboard.php#production' : 'stock.php' ?>">← Back</a>
-  <h1>Edit production batch</h1><p class="muted small"><?= h($bt['gsm'] . ' · ' . $bt['product'] . ' · ' . $bt['color']) ?> · fixes the report only — the stock it added is not changed (use Add stock / Set count for that).</p></div></div>
+<div class="page-head"><div><a class="back" href="stock.php?view=production">← Production history</a>
+  <h1>Edit production batch</h1><p class="muted small"><?= h($bt['gsm'] . ' · ' . $bt['product'] . ' · ' . $bt['color']) ?> · made <?= h(fmt_date($bt['batch_date'])) ?><?= $bt['created_by'] ? ' · entered by ' . h(user_name((int)$bt['created_by'])) : '' ?></p></div></div>
 <form method="post" class="panel">
   <?= csrf_field() ?><input type="hidden" name="do" value="save_batch"><input type="hidden" name="batch" value="<?= (int)$bt['id'] ?>">
   <div class="field"><span class="lbl">Pieces per size</span><div class="size-qty">
@@ -298,7 +323,15 @@ if (!empty($_GET['batch']) && $canStock && ($bt = q('SELECT * FROM production_ba
       <label class="field"><span class="lbl"><?= h($l) ?></span><input name="<?= $k ?>" <?= $t === 'date' ? 'type="date"' : ($t === 'n' ? 'type="number" step="any" min="0" inputmode="decimal"' : '') ?> value="<?= h($t === 'n' ? $val($bt[$k]) : (string)$bt[$k]) ?>"></label>
     <?php endforeach; ?>
   </div>
+  <label class="check"><input type="checkbox" name="adjust_stock" value="1" checked> Changed the pieces? Change the stock by the difference too</label>
+  <p class="small muted" style="margin:4px 0 0">E.g. M 50 → 48 takes 2 M off the stock (shown in the stock history as “Production batch … corrected”). Untick to fix the report only.</p>
   <div class="sticky-actions"><button class="btn primary">💾 Save batch</button></div>
+</form>
+<form method="post" class="panel" onsubmit="return confirm('Remove this production batch?')">
+  <?= csrf_field() ?><input type="hidden" name="do" value="del_batch"><input type="hidden" name="batch" value="<?= (int)$bt['id'] ?>">
+  <h3 style="margin-top:0">Remove this batch</h3>
+  <label class="check"><input type="checkbox" name="adjust_stock" value="1" checked> Also take its <?= (int)$bt['pieces'] ?> pieces off the stock (entered by mistake)</label>
+  <div class="status-btns"><button class="btn danger">✕ Remove batch</button></div>
 </form>
 <?php
     require __DIR__ . '/inc/footer.php';
@@ -353,7 +386,8 @@ if ($id && ($s = stock_get($id))) {
 }
 
 // ---------------------------------------------------------------- list
-$view = ($_GET['view'] ?? '') === 'list' || isset($_GET['q']) || isset($_GET['cat']) || !empty($_GET['low']) ? 'list' : 'shirts';
+$view = ($_GET['view'] ?? '') === 'production' && $canStock ? 'production'
+    : (($_GET['view'] ?? '') === 'list' || isset($_GET['q']) || isset($_GET['cat']) || !empty($_GET['low']) ? 'list' : 'shirts');
 $s = trim((string)($_GET['q'] ?? ''));
 $cat = in_array($_GET['cat'] ?? '', STOCK_CATEGORIES, true) ? $_GET['cat'] : '';
 $low = !empty($_GET['low']);
@@ -456,9 +490,51 @@ require __DIR__ . '/inc/header.php';
   <a class="<?= $view === 'shirts' ? 'on' : '' ?>" href="stock.php">👕 T-shirt products</a>
   <a class="<?= $view === 'list' && $cat !== SERVICE_CATEGORY ? 'on' : '' ?>" href="stock.php?view=list">📦 All stock items</a>
   <a class="<?= $cat === SERVICE_CATEGORY ? 'on' : '' ?>" href="stock.php?cat=<?= urlencode(SERVICE_CATEGORY) ?>">🖨 Printing &amp; services</a>
+  <?php if ($canStock): ?><a class="<?= $view === 'production' ? 'on' : '' ?>" href="stock.php?view=production">🧵 Production history</a><?php endif; ?>
 </nav>
 
-<?php if ($view === 'shirts'): ?>
+<?php if ($view === 'production'):
+    // ---------------------------------------------------------------- production history: every batch, by month / product
+    $pm = preg_match('/^\d{4}-\d{2}$/', (string)($_GET['month'] ?? '')) ? (string)$_GET['month'] : '';
+    $pp = (string)($_GET['product'] ?? '');
+    $w = []; $a = [];
+    if ($pm !== '') { $w[] = "DATE_FORMAT(batch_date, '%Y-%m') = ?"; $a[] = $pm; }
+    if ($pp !== '') { $w[] = "CONCAT(gsm, '|', product) = ?"; $a[] = $pp; }
+    $hist = q('SELECT * FROM production_batches' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY batch_date DESC, id DESC LIMIT 500', $a)->fetchAll();
+    $months = q("SELECT DISTINCT DATE_FORMAT(batch_date, '%Y-%m') m FROM production_batches ORDER BY m DESC")->fetchAll(PDO::FETCH_COLUMN);
+    $prods = q("SELECT DISTINCT gsm, product FROM production_batches ORDER BY product, gsm")->fetchAll();
+    $sumPcs = 0; $sumKg = 0.0; $sumCost = 0.0; $costPcs = 0;
+    foreach ($hist as $hb) { $hs = batch_stats($hb); $sumPcs += $hs['pcs']; $sumKg += $hs['kg']; if ($hs['total_cost'] !== null) { $sumCost += $hs['total_cost']; $costPcs += $hs['pcs']; } }
+?>
+<section class="panel prod-hist">
+  <div class="row-between"><h2 style="margin:0">🧵 Production history <span class="count"><?= count($hist) ?></span></h2>
+    <a class="btn small" href="stock.php#add-stock">＋ Add stock with a batch</a></div>
+  <form method="get" class="inline-form" style="margin:10px 0">
+    <input type="hidden" name="view" value="production">
+    <select name="month" onchange="this.form.submit()"><option value="">All months</option><?php foreach ($months as $m): ?><option value="<?= h($m) ?>" <?= $pm === $m ? 'selected' : '' ?>><?= h(date('F Y', strtotime($m . '-01'))) ?></option><?php endforeach; ?></select>
+    <select name="product" onchange="this.form.submit()"><option value="">All products</option><?php foreach ($prods as $pr): $k = $pr['gsm'] . '|' . $pr['product']; ?><option value="<?= h($k) ?>" <?= $pp === $k ? 'selected' : '' ?>><?= h($pr['product'] . ' · ' . $pr['gsm']) ?></option><?php endforeach; ?></select>
+    <noscript><button class="btn small">Show</button></noscript>
+  </form>
+  <?php if (!$hist): ?><p class="empty">No production batches<?= $pm || $pp ? ' for this choice' : ' yet. Add stock with fabric &amp; rib weight to record one' ?>.</p><?php else: ?>
+  <p class="small muted"><?= $sumPcs ?> pieces from <?= h(qty_fmt(round($sumKg, 2))) ?> kg<?= $sumKg > 0 ? ' · ' . number_format($sumPcs / $sumKg, 2) . ' pcs/kg' : '' ?><?= $costPcs ? ' · average cost ₹' . number_format($sumCost / $costPcs, 2) . ' / pc' : '' ?></p>
+  <div class="table-wrap"><table class="table compact prod-hist-table">
+    <thead><tr><th>Date</th><th>Product · colour</th><th>Pieces per size</th><th class="num">Fabric + rib</th><th class="num">Pcs / kg</th><th class="num">Waste</th><th class="num">Cost / pc</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($hist as $hb): $hs = batch_stats($hb); ?>
+      <tr><td data-l="Date"><b><?= h(fmt_date($hb['batch_date'])) ?></b><?= $hb['note'] !== '' ? '<br><small class="muted">' . h($hb['note']) . '</small>' : '' ?></td>
+        <td data-l="Product"><b><?= h($hb['color']) ?></b> <span class="small muted"><?= h($hb['gsm'] . ' · ' . $hb['product']) ?></span></td>
+        <td data-l="Sizes" class="small"><?= h(implode(' · ', array_map(fn($s, $n) => $s . ' ' . $n, array_keys($hs['sizes']), $hs['sizes']))) ?> <b>= <?= $hs['pcs'] ?></b></td>
+        <td class="num" data-l="Fabric + rib"><?= h(qty_fmt(round($hs['kg'], 2))) ?> kg</td>
+        <td class="num" data-l="Pcs / kg"><?= $hs['kg'] > 0 ? number_format($hs['per_kg'], 2) : '—' ?></td>
+        <td class="num" data-l="Waste"><?= $hs['waste_pct'] !== null ? number_format($hs['waste_pct'], 1) . '%' : '<span class="muted">—</span>' ?></td>
+        <td class="num" data-l="Cost / pc"><?= $hs['total_cost'] !== null && $hs['pcs'] ? '₹' . number_format($hs['total_cost'] / $hs['pcs'], 2) : '<span class="muted">—</span>' ?></td>
+        <td><a class="btn small" href="stock.php?batch=<?= (int)$hb['id'] ?>">✎ Edit</a></td></tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+  <?php endif; ?>
+</section>
+<?php elseif ($view === 'shirts'): ?>
 <?php
     $pGsms = q('SELECT * FROM gsm_options ORDER BY sort, id')->fetchAll();
     $pProducts = q('SELECT * FROM products ORDER BY active DESC, sort, id')->fetchAll();

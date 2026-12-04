@@ -322,7 +322,7 @@ if ($allBatches):
   </table></div>
   <p class="hint">Pcs / kg goes down when a batch has more big sizes, so the <b>waste %</b> is the fair comparison. Waste is the cutting + other waste you weighed; without it, it is worked out from the finished weight of one piece per size. These averages are offered in the <a href="estimate.php">cost estimator</a>.</p>
 
-  <h3 class="perm-group">Latest batches</h3>
+  <h3 class="perm-group">Latest batches <?php if (cap('stock')): ?><small><a href="stock.php?view=production">all batches →</a></small><?php endif; ?></h3>
   <div class="batches">
   <?php foreach ($recent as $bid => $st): $b = $st['b']; $c = $st['cmp']; ?>
     <article class="batch">
@@ -331,7 +331,7 @@ if ($allBatches):
           <div class="muted small"><?= h(fmt_date($b['batch_date'])) ?> · fabric <?= h(qty_fmt((float)$b['fabric_kg'])) ?> kg<?= (float)$b['rib_kg'] > 0 ? ' + rib ' . h(qty_fmt((float)$b['rib_kg'])) . ' kg' : '' ?><?= $b['note'] !== '' ? ' · ' . h($b['note']) : '' ?></div></div>
         <?php if (cap('stock')): ?><div class="batch-tools">
           <a class="icon-btn" href="stock.php?batch=<?= (int)$bid ?>" title="Edit batch">✎</a>
-          <form method="post" action="stock.php" onsubmit="return confirm('Remove this production batch from the report? (Stock is not changed.)')"><?= csrf_field() ?><input type="hidden" name="do" value="del_batch"><input type="hidden" name="batch" value="<?= (int)$bid ?>"><button class="icon-btn" title="Remove batch">✕</button></form>
+          <form method="post" action="stock.php" onsubmit="return confirm('Remove this production batch from the report? (Stock is not changed.)')"><?= csrf_field() ?><input type="hidden" name="do" value="del_batch"><input type="hidden" name="batch" value="<?= (int)$bid ?>"><input type="hidden" name="back" value="dashboard"><button class="icon-btn" title="Remove batch">✕</button></form>
         </div><?php endif; ?>
       </div>
       <div class="batch-kpis">

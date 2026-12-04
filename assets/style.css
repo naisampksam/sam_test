@@ -1768,3 +1768,21 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
 .pm-qrmsg:empty { display: none; }
 .pm-qrmsg { margin: 0; }
 .po-label { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: var(--warn-bg, #fff7e0); font-size: 14px; }
+/* Products & stock → Production history: every batch with Edit; cards on a phone */
+.prod-hist .inline-form select { flex: 1 1 180px; min-width: 0; }
+.prod-hist-table td { vertical-align: top; }
+.prod-hist-table td:last-child { white-space: nowrap; text-align: right; }
+@media (min-width: 761px) { .prod-hist .table-wrap { overflow-x: visible; } .prod-hist-table { table-layout: auto; width: 100%; } .prod-hist-table td:nth-child(3) { min-width: 0; } }
+@media (max-width: 760px) {
+  .prod-hist-table thead { display: none; }
+  .prod-hist-table, .prod-hist-table tbody, .prod-hist-table tr, .prod-hist-table td { display: block; width: 100%; }
+  .prod-hist-table tr { border: 1px solid var(--border, #e5e7eb); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: var(--surface, #fff); }
+  .prod-hist-table td { border: 0; padding: 2px 0; text-align: left !important; }
+  .prod-hist-table td.num { display: inline-block; width: auto; margin-right: 14px; }
+  .prod-hist-table td[data-l]:not(:first-child):not(:nth-child(2))::before { content: attr(data-l) " "; color: var(--muted, #6b7280); font-size: .78rem; }
+  .prod-hist-table td:last-child { margin-top: 6px; text-align: left; }
+  .prod-hist .row-between { flex-wrap: wrap; gap: 8px; }
+}
+.prod-hist-table td { white-space: normal; overflow-wrap: anywhere; }
+.prod-hist-table td.num, .prod-hist-table td:first-child { white-space: nowrap; }
+@media (min-width: 761px) { .prod-hist-table { min-width: 0 !important; } .prod-hist-table td:nth-child(2) { max-width: 220px; } .prod-hist-table td:nth-child(3) { max-width: 260px; } }
