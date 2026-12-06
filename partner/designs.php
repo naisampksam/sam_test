@@ -55,7 +55,8 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   <div><h1 class="pt-title"><?= $ed ? 'Edit product' : ($showForm ? 'Create your product' : 'Products') ?></h1>
     <p class="pt-sub"><?= $ed ? h($ed['name']) : ($showForm ? 'Choose the T-shirt and colour, put your design on it, and save. Then add it to any order in one tap.' : 'Your T-shirts with your design — saved once, added to an order in one tap.') ?></p></div>
   <?php if (!$showForm): ?><div class="pt-head-acts"><a class="pt-btn filled" href="?new=1">＋ Create your product</a>
-    <a class="pt-btn tinted" href="<?= h(base_url('partner/shop_import.php')) ?>">⬆ Import from Shopify</a></div><?php endif; ?>
+    <a class="pt-btn tinted" href="<?= h(base_url('partner/shop_import.php')) ?>">⬆ Import from Shopify</a>
+    <?php if ($designs): ?><a class="pt-btn tinted" href="<?= h(base_url('partner/shop_export.php')) ?>">⬇ Export to Shopify</a><?php endif; ?></div><?php endif; ?>
 </div>
 <?php if ($showForm && !$ed): ?>
 <a class="pt-imp-cta" href="<?= h(base_url('partner/shop_import.php')) ?>"><span aria-hidden="true">🛍</span><span><b>Have a Shopify store?</b><small>Import all your products in one go instead</small></span><span aria-hidden="true">›</span></a>

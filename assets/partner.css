@@ -915,3 +915,13 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt .pt-labeldrop .pt-drop-empty { padding: 16px; }
 .pt .pt-label-now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 2px 8px; color: var(--text); }
 .pt .pt-label-rm { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+
+/* Export to Shopify: tick + price per product */
+.pt .pt-howto { margin: 10px 0 8px; padding-left: 22px; color: var(--text-2); }
+.pt .pt-howto li { margin: 4px 0; }
+.pt .pt-exp-head { margin: 14px 2px 6px; }
+.pt .pt-exp-all { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.pt .pt-exp-row { gap: 10px; align-items: center; }
+.pt .pt-exp-pick { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+.pt .pt-exp-pick input, .pt .pt-exp-all input { width: 22px; height: 22px; flex: none; accent-color: var(--pt-ink); }
+.pt .pt-exp-price input { width: 96px; height: 42px; border-radius: 12px; border: 1px solid var(--border-strong); padding: 0 10px; font: inherit; font-size: 16px; background: var(--surface); color: var(--text); text-align: right; }
