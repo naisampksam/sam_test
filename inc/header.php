@@ -70,6 +70,9 @@ if (cap('create') || cap('partners')) {
 if (cap('billing') || cap('partners')) {
     $more['partner_money'] = ['Partner money', 'partner_money.php', 'bill', 'Money'];
 }
+if (cap('billing') || cap('partners')) {
+    $more['bank'] = ['Bank check', 'bank.php', 'bill', 'Money']; // bank statement credits matched to orders / partner payments
+}
 if (cap('create') || cap('stock') || cap('partners')) {
     $more['partner_stock'] = ['Partner stock', 'partner_stock.php', 'shirt', 'Work'];
 }

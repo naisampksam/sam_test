@@ -302,6 +302,18 @@ function schema_sql(): array
 
         // A partner's account: charges for accepted orders, payments in (proof → team confirms), COD received for
         // them, payouts. Balance = credits − debits. Pending rows (proof not confirmed, payout not paid) don't count.
+        // Bank check: credits from uploaded bank statements, matched to orders (their bill) or partner payments.
+        // status: auto (matched by the app) · doubt (likely, a person checks) · done (checked by a person) · open · ignored
+        "CREATE TABLE IF NOT EXISTS bank_txns (
+            id INT AUTO_INCREMENT PRIMARY KEY, account VARCHAR(60) NOT NULL DEFAULT '', txn_date DATE NOT NULL, txn_time VARCHAR(12) NOT NULL DEFAULT '',
+            particulars VARCHAR(500) NOT NULL DEFAULT '', ref VARCHAR(60) NOT NULL DEFAULT '', amount DECIMAL(12,2) NOT NULL, balance DECIMAL(14,2) NULL,
+            kind VARCHAR(10) NOT NULL DEFAULT '', status VARCHAR(10) NOT NULL DEFAULT 'open', order_id INT NULL, bill_id INT NULL, ledger_id INT NULL,
+            note VARCHAR(255) NOT NULL DEFAULT '', import_id INT NULL, matched_by INT NULL, matched_at DATETIME NULL, created_at DATETIME NOT NULL,
+            UNIQUE KEY one_txn (account, txn_date, amount, ref, txn_time), INDEX (txn_date), INDEX (status), INDEX (order_id), INDEX (ledger_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS bank_imports (
+            id INT AUTO_INCREMENT PRIMARY KEY, account VARCHAR(60) NOT NULL DEFAULT '', file_name VARCHAR(200) NOT NULL DEFAULT '',
+            date_from DATE NULL, date_to DATE NULL, credits INT NOT NULL DEFAULT 0, added INT NOT NULL DEFAULT 0, created_by INT NULL, created_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
         "CREATE TABLE IF NOT EXISTS partner_ledger (
             id INT AUTO_INCREMENT PRIMARY KEY, partner_id INT NOT NULL, kind VARCHAR(10) NOT NULL, amount DECIMAL(12,2) NOT NULL,
             status VARCHAR(10) NOT NULL DEFAULT 'ok', partner_order_id INT NULL, order_id INT NULL, bill_id INT NULL,

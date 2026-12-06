@@ -244,5 +244,13 @@ if ($pid) {
     }
 }
 
+// Bank check: the bank drops the paise; partner names in the bank text; order numbers typed by hand
+require_once $root . '/inc/bank.php';
+t('bank amount: ₹542 matches a ₹542.20 bill, ₹541 does not', bank_amount_ok(542, 542.20) && bank_amount_ok(542.2, 542.2) && !bank_amount_ok(541, 542.20) && !bank_amount_ok(544, 542.20));
+t('bank text “FT IMPS/…/OUTFITCREW LLP/null” → partner Outfitcrew; “Looma Apparels” words alone do not count', bank_name_hit('Outfitcrew', 'FT IMPS/IFI/630511615776/OUTFITCREW LLP/null')
+    && !bank_name_hit('Looma Apparels', 'UPI IN/1/looma-apparels@ok/') && !bank_name_hit('Kanye', 'UPI IN/123/someone@okaxis'));
+t('order no. typed: “LA00081”, “81”, “#81” → 81', order_id_from_text('LA00081') === 81 && order_id_from_text('81') === 81 && order_id_from_text('#81') === 81 && order_id_from_text('abc') === 0);
+t('days between: order 1 Dec, money 2 Dec = 1', bank_days('2026-12-01', '2026-12-02') === 1 && bank_days('2026-12-02', '2026-12-01') === -1);
+
 echo "---\n" . ($fails ? "$fails of $count FAILED\n" : "ALL PASSED ($count checks)\n");
 exit($fails ? 1 : 0);

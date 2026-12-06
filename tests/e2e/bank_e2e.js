@@ -1,0 +1,150 @@
+// Browser test — see tests/e2e/README.md. Run against a TEST copy of the app and database only.
+// Bank check: upload a bank statement (CSV here; a password-protected PDF too) → money-in lines saved (money out
+// left out), each matched: an order's bill within ₹1 (₹542.20 comes in as ₹542) made that day or the day before →
+// ✓ matched; two orders with the same amount that day → ? doubt (a person ticks ✓ Yes); nothing near → not matched
+// (choose the order by hand, or “Not an order”); a partner's recharge with their name in the bank text → ✓ (Partner
+// payments tab). The same statement again adds nothing. Orders tab: which orders' money is in the bank.
+// Needs partner_e2e first (partner PTEST1 “Test Crew”). Needs qpdf for the password PDF (skipped without it).
+const { chromium } = require(process.env.PWPATH);
+const { execSync } = require('child_process');
+const fs = require('fs');
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+const sql = s => execSync(`mysql --default-character-set=utf8mb4 -N ${process.env.DB_NAME || 'looma'} -e "${s.replace(/"/g, '\\"')}"`).toString().trim();
+const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/');
+const ROOT = __dirname + '/../..', SH = __dirname + '/shots/';
+const day = n => { const d = new Date(Date.now() - n * 864e5); return d.toISOString().slice(0, 10); };
+const dmy = iso => iso.split('-').reverse().join('-');
+(async () => {
+  // clean up earlier runs
+  sql("DELETE FROM bank_txns WHERE account LIKE 'Test%'; DELETE FROM bank_imports WHERE account LIKE 'Test%'");
+  for (const id of sql("SELECT id FROM orders WHERE customer_name LIKE 'BANKTEST%'").split('\n').filter(Boolean)) sql(`DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
+  sql("DELETE FROM partner_ledger WHERE note = 'BANKTEST'");
+  // orders with their bills: A ₹542.20 (3 days ago) · B and C ₹999 the same day · D ₹1,234 ten days ago
+  const mk = (name, total, d) => {
+    sql(`INSERT INTO orders (customer_id, customer_name, ship_name, payment_type, created_at, updated_at) VALUES ('C1214', '${name}', '${name}', 'prepaid', '${d} 11:00:00', NOW())`);
+    const id = sql(`SELECT MAX(id) FROM orders WHERE customer_name = '${name}'`);
+    sql(`INSERT INTO bills (type, number, bill_date, order_id, total, status, created_at) VALUES ('invoice', 'BT-${id}', '${d}', ${id}, ${total}, 'final', NOW())`);
+    return id;
+  };
+  const A = mk('BANKTEST A', 542.20, day(3)), B = mk('BANKTEST B', 999, day(5)), C = mk('BANKTEST C', 999, day(5)), D = mk('BANKTEST D', 1234, day(10));
+  const noOf = id => execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; echo order_no(${id});'`).toString();
+  const pid = sql("SELECT id FROM partners WHERE code = 'PTEST1'"), pname = sql(`SELECT name FROM partners WHERE id = ${pid}`);
+  sql(`INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_at) VALUES (${pid}, 'payment', 2500, 'pending', 'BANKTEST', '${day(1)} 10:00:00')`);
+  const L = sql("SELECT id FROM partner_ledger WHERE note = 'BANKTEST'");
+  // the statement: money in (₹542 without the paise, ₹999, ₹1,234 eight days late, the partner's IMPS, a refund) and money out
+  const csv = ['Statement of account', 'Tran Date,Particulars,Chq/Ref No,Withdrawal,Deposit,Balance',
+    `${dmy(day(3))},UPI IN/611111111111/customer-a@okaxis/5699,,,542.00,10542.00`,
+    `${dmy(day(5))},UPI IN/622222222222/customer-b@ybl/5699,,,999.00,11541.00`,
+    `${dmy(day(2))},MB FTB/633333333333/LATE PAYER/,,,1234.00,12775.00`,
+    `${dmy(day(1))},FT IMPS/IFI/644444444444/${pname.toUpperCase()} LLP/null,,,2500.00,15275.00`,
+    `${dmy(day(1))},NEFT REFUND FROM SUPPLIER,,,50000.00,65275.00`,
+    `${dmy(day(1))},NFT/FBBT555 FABRIC SUPPLIER,,20000.00,,45275.00`].join('\n');
+  fs.writeFileSync(SH + 'bank-test.csv', csv);
+
+  const b = await chromium.launch(); const errs = [];
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
+  await p.goto(U + 'login.php'); await p.fill('[name=username]', 'admin'); await p.fill('[name=password]', 'admin12345'); await p.click('button.primary'); await p.waitForLoadState();
+
+  // 1. menu → Bank check; upload the CSV
+  await p.goto(U + 'orders.php');
+  ok(await p.locator('a[href$="bank.php"]').count() >= 1, 'menu has “Bank check”');
+  await p.goto(U + 'bank.php');
+  if (!(await p.locator('#upload').evaluate(d => d.open))) await p.click('#upload summary');
+  await p.setInputFiles('#bankFile', SH + 'bank-test.csv');
+  await p.waitForSelector('#bankSave:not([hidden])', { timeout: 20000 });
+  ok(/6 lines read — 5 money in/.test(await p.locator('#bankMsg').innerText()) && await p.locator('#bankPrev tbody tr').count() === 5, 'statement read in the browser: 6 lines, 5 money in (money out not saved) — ' + await p.locator('#bankMsg').innerText());
+  await p.fill('#bankAcct', 'TestBank ••0001');
+  await Promise.all([p.waitForNavigation(), p.click('#bankSave button.primary')]);
+  ok(/5 money-in lines saved\. Matched: 2 ✓, 1 to check, 2 not matched/.test(await p.locator('.alert').first().innerText()), 'saved and matched: ' + await p.locator('.alert').first().innerText());
+  const st = amt => sql(`SELECT CONCAT_WS('|', status, IFNULL(order_id, ''), IFNULL(ledger_id, ''), kind) FROM bank_txns WHERE account = 'TestBank ••0001' AND amount = ${amt}`);
+  ok(st(542) === `auto|${A}||order`, `₹542 (bill ₹542.20, order 3 days ago) → ✓ matched to ${noOf(A)}`);
+  ok(/^doubt\|(\d+)\|\|order$/.test(st(999)) && [B, C].includes(st(999).split('|')[1]), '₹999 with two ₹999 orders that day → ? doubt, one of them suggested');
+  ok(st(1234) === 'open|||', '₹1,234 eight days after the order → not matched');
+  ok(st(2500) === `auto||${L}|partner`, `₹2,500 IMPS with “${pname}” in the text → ✓ the partner's recharge`);
+  ok(st(50000) === 'open|||', 'supplier refund → not matched');
+
+  // 2. a person decides: ✓ Yes on the doubt, choose the order for ₹1,234, “Not an order” for the refund
+  const row = amt => p.locator('tr', { has: p.locator(`td.num:has-text("${Number(amt).toLocaleString('en-IN', { minimumFractionDigits: 2 })}")`) }).first();
+  await p.goto(U + 'bank.php?st=doubt');
+  ok(await p.locator('.bank-table tbody tr').count() === 1 && /2 orders with this amount/.test(await p.locator('.bank-table').innerText()), 'filter “? Doubt”: the ₹999 line with why');
+  await Promise.all([p.waitForNavigation(), row(999).locator('button:has-text("Yes, this order")').click()]);
+  ok(/^done\|/.test(st(999)), '✓ Yes → checked');
+  await p.goto(U + 'bank.php?st=open');
+  const r1234 = row(1234);
+  await r1234.locator('summary:has-text("Choose order")').click();
+  ok(await r1234.locator(`.bank-sugg:has-text("${noOf(D)}")`).count() === 1, 'Choose order: the ₹1,234 order is suggested');
+  await r1234.locator('input[name=value][placeholder="Order no."]').fill(noOf(D));
+  await Promise.all([p.waitForNavigation(), r1234.locator('button:has-text("Match")').click()]);
+  ok(st(1234) === `done|${D}||order`, `typed ${noOf(D)} → matched by hand`);
+  await p.goto(U + 'bank.php?st=open');
+  await row(50000).locator('summary').click();
+  await Promise.all([p.waitForNavigation(), row(50000).locator('button:has-text("Not an order")').click()]);
+  ok(/^ignored\|/.test(st(50000)), 'refund → “Not an order”');
+  // undo, then “Match again” finds it again
+  await p.goto(U + 'bank.php?st=matched');
+  await Promise.all([p.waitForNavigation(), row(542).locator('button:has-text("Undo")').click()]);
+  ok(/^auto\|/.test(st(542)) || /^open\|/.test(st(542)), 'Undo works');
+  await p.goto(U + 'bank.php'); await Promise.all([p.waitForNavigation(), p.click('button:has-text("Match again")')]);
+  ok(st(542) === `auto|${A}||order`, '“Match again” → matched again');
+
+  // 3. Orders tab: A, B or C, D in the bank; the other ₹999 order not found
+  await p.goto(U + 'bank.php?tab=orders');
+  const orow = id => p.locator('.bank-table tr', { has: p.locator(`a:has-text("${noOf(id)}")`) });
+  const other = st(999).split('|')[1] === B ? C : B;
+  ok(/In the bank/i.test(await orow(A).innerText()) && /In the bank/i.test(await orow(D).innerText()) && /Not found/i.test(await orow(other).innerText()), 'Orders tab: ✓ in the bank, ✗ not found for the other ₹999 order');
+  // 4. Partner payments tab
+  await p.goto(U + 'bank.php?tab=partners');
+  ok(/In the bank/i.test(await p.locator('.bank-table tr', { hasText: pname }).first().innerText()), 'Partner payments: the ₹2,500 recharge is in the bank');
+  // 5. the same statement again adds nothing
+  await p.goto(U + 'bank.php'); await p.click('#upload summary').catch(() => {});
+  await p.setInputFiles('#bankFile', SH + 'bank-test.csv'); await p.waitForSelector('#bankSave:not([hidden])');
+  await p.fill('#bankAcct', 'TestBank ••0001');
+  await Promise.all([p.waitForNavigation(), p.click('#bankSave button.primary')]);
+  ok(/0 money-in lines saved \(5 already there\)/.test(await p.locator('.alert').first().innerText()) && sql("SELECT COUNT(*) FROM bank_txns WHERE account = 'TestBank ••0001'") === '5', 'same statement again: “already there”, nothing doubled');
+
+  // 6. a password-protected PDF statement (another bank's layout)
+  let hasQpdf = true; try { execSync('qpdf --version'); } catch (e) { hasQpdf = false; }
+  if (hasQpdf) {
+    const g = await b.newPage();
+    await g.setContent(`<style>body{font:11px Arial} td,th{padding:6px 8px;text-align:left} .n{text-align:right}</style><p>STATE BANK OF INDIA · Account Number : 00000031234567</p>
+      <table><tr><th>Txn Date</th><th>Description</th><th>Ref No.</th><th class=n>Debit</th><th class=n>Credit</th><th class=n>Balance</th></tr>
+      <tr><td>${dmy(day(4))}</td><td>BY TRANSFER-UPI/CR/677777777777/PDFPAYER</td><td>677777777777</td><td class=n></td><td class=n>777.00</td><td class=n>5777.00</td></tr>
+      <tr><td>${dmy(day(3))}</td><td>TO TRANSFER-RENT</td><td></td><td class=n>3000.00</td><td class=n></td><td class=n>2777.00</td></tr>
+      <tr><td>${dmy(day(2))}</td><td>BY TRANSFER-NEFT/ANOTHER CUSTOMER</td><td></td><td class=n></td><td class=n>1500.00</td><td class=n>4277.00</td></tr></table>`);
+    await g.pdf({ path: SH + 'bank-plain.pdf' }); await g.close();
+    execSync(`qpdf --encrypt pass123 owner123 256 -- ${SH}bank-plain.pdf ${SH}bank-locked.pdf`);
+    await p.goto(U + 'bank.php'); await p.click('#upload summary').catch(() => {});
+    await p.setInputFiles('#bankFile', SH + 'bank-locked.pdf');
+    await p.waitForSelector('#bankPwBox:not([hidden])', { timeout: 15000 });
+    ok(/has a password/.test(await p.locator('#bankMsg').innerText()), 'password PDF: “This PDF has a password” + password box');
+    await p.fill('#bankPw', 'wrong'); await p.click('#bankRead');
+    await p.waitForFunction(() => /Wrong password/.test(document.getElementById('bankMsg').textContent), null, { timeout: 15000 }).catch(() => {});
+    ok(/Wrong password/.test(await p.locator('#bankMsg').innerText()), 'wrong password: “Wrong password — try again”');
+    await p.fill('#bankPw', 'pass123'); await p.click('#bankRead');
+    await p.waitForSelector('#bankSave:not([hidden])', { timeout: 15000 });
+    ok(/3 lines read — 2 money in/.test(await p.locator('#bankMsg').innerText()) && /SBI ••4567/.test(await p.inputValue('#bankAcct')), 'right password: 3 lines, 2 money in, account “SBI ••4567” found in the PDF — ' + await p.locator('#bankMsg').innerText());
+    await p.fill('#bankAcct', 'TestSBI ••4567');
+    await Promise.all([p.waitForNavigation(), p.click('#bankSave button.primary')]);
+    ok(sql("SELECT GROUP_CONCAT(amount ORDER BY amount) FROM bank_txns WHERE account = 'TestSBI ••4567'") === '777.00,1500.00', 'PDF money-in saved: ₹777, ₹1,500');
+  } else console.log('SKIP password PDF (no qpdf)');
+
+  // 7. phone, and staff without Bills
+  const ph = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await ph.goto(U + 'login.php'); await ph.fill('[name=username]', 'admin'); await ph.fill('[name=password]', 'admin12345'); await ph.click('button.primary'); await ph.waitForLoadState();
+  await ph.goto(U + 'bank.php');
+  ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'fits a phone');
+  const hash = execSync(`php -r 'echo password_hash("nb12345", PASSWORD_DEFAULT);'`).toString().replace(/\$/g, '\\$');
+  sql("DELETE FROM users WHERE username = 'nobank'");
+  sql(`INSERT INTO users (username, name, password_hash, role, active, perms, caps, created_at) VALUES ('nobank', 'No Bank', '${hash}', 'staff', 1, '{}', '{"create":1}', NOW())`);
+  const n = await (await b.newContext()).newPage();
+  await n.goto(U + 'login.php'); await n.fill('[name=username]', 'nobank'); await n.fill('[name=password]', 'nb12345'); await n.click('button.primary'); await n.waitForLoadState();
+  ok((await n.goto(U + 'bank.php')).status() === 403, 'staff without Bills: refused');
+  ok(!errs.length, 'no page errors ' + errs.join(' | '));
+  // tidy up
+  sql("DELETE FROM users WHERE username = 'nobank'");
+  sql("DELETE FROM bank_txns WHERE account LIKE 'Test%'; DELETE FROM bank_imports WHERE account LIKE 'Test%'; DELETE FROM partner_ledger WHERE note = 'BANKTEST'");
+  for (const id of [A, B, C, D]) sql(`DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
+  await b.close();
+  console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
