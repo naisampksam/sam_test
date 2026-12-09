@@ -1,78 +1,78 @@
 # Looma Partner App: step-by-step tutorial (for people who already know POD)
 
-Condensed from Looma's full tutorial (scripts/2026-12-partner-app-tutorial-full.md). Steps only, with no intro or outro.
+Condensed from Looma's full tutorial (scripts/2026-12-partner-app-tutorial-full.md). Steps only, each explained a little.
 
 ## Chapters
 
 0:00 Step 1: Login
-0:06 Step 2: Home
-0:15 Step 3: Product undaakkuka
-0:29 Step 4: Shopify (venamenkil)
-0:41 Step 5: New order
-0:47 Step 6: Deliver to
-0:55 Step 7: Payment
-1:02 Step 8: Courier label (venamenkil)
-1:07 Step 9: Send order
-1:12 Step 10: Wallet recharge
-1:22 Step 11: Track cheyyuka
-1:30 Step 12: COD paisa edukkuka
-1:36 Step 13: Returns
+0:13 Step 2: Home
+0:34 Step 3: Product undaakkuka
+1:04 Step 4: Shopify (venamenkil)
+1:30 Step 5: New order
+1:48 Step 6: Deliver to
+2:08 Step 7: Payment
+2:24 Step 8: Courier label (venamenkil)
+2:34 Step 9: Send order
+2:43 Step 10: Wallet recharge
+3:06 Step 11: Track cheyyuka
+3:29 Step 12: COD paisa edukkuka
+3:46 Step 13: Returns
 
-Estimated total: about 1 min 42 s.
+Estimated total: about 3 min 57 s.
 
 ## Voice-over
 
 ### 0:00 Step 1: Login
 
-partners.loomaapparels.com-il login cheyyuka. Puthiya aal aanenkil "Create a partner account", Looma approve cheythaal ready.
+partners.loomaapparels.com-il login cheyyuka. Puthiya aal aanenkil "Create a partner account" click cheythu business name, phone, email kodukkuka. Looma approve cheythaal ready. Phone-il home screen-il add cheythaal app pole thurakkaam.
 
-### 0:06 Step 2: Home
+### 0:13 Step 2: Home
 
-Home-il wallet balance, quick buttons, ella orders-nteyum status kaanaam. Name, mobile, order number, tracking number vachu search cheyyaam.
+Home-il mukalil wallet balance. Orders-nte charge ithil ninnaanu edukkunnath. Thaazhe New order, Products, Money, Excel enna quick buttons. Ethra orders waiting aanu, process-il aanu, ee maasam ship aayi ennokke orumichu kaanaam. Name, mobile, order number, tracking number vachu ethu order-um search cheyyaam.
 
-### 0:15 Step 3: Product undaakkuka
+### 0:34 Step 3: Product undaakkuka
 
-Products, "Create your product". T-shirt type, GSM, colour select cheyyuka. Artwork-o text-o front-um back-um vekkuka, "Left chest", "Full front" presets use cheyyaam. Print file-nte Google Drive link kodukkuka, save.
+Products-il "Create your product". Product-nu peru kodukkuka, T-shirt type, GSM, colour select cheyyuka. Screen-il real T-shirt photo varum. Athil artwork upload cheyyaam allenkil text type cheyyaam, drag cheythu position-um size-um set cheyyaam. "Left chest", "Full front" presets und, front-um back-um design vekkaam. Swantham mockup photos undenkil athum upload cheyyaam. Print file-nte Google Drive link kodukkuka, save. Ini ethu order-ilum oru click-il add cheyyaam.
 
-### 0:29 Step 4: Shopify (venamenkil)
+### 1:04 Step 4: Shopify (venamenkil)
 
-Shopify CSV "Import from Shopify" vazhi upload cheyyuka. Allenkil "Export to Shopify"-il selling price set cheythu download cheyyuka. Product name maattaathe vechaal orders auto match aakum.
+Shopify store undenkil, avide ninnu products CSV aayi export cheythu "Import from Shopify"-il upload cheyyuka. Photos-um koode varum, T-shirt type-um colour-um app thanne match cheyyum. Ivide undaakkiya products Shopify-lekku kondupokaan "Export to Shopify"-il products tick cheythu selling price set cheyyuka. Oro product-inum vere price-um kodukkaam. Product name maattaathe vechaal Shopify orders automatic aayi match aakum.
 
-### 0:41 Step 5: New order
+### 1:30 Step 5: New order
 
-New order, product name type cheythu select cheyyuka, size-il plus amarthuka.
+New order click cheyyuka. Product name-nte aadya akshharangal type cheythaal list varum, select cheyyuka. Type-um colour-um thaniye varum. Size-ukalil plus amarthuka, udaaharanathinu S randu, M moonnu. Vere product-o colour-o venamenkil "Another product or colour" vazhi add cheyyaam.
 
-### 0:47 Step 6: Deliver to
+### 1:48 Step 6: Deliver to
 
-"My customer": customer-nte mobile number type cheyyuka, repeat customer aanenkil address auto-fill. "To me": bulk ningalkku thanne.
+"My customer" aanenkil customer-nu direct ship cheyyum. Mobile number type cheyyuka, repeat customer aanenkil address thaniye fill aakum. Allenkil peru, address, landmark, pincode kodukkuka. "To me" aanenkil T-shirts ningalkku thanne varum. Bulk order-nu ithu use cheyyaam, payment prepaid aayirikkum, shipping weight anusarichu.
 
-### 0:55 Step 7: Payment
+### 2:08 Step 7: Payment
 
-Prepaid-o COD-o select cheyyuka. COD aanenkil collect cheyyenda amount kodukkuka. Venamenkil Urgent on aakkuka, note ezhuthuka.
+Customer munpe pay cheythittundenkil "Prepaid". Delivery samayathu pay cheyyunnathaanenkil "Cash on delivery" select cheythu courier collect cheyyenda amount type cheyyuka. Vegam venamenkil "Urgent" on aakkuka. Courier-num Looma-kkum ulla nirdeshangal "Courier, note for Looma"-il ezhuthaam.
 
-### 1:02 Step 8: Courier label (venamenkil)
+### 2:24 Step 8: Courier label (venamenkil)
 
-Swantham courier book cheythittundenkil label PDF-o photo-o upload cheyyuka.
+Ningal thanne courier book cheythittundenkil "Add courier label"-il label PDF-o photo-o upload cheyyuka. Looma athu print cheythu parcel-il ottikkum.
 
-### 1:07 Step 9: Send order
+### 2:34 Step 9: Send order
 
-"Send order" click cheyyuka. Wallet-il balance kuravaanenkil recharge pop-up varum.
+Ellaam check cheythu "Send order". Order udane Looma-yil ethum. Wallet-il balance pora enkil, ethra recharge cheyyanam ennu pop-up kaanikkum.
 
-### 1:12 Step 10: Wallet recharge
+### 2:43 Step 10: Wallet recharge
 
-UPI QR scan cheythu pay cheyyuka, amount QR-il already und. Screenshot add cheythu "Send to Looma". Confirm aayaal order munnottu pokum.
+Money-il allenkil home-il "Recharge" click cheyyuka. Amount adutha nooru-lekku round aayi thaniye varum. UPI QR-il aa amount already und, ethu UPI app vachum scan cheythu pay cheyyuka. Payment successful screenshot "Add screenshot" vazhi add cheythu "Send to Looma". Looma confirm cheythaal paisa wallet-il varum, waiting orders thaniye munnottu pokum.
 
-### 1:22 Step 11: Track cheyyuka
+### 3:06 Step 11: Track cheyyuka
 
-Waiting, Accepted, Printing, Packed, Shipped. "Copy tracking" cheythu customer-nu ayakkuka. Accept-nu munpu edit-o cancel-o, shesham "Request a change".
+Orders-il oro order-um evide ethi ennu kaanaam: Waiting for Looma, Accepted, Printing, Packed, Shipped. Ship aayaal courier name-um tracking number-um varum, "Copy tracking" cheythu customer-nu ayakkaam. Looma accept cheyyunnathinu munpu edit-o cancel-o cheyyaam. Accept kazhinju maattam venamenkil "Request a change"-il ezhuthuka. Athe order veendum venamenkil "Order these again".
 
-### 1:30 Step 12: COD paisa edukkuka
+### 3:29 Step 12: COD paisa edukkuka
 
-Money, "Get COD money", UPI-yilekko bank-ilekko. Statement-um Excel download-um avide thanne.
+COD orders deliver aayaal aa paisa Looma ningalude account-il cherkkum. Money-il "Get COD money" eduthu amount-um UPI ID-o bank account-o kodukkuka. Looma transfer cheyyum. "Statement"-il ella orders-um payments-um kaanaam, "Excel" vazhi orders download cheyyaam.
 
-### 1:36 Step 13: Returns
+### 3:46 Step 13: Returns
 
-Thirichu vanna T-shirts "Stock"-il undaakum. Adutha order-il athu thanne ayakkaam, packing-um shipping-um maathram.
+Customer edukkaathe thirichu vanna parcel-ile T-shirts Looma ningalkkaayi "Stock"-il sookshikkum. Adutha customer-nu athu thanne ayakkaam. Puthiya T-shirt-nte paisa venda, packing-um shipping-um maathram mathi.
 
 ## Recording notes
 
