@@ -21,8 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $paidAmt = (float)str_replace([',', '₹', ' '], '', (string)($_POST['amount'] ?? ''));
         $err = $minPay > 0 && $paidAmt < $minPay - 0.004 ? 'Order ' . $pf['ref'] . ' needs at least ₹' . inr_number($minPay, 2) . '.' : partner_payment_send($pu, $_POST, $_FILES['proof'] ?? null, (int)($_POST['po'] ?? 0) ?: null);
         if (!$err) {
-            flash('Thanks — Looma will confirm your payment shortly.');
-            redirect('partner/money.php');
+            flash('✓ Payment sent to Looma. It is added to your wallet once Looma checks it' . ($pf ? ' — then ' . $pf['ref'] . ' goes ahead by itself.' : '.'));
+            redirect($pf && ($_POST['back'] ?? '') === 'order' ? 'partner/order.php?id=' . (int)$pf['id'] : 'partner/money.php');
         }
         $errors[] = $err;
     } elseif (($_POST['action'] ?? '') === 'payout') {
@@ -79,6 +79,7 @@ if (partner_prepays($p)) {
 }
 partner_head('Money', 'money', $pu);
 ?>
+<a class="pt-back" href="<?= h(base_url('partner/index.php')) ?>">‹ Home</a>
 <h1 class="pt-title">Money</h1>
 <?php if ($errors): ?><div class="pt-note err" role="alert"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
 
@@ -93,7 +94,7 @@ partner_head('Money', 'money', $pu);
 
 <nav class="pt-acts" aria-label="What you can do">
   <a href="#recharge"><span aria-hidden="true">👛</span><b><?= partner_prepays($p) ? 'Recharge wallet' : 'Pay Looma' ?></b><small>Scan the QR, send the screenshot</small></a>
-  <a href="#payout"><span aria-hidden="true">💸</span><b>Get COD money</b><small><?= $a['available'] > 0 ? '₹' . h(inr_number($a['available'], 2)) . ' ready' : 'Nothing to pay out yet' ?></small></a>
+  <a href="#payout"><span aria-hidden="true">💸</span><b>Get COD money</b><small><?= $a['cod_available'] > 0 ? '₹' . h(inr_number($a['cod_available'], 2)) . ' ready' : 'Nothing to pay out yet' ?></small></a>
   <a href="#statement"><span aria-hidden="true">🧾</span><b>Statement</b><small>Every order and payment</small></a>
   <a href="<?= h(base_url('partner/index.php')) ?>#export"><span aria-hidden="true">⬇️</span><b>Excel</b><small>Download your orders</small></a>
 </nav>
@@ -156,16 +157,17 @@ partner_head('Money', 'money', $pu);
 
 </div><div class="pt-col">
 <h2 class="pt-h2" id="payout">Get your COD money</h2>
-<?php if ($a['available'] > 0): ?>
+<?php if ($a['cod_available'] > 0): ?>
   <form method="post" class="pt-form-block"><?= csrf_field() ?><input type="hidden" name="action" value="payout">
-    <p class="pt-sub">₹<?= h(inr_number($a['available'], 2)) ?> of cash-on-delivery money is ready. Looma transfers it to you — or keep it here for your next orders.</p>
+    <p class="pt-sub">₹<?= h(inr_number($a['cod_available'], 2)) ?> of cash-on-delivery money is ready. Looma transfers it to you — or keep it here for your next orders.</p>
     <div class="pt-fields">
-      <label><span>Amount ₹</span><input name="amount" inputmode="decimal" required value="<?= h((string)$a['available']) ?>"></label>
+      <label><span>Amount ₹</span><input name="amount" inputmode="decimal" required value="<?= h((string)$a['cod_available']) ?>"></label>
       <label><span>Send it to</span><input name="note" maxlength="255" placeholder="UPI ID or bank account"></label>
     </div>
     <button class="pt-btn tinted wide">Ask for payout</button></form>
 <?php else: ?>
   <p class="pt-sub">When your customers pay cash on delivery, the money comes here. Then you can ask Looma to transfer it, or use it for your next orders.</p>
+  <?php if ($a['available'] > 0): ?><p class="pt-sub">The ₹<?= h(inr_number($a['available'], 2)) ?> in your wallet is for your orders. Need it back? Message Looma on WhatsApp.</p><?php endif; ?>
 <?php endif; ?>
 
 <h2 class="pt-h2" id="statement">Statement</h2>

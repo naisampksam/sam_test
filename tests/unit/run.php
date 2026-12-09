@@ -252,5 +252,13 @@ t('bank text “FT IMPS/…/OUTFITCREW LLP/null” → partner Outfitcrew; “Lo
 t('order no. typed: “LA00081”, “81”, “#81” → 81', order_id_from_text('LA00081') === 81 && order_id_from_text('81') === 81 && order_id_from_text('#81') === 81 && order_id_from_text('abc') === 0);
 t('days between: order 1 Dec, money 2 Dec = 1', bank_days('2026-12-01', '2026-12-02') === 1 && bank_days('2026-12-02', '2026-12-01') === -1);
 
+// Bulk orders from Excel: headings in the partner's own words
+require_once $root . '/inc/partner_bulk.php';
+t('sheet headings: “Order No.”, “Customer Name”, “Mobile”, “PIN code”, “Product name”, “Color”, “Quantity”, “COD Amount”, “Payment mode”', partner_bulk_field('Order No.') === 'order'
+    && partner_bulk_field('Customer Name') === 'name' && partner_bulk_field('Mobile') === 'phone' && partner_bulk_field('PIN code') === 'pincode'
+    && partner_bulk_field('Product name') === 'product' && partner_bulk_field('Color') === 'color' && partner_bulk_field('Quantity') === 'qty'
+    && partner_bulk_field('COD Amount') === 'cod' && partner_bulk_field('Payment mode') === 'payment' && partner_bulk_field('Alternate phone') === 'phone2' && partner_bulk_field('xyz') === '');
+t('sheet without Product / Size columns: says which are missing', str_contains(partner_bulk_orders(['id' => 0, 'code' => '-'], [['Customer name', 'Phone', 'Address', 'Pincode', 'Qty'], ['A', '9876543210', 'x', '682016', '1']])[1][0] ?? '', 'Product, Size'));
+
 echo "---\n" . ($fails ? "$fails of $count FAILED\n" : "ALL PASSED ($count checks)\n");
 exit($fails ? 1 : 0);

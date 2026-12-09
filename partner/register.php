@@ -20,6 +20,7 @@ $v = fn($k) => h($done ? '' : (string)($_POST[$k] ?? ''));
 partner_head('Create an account');
 ?>
 <div class="pt-login pt-register">
+  <a class="pt-back pt-back-top" href="<?= h(base_url('partner/index.php')) ?>">‹ Log in</a>
   <img src="<?= h(asset('assets/icons/icon-192.png')) ?>" alt="" width="64" height="64">
   <h1>Become a partner</h1>
   <p>Order custom T-shirts from <?= h(setting('company_name', 'Looma Apparels')) ?> — for your customers or in bulk.</p>

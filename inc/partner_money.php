@@ -290,7 +290,9 @@ function partner_account(array $p): array
               IFNULL(SUM(CASE WHEN status = 'ok' AND kind IN ('payment','cod','credit') THEN amount END), 0) cin,
               IFNULL(SUM(CASE WHEN status = 'ok' AND kind IN ('charge','payout','debit') THEN amount END), 0) cout,
               IFNULL(SUM(CASE WHEN status = 'pending' AND kind = 'payment' THEN amount END), 0) pin,
-              IFNULL(SUM(CASE WHEN status = 'pending' AND kind = 'payout' THEN amount END), 0) pout
+              IFNULL(SUM(CASE WHEN status = 'pending' AND kind = 'payout' THEN amount END), 0) pout,
+              IFNULL(SUM(CASE WHEN status = 'ok' AND kind = 'cod' THEN amount END), 0) codin,
+              IFNULL(SUM(CASE WHEN status IN ('ok', 'pending') AND kind = 'payout' THEN amount END), 0) paidout
             FROM partner_ledger WHERE partner_id = ?", [$p['id']])->fetch();
     $bal = round((float)$r['cin'] - (float)$r['cout'], 2);
     $unpaid = q("SELECT MIN(b.bill_date) d, IFNULL(SUM(b.total - b.paid), 0) due FROM partner_orders po JOIN bills b ON b.id = po.bill_id
@@ -300,7 +302,9 @@ function partner_account(array $p): array
     $overdue = $oldest !== null && $oldest <= date('Y-m-d', strtotime('-' . $days . ' days'));
     return ['balance' => $bal, 'due' => round(max(0, -$bal), 2), 'overdue' => $overdue, 'oldest_due' => $oldest,
         'due_by' => $oldest ? date('Y-m-d', strtotime($oldest . ' +' . $days . ' days')) : null,
-        'pending_in' => (float)$r['pin'], 'pending_out' => (float)$r['pout'], 'available' => round(max(0, $bal - (float)$r['pout']), 2)];
+        'pending_in' => (float)$r['pin'], 'pending_out' => (float)$r['pout'], 'available' => round(max(0, $bal - (float)$r['pout']), 2),
+        // cash-on-delivery money Looma collected for them and has not paid out yet (wallet recharges are not COD money)
+        'cod_available' => round(max(0, min($bal - (float)$r['pout'], (float)$r['codin'] - (float)$r['paidout'])), 2)];
 }
 
 /** Put the money they have with Looma against their oldest unpaid bills (so the bills show paid). */
@@ -567,8 +571,8 @@ function partner_payout_request(array $pu, float $amount, string $note): ?string
     if ($amount <= 0) {
         return 'Type the amount.';
     }
-    if ($amount > $a['available'] + 0.004) {
-        return 'You can ask for up to ₹' . inr_number($a['available'], 2) . '.';
+    if ($amount > $a['cod_available'] + 0.004) {
+        return $a['cod_available'] > 0 ? 'You can ask for up to ₹' . inr_number($a['cod_available'], 2) . ' (your COD money).' : 'Only cash-on-delivery money can be paid out. Wallet money is for your orders.';
     }
     q("INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_by_partner, created_at) VALUES (?, 'payout', ?, 'pending', ?, ?, ?)",
         [$pu['partner']['id'], $amount, mb_substr(trim($note), 0, 255), $pu['id'], now()]);

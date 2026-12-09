@@ -15,7 +15,7 @@ function partner_head(string $title, string $active = '', ?array $pu = null, str
     // Stock only when it means something for them: returns, or their own blanks switched on by Looma.
     if ($pu) {
         require_once __DIR__ . '/partner_stock.php';
-        if (!partner_has_stock_tab($pu['partner']) && $active !== 'stock') {
+        if (!partner_has_stock_tab($pu['partner'])) { // only when they have returns or their own T-shirts
             unset($tabs['stock']);
         }
     }
@@ -58,6 +58,8 @@ function partner_head(string $title, string $active = '', ?array $pu = null, str
     <summary aria-label="Account"><span class="pt-avatar"><?= h(strtoupper(mb_substr($pu['name'] ?: $pu['username'], 0, 1))) ?></span></summary>
     <div class="pt-menu">
       <b><?= h($pu['name'] ?: $pu['username']) ?></b><small>@<?= h($pu['username']) ?> · <?= h($pu['partner']['name']) ?></small>
+      <a class="pt-menu-link" href="<?= h(base_url('partner/account.php')) ?>">👤 My account</a>
+      <a class="pt-menu-link" href="<?= h(base_url('partner/help.php')) ?>">❓ Help &amp; videos</a>
       <?= theme_picker() ?>
       <form method="post" action="<?= h(base_url('partner/logout.php')) ?>"><?= csrf_field() ?><button class="pt-btn plain">Log out</button></form>
     </div>
@@ -148,14 +150,30 @@ function partner_recharge_dialog(array $p, float $need, float $orderTotal, float
     <p class="pt-dstep"><i class="pt-stepn">2</i> Scan with GPay, PhonePe, Paytm or any UPI app and pay <b id="ptRPay">₹<?= h(inr_number($amt)) ?></b></p>
     <img class="pt-qr" src="<?= h(base_url('partner/qr.php')) ?>" alt="Looma payment QR code" width="240" height="240">
     <?php endif; ?>
-    <p class="pt-dstep"><i class="pt-stepn">3</i> Send the screenshot — Looma adds it to your wallet</p>
-    <a class="pt-btn filled wide" id="ptRPaid" href="<?= h($paid . $amt) ?>">I’ve paid — add the screenshot</a>
+    <p class="pt-dstep"><i class="pt-stepn">3</i> Add the payment screenshot and send it — Looma adds it to your wallet</p>
+    <form method="post" action="<?= h(base_url('partner/money.php')) ?>" enctype="multipart/form-data" class="pt-rform" id="ptRForm">
+      <?= csrf_field() ?><input type="hidden" name="action" value="pay"><input type="hidden" name="po" value="<?= $poId ?: '' ?>"><input type="hidden" name="back" value="<?= $poId ? 'order' : '' ?>">
+      <input type="hidden" name="amount" id="ptRAmtH" value="<?= h((string)$amt) ?>">
+      <label class="pt-shot pt-shot-sm" id="ptRShot"><input type="file" name="proof" accept="image/jpeg,image/png,image/webp" required>
+        <span class="pt-shot-empty"><span class="pt-shot-ico" aria-hidden="true">📸</span><b>Add screenshot</b><small>The “payment successful” screen</small></span>
+        <img class="pt-shot-img" alt="Your payment screenshot" hidden><span class="pt-shot-change">Change</span></label>
+      <button class="pt-btn filled wide" id="ptRSend">Send to Looma</button>
+    </form>
+    <a class="pt-wa-link" id="ptRPaid" href="<?= h($paid . $amt) ?>">Paid earlier? Send it on the Money page</a>
     <a class="pt-wa-link" href="<?= h(partner_recharge_link($p, $amt, $ref)) ?>" target="_blank" rel="noopener">Need help? WhatsApp Looma</a>
   <?php else: ?>
     <p class="pt-dstep"><i class="pt-stepn">2</i> Get the payment QR on WhatsApp and pay</p>
     <a class="pt-btn filled wide pt-wa" id="ptRWa" href="<?= h(partner_recharge_link($p, $amt, $ref)) ?>" target="_blank" rel="noopener">Recharge on WhatsApp</a>
-    <p class="pt-dstep"><i class="pt-stepn">3</i> Send the screenshot — Looma adds it to your wallet</p>
-    <a class="pt-btn tinted wide" id="ptRPaid" href="<?= h($paid . $amt) ?>">I’ve paid — add the screenshot</a>
+    <p class="pt-dstep"><i class="pt-stepn">3</i> Add the payment screenshot and send it — Looma adds it to your wallet</p>
+    <form method="post" action="<?= h(base_url('partner/money.php')) ?>" enctype="multipart/form-data" class="pt-rform" id="ptRForm">
+      <?= csrf_field() ?><input type="hidden" name="action" value="pay"><input type="hidden" name="po" value="<?= $poId ?: '' ?>"><input type="hidden" name="back" value="<?= $poId ? 'order' : '' ?>">
+      <input type="hidden" name="amount" id="ptRAmtH" value="<?= h((string)$amt) ?>">
+      <label class="pt-shot pt-shot-sm" id="ptRShot"><input type="file" name="proof" accept="image/jpeg,image/png,image/webp" required>
+        <span class="pt-shot-empty"><span class="pt-shot-ico" aria-hidden="true">📸</span><b>Add screenshot</b><small>The “payment successful” screen</small></span>
+        <img class="pt-shot-img" alt="Your payment screenshot" hidden><span class="pt-shot-change">Change</span></label>
+      <button class="pt-btn filled wide" id="ptRSend">Send to Looma</button>
+    </form>
+    <a class="pt-wa-link" id="ptRPaid2" href="<?= h($paid . $amt) ?>">Or send it later on the Money page</a>
   <?php endif; ?>
   <form method="dialog"><button class="pt-btn plain wide">Later</button></form>
 </dialog>
@@ -166,10 +184,28 @@ function partner_recharge_dialog(array $p, float $need, float $orderTotal, float
     a.setCustomValidity(ok ? '' : 'At least ₹' + min);
     d.classList.toggle('bad', !ok);
     var pay = document.getElementById('ptRPay'); if (pay) pay.textContent = '₹' + Math.round(v * 100) / 100;
-    var paid = document.getElementById('ptRPaid'); if (paid) paid.href = d.dataset.paid + (ok ? v : min);
+    var paid = document.getElementById('ptRPaid') || document.getElementById('ptRPaid2'); if (paid) paid.href = d.dataset.paid + (ok ? v : min);
+    var ah = document.getElementById('ptRAmtH'); if (ah) ah.value = ok ? v : min;
     var wa = document.getElementById('ptRWa'); if (wa) wa.href = wa.href.replace(/with%20%E2%82%B9[0-9.,]+/, 'with%20%E2%82%B9' + (ok ? v : min));
   }
   a.addEventListener('input', sync);
+  // the payment screenshot right here: preview, made small on the phone, then “Send to Looma”
+  var shot = document.getElementById('ptRShot'), rf = document.getElementById('ptRForm'), busy = null;
+  if (shot) {
+    var si = shot.querySelector('input'), im = shot.querySelector('img');
+    si.addEventListener('change', function () {
+      var f = si.files[0]; shot.classList.toggle('has', !!f); if (!f) { im.hidden = true; return; }
+      im.src = URL.createObjectURL(f); im.hidden = false;
+      if (si._small === f || !window.ptShrink || typeof DataTransfer === 'undefined') return;
+      busy = window.ptShrink(f, 1600, 0.9).then(function (s) { try { var dt = new DataTransfer(); dt.items.add(s); si._small = s; si.files = dt.files; } catch (e) {} busy = null; });
+    });
+    rf.addEventListener('submit', function (e) {
+      sync();
+      if (!si.files.length) { e.preventDefault(); shot.classList.add('pt-bad'); return; }
+      if (busy) { e.preventDefault(); busy.then(function () { rf.submit(); }); }
+      document.getElementById('ptRSend').disabled = true; document.getElementById('ptRSend').textContent = 'Sending…';
+    });
+  }
   a.addEventListener('change', function () { if ((parseFloat(a.value) || 0) < min) { a.value = Math.ceil(min); } sync(); });
   [].forEach.call(document.querySelectorAll('[data-recharge]'), function (b) { b.addEventListener('click', function (e) { e.preventDefault(); d.showModal ? d.showModal() : d.setAttribute('open', ''); }); });
   <?php if ($open): ?>if (d.showModal) d.showModal(); else d.setAttribute('open', '');

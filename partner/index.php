@@ -98,6 +98,25 @@ $first = explode(' ', trim((string)($pu['name'] ?: $pu['username'])))[0];
     <a href="#export" data-open-export><i aria-hidden="true">📊</i>Excel</a>
   </nav>
 </section>
+<?php
+// first-time checklist: ① product ② recharge (wallet partners) ③ first order — hidden once all done
+$steps = [['Create your first product', 'Upload your design once — reuse it on every order.', 'partner/designs.php?new=1', (bool)partner_designs($p)]];
+if (partner_prepays($p)) {
+    $steps[] = ['Recharge your wallet', 'Scan the QR, pay, send the screenshot.', 'partner/money.php#recharge',
+        (bool)q("SELECT 1 FROM partner_ledger WHERE partner_id = ? AND kind = 'payment' AND status IN ('ok', 'pending') LIMIT 1", [$p['id']])->fetchColumn()];
+}
+$steps[] = ['Send your first order', 'Pick the product, size and customer — Looma prints and ships.', 'partner/order.php?new=1', $counts['all'] > 0];
+$doneN = count(array_filter(array_column($steps, 3)));
+if ($doneN < count($steps)): ?>
+<section class="pt-start" aria-label="Get started">
+  <div class="pt-start-h"><b>Get started</b><small><?= $doneN ?> of <?= count($steps) ?> done · <a href="<?= h(base_url('partner/help.php')) ?>">Watch how ›</a></small></div>
+  <ol>
+  <?php foreach ($steps as $i => [$t, $sub, $href, $done]): ?>
+    <li class="<?= $done ? 'done' : '' ?>"><a href="<?= h(base_url($href)) ?>"><i aria-hidden="true"><?= $done ? '✓' : $i + 1 ?></i><span><b><?= h($t) ?></b><small><?= h($sub) ?></small></span><?= $done ? '' : '<em aria-hidden="true">›</em>' ?></a></li>
+  <?php endforeach; ?>
+  </ol>
+</section>
+<?php endif; ?>
 <div class="pt-head">
   <h1 class="pt-title">Orders</h1>
   <a class="pt-btn filled pt-only-wide" href="<?= h(base_url('partner/order.php?new=1')) ?>">＋ New order</a>

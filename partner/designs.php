@@ -50,7 +50,8 @@ $removed = array_map('intval', (array)($_POST['remove_img'] ?? []));
 $cat = catalog();
 partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !empty($_GET['new']) ? 'Create your product' : 'Products'), 'designs', $pu);
 ?>
-<?php if ($ed): ?><a class="pt-back" href="<?= h(base_url('partner/designs.php')) ?>">‹ Products</a><?php endif; ?>
+<?php if ($ed || ($showForm && $designs)): ?><a class="pt-back" href="<?= h(base_url('partner/designs.php')) ?>">‹ Products</a>
+<?php elseif ($showForm): ?><a class="pt-back" href="<?= h(base_url('partner/index.php')) ?>">‹ Home</a><?php endif; ?>
 <div class="pt-head">
   <div><h1 class="pt-title"><?= $ed ? 'Edit product' : ($showForm ? 'Create your product' : 'Products') ?></h1>
     <p class="pt-sub"><?= $ed ? h($ed['name']) : ($showForm ? 'Choose the T-shirt and colour, put your design on it, and save. Then add it to any order in one tap.' : 'Your T-shirts with your design — saved once, added to an order in one tap.') ?></p></div>
@@ -132,9 +133,12 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
 <?php endif; ?>
 <?php if ($designs && !$ed): ?>
 <?php if ($showForm): ?><h2 class="pt-h2">Your products</h2><?php endif; ?>
-<div class="pt-grid">
+<?php if (count($designs) > 3): ?>
+<div class="pt-psearch"><input type="search" id="ptPSearch" placeholder="Search your products…" aria-label="Search your products" autocomplete="off"><small id="ptPNone" hidden>No product matches.</small></div>
+<?php endif; ?>
+<div class="pt-grid" id="ptPGrid">
   <?php foreach ($designs as $d): ?>
-    <div class="pt-dwrap"><a class="pt-dcard" href="<?= h(base_url('partner/order.php?new=1&design=' . (int)$d['id'])) ?>" title="Order this product">
+    <div class="pt-dwrap" data-q="<?= h(mb_strtolower($d['name'] . ' ' . $d['product'] . ' ' . $d['color'] . ' ' . implode(' ', (array)($d['extra']['colours'] ?? [])))) ?>"><a class="pt-dcard" href="<?= h(base_url('partner/order.php?new=1&design=' . (int)$d['id'])) ?>" title="Order this product">
       <?php if ($d['images']): ?><img src="<?= h(partner_img($d['images'][0])) ?>" alt="" loading="lazy"><?php else: ?><span class="pt-tile-ph">👕</span><?php endif; ?>
       <span><b><?= h($d['name']) ?></b><small><?= $d['product'] !== '' ? h($d['product'] . ' · ' . $d['gsm'] . (count((array)($d['extra']['colours'] ?? [])) > 1 ? ' · ' . implode(', ', $d['extra']['colours']) : ($d['color'] !== '' ? ' · ' . $d['color'] : ''))) : (!empty($d['extra']['partner_new']) ? 'New · Looma checks it' : count($d['images']) . ' photo' . (count($d['images']) === 1 ? '' : 's')) ?></small></span>
       <span class="pt-dcard-go">Order ›</span>
@@ -148,6 +152,17 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
         <input name="print_link" type="url" value="<?= h((string)($d['extra']['print_link'] ?? '')) ?>" placeholder="https://drive.google.com/…"><button class="pt-btn tinted pt-small">Save</button></form></details></div></div>
   <?php endforeach; ?>
 </div>
+<script>
+(function () {
+  var box = document.getElementById('ptPSearch'); if (!box) return;
+  var cards = document.querySelectorAll('#ptPGrid .pt-dwrap'), none = document.getElementById('ptPNone');
+  box.addEventListener('input', function () {
+    var words = box.value.toLowerCase().trim().split(/\s+/).filter(Boolean), shown = 0;
+    cards.forEach(function (c) { var ok = words.every(function (w) { return c.dataset.q.indexOf(w) >= 0; }); c.hidden = !ok; if (ok) shown++; });
+    none.hidden = shown > 0;
+  });
+})();
+</script>
 <?php endif; ?>
 <?php $pending = !$showForm ? shop_import_pending($p) : []; if ($pending): ?>
 <div class="pt-note" id="ptFetch" role="status">⏳ Getting your Shopify pictures… <b><?= count($pending) ?></b> left. Keep this page open.</div>

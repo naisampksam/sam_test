@@ -68,6 +68,11 @@ if (!$editing):
   <span class="pt-pill s-<?= h($cls) ?>"><?= h($label) ?></span>
 </div>
 <?php if (!empty($po['bulk'])): ?><p class="pt-sub">📦 Bulk order — delivered to you</p><?php endif; ?>
+<?php if ($po['status'] === 'new' && $po['source'] === 'portal'): ?>
+  <div class="pt-wait-acts"><span>Looma hasn’t accepted it yet — you can still change or cancel it.</span>
+    <div><a class="pt-btn tinted pt-small" href="?id=<?= $id ?>&edit=1">✎ Change</a>
+    <form method="post" onsubmit="return confirm('Cancel <?= h($po['ref']) ?>?')"><?= csrf_field() ?><input type="hidden" name="action" value="cancel"><button class="pt-btn plain danger pt-small">✕ Cancel order</button></form></div></div>
+<?php endif; ?>
 
 <?php if (in_array($po['status'], ['rejected', 'cancelled'], true)): ?>
   <div class="pt-note err"><b><?= h($label) ?></b><?= $po['reason'] !== '' ? ' — ' . h($po['reason']) : '' ?></div>
@@ -107,12 +112,17 @@ if (!$editing):
 </section>
 <?php if ($po['status'] === 'new' && partner_prepays($p) && $acct['balance'] < $total - 0.004):
     $need = round($total - $acct['balance'], 2); ?>
+  <?php if (($acct['pending_in'] ?? 0) > 0): ?>
+  <div class="pt-note pt-paysent" role="status">💳 <b>Your payment of ₹<?= h(inr_number((float)$acct['pending_in'], 2)) ?> is with Looma for checking.</b> This order goes ahead by itself once it is confirmed<?= (float)$acct['pending_in'] < $need - 0.004 ? ' — it is still ₹' . h(inr_number($need - (float)$acct['pending_in'], 2)) . ' short, so recharge the rest.' : '.' ?></div>
+  <?php endif; ?>
+  <?php if (($acct['pending_in'] ?? 0) < $need - 0.004): ?>
   <section class="pt-card pt-recharge">
     <b>Recharge ₹<?= h(inr_number(partner_round_up($need))) ?> to send this order</b>
     <span class="pt-sub"><?= $acct['balance'] < 0 ? 'You owe ₹' . h(inr_number(-$acct['balance'], 2)) : 'Wallet ₹' . h(inr_number($acct['balance'], 2)) ?> · this order ₹<?= h(inr_number($total, 2)) ?>. Looma accepts it once the money is in your wallet.</span>
     <div class="pt-recharge-acts"><a class="pt-btn filled" href="#" data-recharge>Recharge now</a>
       <a class="pt-btn tinted" href="<?= h(base_url('partner/money.php?po=' . $id)) ?>">I already paid</a></div>
   </section>
+  <?php endif; ?>
   <?php partner_recharge_dialog($p, $need, $total, $acct['balance'], $po['ref'], $id, !empty($_GET['recharge'])); ?>
 <?php endif; endif; ?>
 
@@ -142,12 +152,10 @@ if (!$editing):
 <div class="pt-actions">
   <?php if ($po['source'] === 'portal'): ?><a class="pt-btn tinted" href="<?= h(base_url('partner/order.php?new=1&again=' . $id)) ?>">↻ Order these again</a><?php endif; ?>
   <?php if ($po['status'] === 'new' && $po['source'] !== 'portal'): ?><p class="pt-sub">From your Shopify — to change or cancel it, do it in Shopify.</p>
-  <?php elseif ($po['status'] === 'new'): ?>
-    <a class="pt-btn tinted" href="?id=<?= $id ?>&edit=1">Change</a>
-    <form method="post" onsubmit="return confirm('Cancel <?= h($po['ref']) ?>?')"><?= csrf_field() ?><input type="hidden" name="action" value="cancel"><button class="pt-btn plain danger">Cancel order</button></form>
   <?php endif; ?>
 </div>
 </div></div>
+<script src="<?= h(asset('assets/partner_upload.js')) ?>"></script>
 <?php partner_foot(); exit; endif;
 
 // ---------------------------------------------------------------- new order / change
@@ -167,8 +175,9 @@ if ($in !== null) {
 }
 partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new', $pu);
 ?>
-<?php if ($po): ?><a class="pt-back" href="?id=<?= $id ?>">‹ <?= h($po['ref']) ?></a><?php endif; ?>
-<h1 class="pt-title"><?= $po ? 'Change ' . h($po['ref']) : 'New order' ?></h1>
+<?php if ($po): ?><a class="pt-back" href="?id=<?= $id ?>">‹ <?= h($po['ref']) ?></a><?php else: ?><a class="pt-back" href="<?= h(base_url('partner/index.php')) ?>" data-leave>‹ Orders</a><?php endif; ?>
+<div class="pt-head"><h1 class="pt-title"><?= $po ? 'Change ' . h($po['ref']) : 'New order' ?></h1>
+<?php if (!$po && $designs): ?><a class="pt-btn tinted pt-small" href="<?= h(base_url('partner/bulk.php')) ?>" data-leave>📄 Upload Excel</a><?php endif; ?></div>
 <?php if (!$po && partner_prepays($p)): $wal = partner_account($p)['balance']; ?>
   <div class="pt-wallet<?= $wal <= 0 ? ' low' : '' ?>"><span>👛 Wallet <b>₹<?= h(inr_number(max(0, $wal), 2)) ?></b></span>
     <a href="<?= h(base_url('partner/money.php#recharge')) ?>">Recharge</a></div>
@@ -179,7 +188,8 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
     <a class="pt-btn filled" href="<?= h(base_url('partner/designs.php?new=1')) ?>">＋ Create your product</a></div>
 <?php partner_foot(); exit; endif; ?>
 
-<form method="post" class="pt-form" id="ptForm" novalidate
+<?php $draftOk = !$po && $in === null && empty($_GET['again']) && empty($_GET['stock']) && empty($_GET['design']); ?>
+<form method="post" class="pt-form" id="ptForm" novalidate data-draft-key="looma_pt_draft_<?= (int)$p['id'] ?>_<?= (int)$pu['id'] ?>"<?= $draftOk ? ' data-draft="1"' : (!$po ? ' data-draft="save"' : '') ?>
       data-catalog="<?= h(json_encode(catalog(), JSON_UNESCAPED_UNICODE)) ?>"
       data-designs="<?= h(json_encode(array_map(fn($d) => ['id' => (int)$d['id'], 'name' => $d['name'], 'thumb' => $d['images'] ? partner_img($d['images'][0]) : '', 'tshirt' => $d['product'] !== '' ? $d['gsm'] . '|' . $d['product'] : '', 'color' => $d['color']], $designs), JSON_UNESCAPED_UNICODE)) ?>"
       data-me="<?= h(json_encode(['ship_name' => $p['name'], 'ship_phone' => $p['phone'], 'ship_address' => (string)$p['ret_address'], 'ship_pincode' => $p['ret_pincode'], 'ship_email' => $p['email']], JSON_UNESCAPED_UNICODE)) ?>"

@@ -1,0 +1,114 @@
+<?php
+// Partner: Help — the tutorial video (link set by Looma in Partners → Payment setup) and a step guide in English / Malayalam.
+require __DIR__ . '/../inc/bootstrap.php';
+require __DIR__ . '/../inc/partner_money.php';
+require __DIR__ . '/../inc/partner_ui.php';
+
+$pu = require_partner();
+
+/** The video link as something a page can show: ['youtube'|'drive'|'file'|'link', url] or null. */
+function partner_help_embed(string $url): ?array
+{
+    if (!preg_match('~^https?://~i', $url)) {
+        return null;
+    }
+    if (preg_match('~(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([\w-]{11})~i', $url, $m)) {
+        return ['youtube', 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?rel=0'];
+    }
+    if (preg_match('~drive\.google\.com/(?:file/d/|open\?id=)([\w-]{20,})~i', $url, $m)) {
+        return ['drive', 'https://drive.google.com/file/d/' . $m[1] . '/preview'];
+    }
+    if (preg_match('~\.(mp4|webm|mov)(\?.*)?$~i', $url)) {
+        return ['file', $url];
+    }
+    return ['link', $url];
+}
+
+$video = partner_help_embed((string)setting('partner_help_video', ''));
+$wa = partner_wa_number();
+// [title EN, title ML, [[step EN, step ML], …], link, link text]
+$guide = [
+    ['Log in', 'ലോഗിൻ', [
+        ['Open partners.loomaapparels.com and type the username and password Looma gave you.', 'partners.loomaapparels.com തുറന്ന് Looma തന്ന username, password ടൈപ്പ് ചെയ്യുക.'],
+        ['On a phone, “Add to Home screen” to open it like an app.', 'ഫോണിൽ “Add to Home screen” ചെയ്താൽ ഒരു ആപ്പ് പോലെ തുറക്കാം.'],
+    ], '', ''],
+    ['Create a product', 'പ്രോഡക്റ്റ് ഉണ്ടാക്കുക', [
+        ['Products → ＋ New product. Give it a name.', 'Products → ＋ New product. ഒരു പേര് കൊടുക്കുക.'],
+        ['Upload the front (and back) print file — PNG with a clear background is best.', 'Front (back ഉണ്ടെങ്കിൽ അതും) പ്രിന്റ് ഫയൽ അപ്‌ലോഡ് ചെയ്യുക — transparent PNG ആണ് നല്ലത്.'],
+        ['Pick the T-shirt type and colours, then Save. You make it only once.', 'T-shirt type, കളറുകൾ തിരഞ്ഞെടുത്ത് Save. ഒരിക്കൽ മാത്രം ചെയ്താൽ മതി.'],
+    ], 'partner/designs.php?new=1', 'Create a product'],
+    ['Recharge your wallet', 'വാലറ്റ് റീചാർജ്', [
+        ['Money → Recharge. Type the amount — the QR fills it in.', 'Money → Recharge. തുക ടൈപ്പ് ചെയ്യുക — QR-ൽ തുക തനിയെ വരും.'],
+        ['Scan with GPay / PhonePe / Paytm, or tap the app button on the phone.', 'GPay / PhonePe / Paytm കൊണ്ട് സ്കാൻ ചെയ്യുക, അല്ലെങ്കിൽ ഫോണിൽ ആപ്പ് ബട്ടൺ അമർത്തുക.'],
+        ['Add the payment screenshot and tap Send. Looma checks it and adds it to your wallet.', 'പേയ്‌മെന്റ് സ്ക്രീൻഷോട്ട് ചേർത്ത് Send അമർത്തുക. Looma ചെക്ക് ചെയ്ത് വാലറ്റിൽ ചേർക്കും.'],
+    ], 'partner/money.php#recharge', 'Recharge'],
+    ['Send an order', 'ഓർഡർ അയക്കുക', [
+        ['＋ New order → search your product, choose colour, size and quantity.', '＋ New order → പ്രോഡക്റ്റ് സെർച്ച് ചെയ്ത്, കളർ, സൈസ്, എണ്ണം തിരഞ്ഞെടുക്കുക.'],
+        ['Deliver to: “My customer” (name, phone, address, pincode) or “To me”.', 'Deliver to: “My customer” (പേര്, ഫോൺ, അഡ്രസ്, പിൻകോഡ്) അല്ലെങ്കിൽ “To me”.'],
+        ['Prepaid or COD (type the COD amount). Check the price and tap Send order.', 'Prepaid അല്ലെങ്കിൽ COD (COD തുക ടൈപ്പ് ചെയ്യുക). വില നോക്കി Send order അമർത്തുക.'],
+        ['Not finished? It is kept as a draft on this phone — come back later.', 'പൂർത്തിയായില്ലേ? ഈ ഫോണിൽ ഡ്രാഫ്റ്റ് ആയി സൂക്ഷിക്കും — പിന്നീട് തുടരാം.'],
+    ], 'partner/order.php?new=1', 'New order'],
+    ['Many orders at once (Excel)', 'ഒരുമിച്ച് ഒരുപാട് ഓർഡറുകൾ (Excel)', [
+        ['New order → “Upload Excel”. Download the sample sheet.', 'New order → “Upload Excel”. സാമ്പിൾ ഷീറ്റ് ഡൗൺലോഡ് ചെയ്യുക.'],
+        ['One row per T-shirt line. Rows with the same order no. become one order.', 'ഓരോ ലൈനും ഓരോ row. ഒരേ order no. ഉള്ള rows ഒരു ഓർഡർ ആകും.'],
+        ['Upload, check the preview, fix red rows, then Send all.', 'അപ്‌ലോഡ് ചെയ്ത്, preview നോക്കി, ചുവന്ന rows ശരിയാക്കി, Send all അമർത്തുക.'],
+    ], 'partner/bulk.php', 'Upload Excel'],
+    ['Change or cancel', 'മാറ്റുക / ക്യാൻസൽ', [
+        ['While the order is “Waiting for Looma”, open it and tap ✎ Change or ✕ Cancel at the top.', 'ഓർഡർ “Waiting for Looma” ആയിരിക്കുമ്പോൾ തുറന്ന് മുകളിലെ ✎ Change അല്ലെങ്കിൽ ✕ Cancel അമർത്തുക.'],
+        ['After Looma accepts it, use “Request a change” — Looma replies.', 'Looma accept ചെയ്ത ശേഷം “Request a change” ഉപയോഗിക്കുക — Looma മറുപടി തരും.'],
+    ], '', ''],
+    ['Track and ship', 'ട്രാക്ക് ചെയ്യുക', [
+        ['Orders shows each order: accepted, printing, packed, shipped, with the tracking number.', 'Orders-ൽ ഓരോ ഓർഡറും കാണാം: accepted, printing, packed, shipped, ട്രാക്കിംഗ് നമ്പറോടെ.'],
+        ['Booked your own courier? Upload the courier label on the order.', 'സ്വന്തം കൊറിയർ ബുക്ക് ചെയ്തോ? ഓർഡറിൽ courier label അപ്‌ലോഡ് ചെയ്യുക.'],
+    ], 'partner/index.php', 'Orders'],
+    ['COD money', 'COD പണം', [
+        ['When the courier pays Looma for your COD orders, it shows in Money.', 'COD ഓർഡറുകളുടെ പണം കൊറിയർ Looma-ക്ക് തരുമ്പോൾ അത് Money-ൽ കാണാം.'],
+        ['Get COD money → type your UPI ID → Ask for payout. Or keep it for your next orders.', 'Get COD money → UPI ID ടൈപ്പ് ചെയ്യുക → Ask for payout. അല്ലെങ്കിൽ അടുത്ത ഓർഡറുകൾക്ക് വെക്കാം.'],
+    ], 'partner/money.php#payout', 'Money'],
+    ['Your account', 'നിങ്ങളുടെ അക്കൗണ്ട്', [
+        ['Tap your letter (top right) → My account.', 'മുകളിൽ വലത്തുള്ള നിങ്ങളുടെ അക്ഷരം → My account.'],
+        ['Set the return address and brand name printed on labels, change your password, add team logins.', 'ലേബലിലെ return address, brand name സെറ്റ് ചെയ്യാം, പാസ്‌വേഡ് മാറ്റാം, ടീമിന് login ചേർക്കാം.'],
+    ], 'partner/account.php', 'My account'],
+];
+
+partner_head('Help', '', $pu);
+?>
+<a class="pt-back" href="<?= h(base_url('partner/index.php')) ?>">‹ Home</a>
+<div class="pt-head"><h1 class="pt-title">Help</h1>
+  <div class="pt-seg pt-lang" role="group" aria-label="Language"><button type="button" data-lang="en" class="on">English</button><button type="button" data-lang="ml">മലയാളം</button></div></div>
+
+<section class="pt-video" aria-label="Tutorial video">
+<?php if (!$video): ?>
+  <div class="pt-video-soon"><span aria-hidden="true">▶</span><b>Tutorial video coming soon</b><small>Till then, follow the steps below<?= $wa ? ' or ask Looma on WhatsApp' : '' ?>.</small></div>
+<?php elseif ($video[0] === 'youtube' || $video[0] === 'drive'): ?>
+  <div class="pt-video-box"><iframe src="<?= h($video[1]) ?>" title="Looma partner tutorial" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+<?php elseif ($video[0] === 'file'): ?>
+  <div class="pt-video-box"><video src="<?= h($video[1]) ?>" controls playsinline preload="metadata"></video></div>
+<?php else: ?>
+  <a class="pt-btn filled wide" href="<?= h($video[1]) ?>" target="_blank" rel="noopener">▶ Watch the tutorial video</a>
+<?php endif; ?>
+</section>
+
+<ol class="pt-guide">
+<?php foreach ($guide as $i => [$ten, $tml, $steps, $href, $lbl]): ?>
+  <li><details<?= $i === 0 ? ' open' : '' ?>><summary><i aria-hidden="true"><?= $i + 1 ?></i><span lang="en"><?= h($ten) ?></span><span lang="ml" hidden><?= h($tml) ?></span></summary>
+    <ol><?php foreach ($steps as [$en, $ml]): ?><li><span lang="en"><?= h($en) ?></span><span lang="ml" hidden><?= h($ml) ?></span></li><?php endforeach; ?></ol>
+    <?php if ($href): ?><a class="pt-btn tinted" href="<?= h(base_url($href)) ?>"><?= h($lbl) ?> ›</a><?php endif; ?>
+  </details></li>
+<?php endforeach; ?>
+</ol>
+<?php if ($wa): ?><p class="pt-sub pt-help-wa">Still stuck? <a href="https://wa.me/<?= h($wa) ?>" target="_blank" rel="noopener">Message Looma on WhatsApp</a>.</p><?php endif; ?>
+<script>
+(function () {
+  var KEY = 'looma_pt_help_lang';
+  function set(l) {
+    document.querySelectorAll('.pt-guide [lang]').forEach(function (e) { e.hidden = e.getAttribute('lang') !== l; });
+    document.querySelectorAll('.pt-lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === l); b.setAttribute('aria-pressed', b.dataset.lang === l); });
+    try { localStorage.setItem(KEY, l); } catch (e) {}
+  }
+  document.querySelectorAll('.pt-lang button').forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.lang); }); });
+  var l = 'en'; try { l = localStorage.getItem(KEY) || 'en'; } catch (e) {}
+  set(l);
+})();
+</script>
+<?php partner_foot();

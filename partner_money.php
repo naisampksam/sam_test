@@ -14,6 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $act = (string)($_POST['action'] ?? '');
     $back = 'partner_money.php' . ($pid ? '?partner=' . $pid : '');
+    if (preg_match('/^partner_orders\.php(\?tab=\w+)?(#po\d+)?$/', (string)($_POST['back'] ?? ''))) {
+        $back = (string)$_POST['back']; // confirmed from a partner order card: back to that card
+    }
     if (in_array($act, ['confirm', 'reject', 'paid', 'reject_payout'], true)) {
         $ok = partner_ledger_decide((int)($_POST['id'] ?? 0), in_array($act, ['confirm', 'paid'], true), trim((string)($_POST['ref'] ?? '')));
         flash($ok ? ['confirm' => 'Payment confirmed — added to their balance.', 'reject' => 'Payment marked as not received.', 'paid' => 'Payout marked as paid.', 'reject_payout' => 'Payout request turned down.'][$act] : 'Already done.', $ok ? 'ok' : 'err');

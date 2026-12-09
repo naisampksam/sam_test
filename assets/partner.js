@@ -115,7 +115,12 @@
     [].forEach.call(box.querySelectorAll('.pt-step input'), function (i) { n += Math.max(0, parseInt(i.value, 10) || 0); });
     document.getElementById('ptCount').textContent = n + ' T-shirt' + (n === 1 ? '' : 's');
   }
-  (LINES.length ? LINES : [{}]).forEach(function (ln) { add(ln); });
+  // ---------------------------------------------------------------- unsent order kept on this phone (draft)
+  var DKEY = form.dataset.draftKey, draft = null;
+  function store(fn) { try { return fn(window.localStorage); } catch (e) { return null; } }
+  if (form.dataset.draft === '1') draft = store(function (ls) { return JSON.parse(ls.getItem(DKEY) || 'null'); });
+  if (draft && (!draft.t || Date.now() - draft.t > 7 * 864e5)) draft = null; // a week old: forget it
+  (draft && draft.lines && draft.lines.length ? draft.lines : (LINES.length ? LINES : [{}])).forEach(function (ln) { add(ln); });
   document.getElementById('ptAddLine').addEventListener('click', function () {
     // same design and T-shirt as the last line: usually only the colour changes
     var last = box.lastElementChild, d = last && last.querySelector('.pt-tile input:checked'), t = last && last.querySelector('[data-tshirt]');
@@ -189,6 +194,41 @@
     }).catch(function () {});
   });
 
+  // the draft: fields back, a note with “Clear”; saved again on every change
+  var FIELDS = ['ship_phone', 'ship_name', 'ship_address', 'landmark', 'ship_pincode', 'ship_phone2', 'ship_email', 'cod_amount', 'courier', 'notes'];
+  function snapshot() {
+    var lines = [].map.call(box.querySelectorAll('[data-line]'), function (l) {
+      var q = {}; [].forEach.call(l.querySelectorAll('.pt-step input'), function (i) { var v = parseInt(i.value, 10) || 0; if (v) q[i.name.replace(/.*\[(.+)\]$/, '$1')] = v; });
+      var d = l.querySelector('.pt-tile input:checked'), c = l.querySelector('.pt-sw input:checked'), s = l.querySelector('.pt-src input:checked');
+      return { design_id: d ? d.value : '', tshirt: l.querySelector('[data-tshirt]').value, color: c ? c.value : '', qty: q, src: s ? s.value : 'new' };
+    });
+    var f = {}; FIELDS.forEach(function (k) { if (form.elements[k]) f[k] = form.elements[k].value; });
+    ['bulk', 'payment_type'].forEach(function (k) { var r = form.querySelector('[name=' + k + ']:checked'); if (r) f[k] = r.value; });
+    f.urgent = form.elements.urgent && form.elements.urgent.checked ? 1 : 0;
+    return { t: Date.now(), lines: lines, f: f };
+  }
+  function hasContent(s) { return s.lines.some(function (l) { return l.design_id || Object.keys(l.qty).length; }) || ['ship_phone', 'ship_name', 'ship_address'].some(function (k) { return (s.f[k] || '').trim(); }); }
+  var dirty = false, sending = false;
+  if (form.dataset.draft === '1' || form.dataset.draft === 'save') {
+    if (draft && draft.f) {
+      Object.keys(draft.f).forEach(function (k) {
+        if (k === 'bulk' || k === 'payment_type') { var r = form.querySelector('[name=' + k + '][value="' + draft.f[k] + '"]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } }
+        else if (k === 'urgent') { if (form.elements.urgent) form.elements.urgent.checked = !!draft.f.urgent; }
+        else if (form.elements[k]) form.elements[k].value = draft.f[k];
+      });
+      if (hasContent(draft)) {
+        var n = document.createElement('p'); n.className = 'pt-note pt-draft'; n.setAttribute('role', 'status');
+        n.innerHTML = '↺ <b>Your unsent order is back.</b> Check it and tap “Send order”. <button type="button" class="pt-btn plain pt-small">Clear</button>';
+        n.querySelector('button').addEventListener('click', function () { store(function (ls) { ls.removeItem(DKEY); }); dirty = false; location.href = location.pathname + '?new=1'; });
+        form.prepend(n); dirty = true;
+      }
+      tidy();
+    }
+    var save = function () { var s = snapshot(); dirty = hasContent(s); store(function (ls) { if (dirty) ls.setItem(DKEY, JSON.stringify(s)); else ls.removeItem(DKEY); }); };
+    form.addEventListener('input', save); form.addEventListener('change', save); box.addEventListener('click', function () { setTimeout(save, 0); });
+    window.addEventListener('beforeunload', function (e) { if (dirty && !sending) { e.preventDefault(); e.returnValue = ''; } });
+  }
+
   // Before sending: friendly checks where the problem is
   form.addEventListener('submit', function (e) {
     var bad = null;
@@ -209,6 +249,7 @@
       n.textContent = msg;
       return;
     }
+    sending = true; store(function (ls) { ls.removeItem(DKEY); }); // sent: the draft goes
     document.getElementById('ptSend').disabled = true; document.getElementById('ptSend').textContent = 'Sending…';
   });
 })();

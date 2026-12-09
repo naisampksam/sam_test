@@ -139,7 +139,7 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
     $isShop = $r['source'] !== 'portal';
     $open = $r['status'] === 'new' ? shop_open_points($r['items']) : ['link' => [], 'fix' => []];
     $ready = !$open['link'] && !$open['fix']; ?>
-  <article class="card po-card <?= $r['urgent'] ? 'is-delayed' : '' ?>" data-po="<?= (int)$r['id'] ?>">
+  <article id="po<?= (int)$r['id'] ?>" class="card po-card <?= $r['urgent'] ? 'is-delayed' : '' ?>" data-po="<?= (int)$r['id'] ?>">
     <div class="row-between"><strong><?= h($r['partner_name']) ?> · <?= h($r['ref']) ?><?= $isShop ? ' <span class="mini-tag">Shopify</span>' : '' ?><?= !empty($r['bulk']) ? ' <span class="mini-tag warn">📦 Bulk — to the partner</span>' : '' ?></strong>
       <span class="badge pt-<?= h($r['status']) ?>"><?= h(PARTNER_STATUS[$r['status']]) ?></span></div>
     <div class="small muted"><?= h(fmt_date($r['created_at'], true)) ?><?= $r['urgent'] ? ' · <b class="err-text">⚡ Urgent</b>' : '' ?></div>
@@ -203,6 +203,16 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
         [, $qt] = partner_quote($pp, $r['items'], (string)$r['payment_type'], partner_dest($r));
         $block = partner_money_block($pp, (float)$qt['total']); ?>
       <div class="po-money <?= $block ? 'warn' : '' ?>">Charge <b>₹<?= h(inr_number((float)$qt['total'], 2)) ?></b> · <?= h(PARTNER_PAY_MODES[$pp['pay_mode']] ?? '') ?><?= $block ? '<br>⚠ ' . h($block) : ' · ✓ money OK' ?></div>
+      <?php // payments the partner sent and Looma has not checked yet: confirm them right here (then the order can be accepted)
+      $payQ = $payCache[$r['partner_id']] ??= q("SELECT * FROM partner_ledger WHERE partner_id = ? AND kind = 'payment' AND status = 'pending' ORDER BY id", [$r['partner_id']])->fetchAll();
+      foreach ($payQ as $pl): ?>
+        <div class="po-pay"><span>💳 <b>Payment sent ₹<?= h(inr_number((float)$pl['amount'], 2)) ?></b> · <?= h(fmt_date($pl['created_at'], true)) ?><?= (int)$pl['partner_order_id'] === (int)$r['id'] ? ' · for this order' : '' ?><?= $pl['ref'] !== '' ? ' · UTR ' . h($pl['ref']) : '' ?></span>
+          <?php if ($pl['proof'] !== ''): ?><a href="image.php?f=<?= h(urlencode($pl['proof'])) ?>" target="_blank" rel="noopener"><img class="pm-proof" src="image.php?f=<?= h(urlencode(thumb_path($pl['proof']))) ?>" alt="Payment screenshot"></a><?php endif; ?>
+          <?php if (cap('billing') || cap('partners')): ?>
+          <form method="post" action="partner_money.php" class="inline-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$pl['id'] ?>"><input type="hidden" name="back" value="partner_orders.php?tab=new#po<?= (int)$r['id'] ?>">
+            <button class="btn small primary" name="action" value="confirm">✓ Received</button><button class="btn small ghost" name="action" value="reject" onclick="return confirm('Not received?')">Not received</button></form>
+          <?php endif; ?></div>
+      <?php endforeach; ?>
     <?php endif; ?>
     <?php if ($r['status'] === 'new'): ?>
       <div class="po-actions">

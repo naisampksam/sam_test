@@ -82,7 +82,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!$errors) {
             set_setting('partner_whatsapp', trim((string)($_POST['partner_whatsapp'] ?? '')));
-            flash('Payment QR codes and WhatsApp number saved.');
+            $vid = trim((string)($_POST['partner_help_video'] ?? ''));
+            set_setting('partner_help_video', preg_match('~^https?://~i', $vid) ? mb_substr($vid, 0, 500) : '');
+            flash('Payment QR codes, WhatsApp number and help video saved.');
             redirect('admin/partners.php#paysetup');
         }
     } elseif ($act === 'login' && $p) {
@@ -348,6 +350,7 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
         </div>
       <?php endforeach; ?>
       <label class="field"><span class="lbl">Looma WhatsApp for partners</span><input name="partner_whatsapp" value="<?= h((string)setting('partner_whatsapp', '')) ?>" inputmode="tel" placeholder="<?= h(setting('slip_ret_phone', '') ?: '10-digit mobile') ?>"></label>
+      <label class="field"><span class="lbl">Partner tutorial video (YouTube or video link)</span><input name="partner_help_video" type="url" value="<?= h((string)setting('partner_help_video', '')) ?>" placeholder="https://youtu.be/…"></label>
     </div>
     <p class="small muted" style="margin:0">With a UPI ID, partners see a QR with the amount they type already in it (and “Pay in UPI app” on a phone). No UPI ID → your QR picture as it is. A partner with a GSTIN gets the GST one, others the non-GST one — change it for one partner in their Prices &amp; payment.</p>
     <div class="status-btns"><button class="btn primary">Save</button></div>

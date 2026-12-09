@@ -14,6 +14,7 @@ $low = $own ? partner_blanks_low($p) : [];
 $rto = q("SELECT po.id, po.ref, po.ship_name, po.rto_at, po.items FROM partner_orders po WHERE po.partner_id = ? AND po.rto_at IS NOT NULL ORDER BY po.rto_at DESC LIMIT 50", [$p['id']])->fetchAll();
 partner_head('Stock', 'stock', $pu);
 ?>
+<a class="pt-back" href="<?= h(base_url('partner/index.php')) ?>">‹ Home</a>
 <header class="pt-pagehead"><h1 class="pt-title">Stock at Looma</h1>
   <p class="pt-lead"><?= $own ? 'Returned T-shirts and your own blank T-shirts, kept safe at Looma.' : 'T-shirts that came back to Looma, ready to send to a new customer.' ?></p></header>
 <?php if ($low): ?><div class="pt-note warn">Running low on your own T-shirts: <?= h(implode(', ', array_map(fn($r) => $r['color'] . ' ' . $r['size'] . ' (' . $r['qty'] . ')', $low))) ?>. Send more to Looma.</div><?php endif; ?>
