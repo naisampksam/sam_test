@@ -12,14 +12,17 @@ $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     if (($_POST['action'] ?? '') === 'delete') {
-        if (cap('delete') && $id && get_order($id)) {
+        if (cap('delete') && $id && ($delO = get_order($id))) {
             q('UPDATE orders SET deleted_at = ?, updated_by = ? WHERE id = ?', [now(), current_user()['id'], $id]);
             log_change($id, 'deleted', null, 'deleted');
             // The bill made with the order is cancelled too (its stock goes back).
             if (($ab = order_auto_bill($id)) && $ab['status'] === 'final' && !$ab['converted_to']) {
                 bill_set_status((int)$ab['id'], 'cancelled');
             }
-            flash('Order ' . order_no($id) . ' deleted.');
+            // A partner's order: they see it cancelled, and get back what they were charged (not when shipped).
+            require_once __DIR__ . '/inc/partner_money.php';
+            $pmsg = partner_order_deleted($id, (bool)$delO['shipped']);
+            flash('Order ' . order_no($id) . ' deleted.' . $pmsg);
             redirect('orders.php');
         }
         flash('You are not allowed to delete orders.', 'err');
@@ -940,7 +943,8 @@ require __DIR__ . '/inc/header.php';
 </form>
 <?php endif; ?>
 <?php if (cap('delete')): ?>
-<form method="post" class="danger-zone" onsubmit="return confirm('Delete order <?= h(order_no($id)) ?>?');">
+<?php $delPo = q('SELECT ref FROM partner_orders WHERE order_id = ? LIMIT 1', [$id])->fetchColumn(); ?>
+<form method="post" class="danger-zone" onsubmit="return confirm(<?= h(json_encode('Delete order ' . order_no($id) . '?' . ($delPo ? ' It is partner order ' . $delPo . ' — the partner will see it cancelled and get their money back (if not shipped).' : ''))) ?>);">
   <?= csrf_field() ?><input type="hidden" name="action" value="delete">
   <button class="btn danger">Delete order</button>
 </form>

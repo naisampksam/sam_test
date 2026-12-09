@@ -467,6 +467,7 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     if ($terr) {
         $errors[] = $terr;
     }
+    $psz = partner_print_sizes_in($in);
     $link = partner_print_link((string)($in['print_link'] ?? ''));
     if ($link === null) {
         $errors[] = 'The print file link should start with https:// (e.g. a Google Drive share link).';
@@ -538,7 +539,7 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     [$gsm, $prod] = explode('|', $tshirt, 2);
     if ($old) {
         $x = $old['extra'];
-        $x = array_merge($x, ['partner_note' => $note, 'print_link' => $link, 'partner_edited' => now(), 'partner_by' => $by]);
+        $x = array_merge($x, ['partner_note' => $note, 'print_link' => $link, 'partner_edited' => now(), 'partner_by' => $by, 'print_sizes' => $psz]);
         q('UPDATE designs SET name = ?, gsm = ?, product = ?, color = ?, extra = ?, updated_at = ? WHERE id = ?',
             [$name, $gsm, $prod, $color, json_encode($x, JSON_UNESCAPED_UNICODE), now(), $editId]);
         $id = $editId;
@@ -549,7 +550,7 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
             }
         }
     } else {
-        $extra = ['partner' => $p['code'], 'partner_new' => 1, 'partner_note' => $note, 'partner_by' => $by, 'print_link' => $link];
+        $extra = ['partner' => $p['code'], 'partner_new' => 1, 'partner_note' => $note, 'partner_by' => $by, 'print_link' => $link, 'print_sizes' => $psz];
         q('INSERT INTO designs (name, code, gsm, product, color, extra, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
             [$name, '', $gsm, $prod, $color, json_encode($extra, JSON_UNESCAPED_UNICODE), now()]);
         $id = (int)db()->lastInsertId();
@@ -559,6 +560,24 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
         q('INSERT INTO design_images (design_id, filename, original_name, created_at) VALUES (?, ?, ?, ?)', [$id, $path, $orig, now()]);
     }
     return [$id, []];
+}
+
+/** Print sizes a partner can pick per side (from the printing prices: A2 / A3 / A4 / Logo …, not the roll or neck label). */
+function partner_print_size_options(): array
+{
+    return array_values(array_filter(array_map('strval', array_keys(print_prices())), fn($k) => !preg_match('/^(roll|neck)/i', $k)));
+}
+
+/** ['front' => 'A3', 'back' => ''] from the product form (only sizes in the list). */
+function partner_print_sizes_in(array $in): array
+{
+    $ok = partner_print_size_options();
+    $out = [];
+    foreach (['front', 'back'] as $side) {
+        $v = (string)($in['print_' . $side] ?? '');
+        $out[$side] = in_array($v, $ok, true) ? $v : '';
+    }
+    return $out;
 }
 
 /**

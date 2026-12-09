@@ -38,6 +38,7 @@ const info = f => JSON.parse(execSync(`php -r 'require "${ROOT}/inc/bootstrap.ph
   await line.locator('.pt-psq').fill(name.slice(0, 5).toLowerCase());
   ok(await vis() >= 1 && await line.locator(`.pt-tile:visible:has-text("${name}")`).count() === 1, `typing “${name.slice(0, 5).toLowerCase()}” finds “${name}”`);
   await line.locator('.pt-psq').fill('zzqq');
+  await t.waitForFunction(() => /No product with/.test(document.querySelector('[data-line] .pt-psq-hint')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});
   ok(await vis() === 0 && /No product with/.test(await line.locator('.pt-psq-hint').innerText()), 'a name that is not there: “No product with …”');
   await line.locator('.pt-psq').fill(name.slice(0, 5)); await line.locator(`.pt-tile:visible:has-text("${name}")`).click();
   ok(await line.locator('.pt-tile input:checked').count() === 1 && await vis() === 1 && await line.locator('.pt-psq').inputValue() === '', 'tap it: chosen, the search is cleared, only the chosen one shows');

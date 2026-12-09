@@ -11,6 +11,9 @@ require_once __DIR__ . '/billing.php';
 const PARTNER_PAY_MODES = ['wallet' => 'Wallet — pays in advance', 'per_order' => 'Pay per order', 'daily' => 'Daily bill', 'credit' => 'Credit — limit and days'];
 const LEDGER_KINDS = ['charge' => 'Order', 'payment' => 'Payment', 'cod' => 'COD received', 'payout' => 'Paid out to you', 'credit' => 'Credit', 'debit' => 'Charge'];
 const LEDGER_IN = ['payment', 'cod', 'credit'];
+const PARTNER_SHIP_KL = 60.0;   // one piece, Kerala (when the partner has no shipping price of their own)
+const PARTNER_SHIP_OUT = 80.0;  // one piece, outside Kerala
+const PARTNER_WHOLESALE = 10;   // pieces in one order from which wholesale prices apply
 
 // ---------------------------------------------------------------- prices
 
@@ -20,9 +23,10 @@ function partner_prices(array $p): array
     $s = json_decode((string)($p['settings'] ?? '') ?: '{}', true) ?: [];
     $pr = (array)($s['prices'] ?? []);
     return ['tshirt' => (array)($pr['tshirt'] ?? []), 'print' => (float)($pr['print'] ?? 0), 'design' => (array)($pr['design'] ?? []),
-        'packing' => (float)($pr['packing'] ?? 0), 'ship_first' => (float)($pr['ship_first'] ?? 0), 'ship_extra' => (float)($pr['ship_extra'] ?? 0),
+        // shipping of one piece when Looma has not typed their own: ₹60 in Kerala, ₹80 outside
+        'packing' => (float)($pr['packing'] ?? 0), 'ship_first' => (float)($pr['ship_first'] ?? PARTNER_SHIP_OUT), 'ship_extra' => (float)($pr['ship_extra'] ?? 0),
         'bulk_grams' => (float)($pr['bulk_grams'] ?? 300), 'bulk_kg' => (float)($pr['bulk_kg'] ?? 60),
-        'ship_first_kl' => isset($pr['ship_first_kl']) ? (float)$pr['ship_first_kl'] : null, 'ship_extra_kl' => isset($pr['ship_extra_kl']) ? (float)$pr['ship_extra_kl'] : null,
+        'ship_first_kl' => isset($pr['ship_first_kl']) ? (float)$pr['ship_first_kl'] : (isset($pr['ship_first']) ? null : PARTNER_SHIP_KL), 'ship_extra_kl' => isset($pr['ship_extra_kl']) ? (float)$pr['ship_extra_kl'] : null,
         'cod_fee' => (float)($pr['cod_fee'] ?? 0)];
 }
 
@@ -124,6 +128,12 @@ function partner_price_lines(array $p, array $items, string $paymentType, array 
     $lines = [];
     $pcs = 0;
     $prints = [];
+    // Pieces in the whole order: 10+ gets the wholesale T-shirt and print prices (when lower than their own).
+    $orderPcs = 0;
+    foreach ($items as $it) {
+        $orderPcs += max(0, (int)($it['qty'] ?? $it['quantity'] ?? 0));
+    }
+    $wholesale = $orderPcs >= PARTNER_WHOLESALE;
     foreach ($items as $it) {
         $q = (int)($it['qty'] ?? $it['quantity'] ?? 0);
         if ($q < 1) {
@@ -137,7 +147,11 @@ function partner_price_lines(array $p, array $items, string $paymentType, array 
         }
         if ($src === 'new') {
             $key = $it['gsm'] . '|' . $it['product'];
-            $rate = $pr['tshirt'][$key] ?? (catalog_price((string)$it['gsm'], (string)$it['product'], $q) ?? 0);
+            $cat = catalog_price((string)$it['gsm'], (string)$it['product'], max(1, $orderPcs));
+            $rate = $pr['tshirt'][$key] ?? ($cat ?? 0);
+            if ($wholesale && $cat !== null && $cat > 0) {
+                $rate = min($rate, $cat);
+            }
             $lines[] = ['stock_id' => null, 'description' => 'T-shirt – ' . implode(' · ', array_filter([$it['gsm'], $it['product'], $it['color'], $it['size'] !== '' ? 'Size ' . $it['size'] : ''], 'strlen')),
                 'hsn' => $hsn, 'qty' => $q, 'unit' => 'pcs', 'rate' => (float)$rate, 'gst_rate' => $gst, '_stock' => $it];
         }
@@ -147,7 +161,11 @@ function partner_price_lines(array $p, array $items, string $paymentType, array 
     }
     foreach ($prints as $k => $q) {
         [$did, $name] = explode('|', $k, 2);
-        $rate = $pr['design'][(string)(int)$did] ?? $pr['print'];
+        $bySize = partner_print_size_price((int)$did, $orderPcs);
+        $rate = $pr['design'][(string)(int)$did] ?? ($bySize ?? $pr['print']);
+        if ($wholesale && $bySize !== null) {
+            $rate = min($rate, $bySize);
+        }
         if ($rate > 0) {
             $lines[] = ['stock_id' => null, 'description' => 'Printing' . ($name !== '' ? ' – ' . preg_replace('/ · .*$/', '', $name) : ''), 'hsn' => $hsn, 'qty' => $q, 'unit' => 'pcs', 'rate' => $rate, 'gst_rate' => $gst];
         }
@@ -173,6 +191,27 @@ function partner_price_lines(array $p, array $items, string $paymentType, array 
         $lines[] = ['stock_id' => null, 'description' => 'COD charge', 'hsn' => '9968', 'qty' => 1, 'unit' => 'order', 'rate' => $pr['cod_fee'], 'gst_rate' => $svc];
     }
     return $lines;
+}
+
+/** Printing of one piece of a product from its print sizes (front + back) for this many pieces, or null when not set. */
+function partner_print_size_price(int $designId, int $pieces): ?float
+{
+    static $sizes = [];
+    if (!$designId) {
+        return null;
+    }
+    if (!array_key_exists($designId, $sizes)) {
+        $x = json_decode((string)(q('SELECT extra FROM designs WHERE id = ?', [$designId])->fetchColumn() ?: '{}'), true) ?: [];
+        $sizes[$designId] = array_filter((array)($x['print_sizes'] ?? []));
+    }
+    if (!$sizes[$designId]) {
+        return null;
+    }
+    $sum = 0.0;
+    foreach ($sizes[$designId] as $sz) {
+        $sum += print_price((string)$sz, max(1, $pieces)) ?? 0;
+    }
+    return $sum > 0 ? $sum : null;
 }
 
 /** What an order costs the partner: [lines, totals] (same sums as its bill). */
@@ -268,6 +307,31 @@ function partner_bill_sync(int $orderId): ?int
     }
     partner_settle((int)$p['id']);
     return $billId;
+}
+
+/**
+ * Staff deleted the Looma order behind a partner order: the partner sees it “Cancelled by Looma”, and what they were
+ * charged comes back to them unless it was already shipped (then it stays — add a credit in Partner money if needed).
+ * Returns a line for the staff message, or '' when it was not a partner order.
+ */
+function partner_order_deleted(int $orderId, bool $shipped): string
+{
+    $po = partner_order_of($orderId);
+    if (!$po || $po['status'] !== 'accepted') {
+        return '';
+    }
+    q("UPDATE partner_orders SET status = 'cancelled', reason = 'Cancelled by Looma', updated_at = ? WHERE id = ?", [now(), $po['id']]);
+    $back = 0.0;
+    if (!$shipped) {
+        foreach (q("SELECT id, amount FROM partner_ledger WHERE partner_order_id = ? AND kind = 'charge' AND status = 'ok'", [$po['id']])->fetchAll() as $c) {
+            q("UPDATE partner_ledger SET status = 'rejected', note = CONCAT(IFNULL(note, ''), ' — order deleted, money back') WHERE id = ?", [$c['id']]);
+            $back += (float)$c['amount'];
+        }
+    }
+    partner_settle((int)$po['partner_id']);
+    $p = partner_by_id((int)$po['partner_id']);
+    return ' Partner order ' . $po['ref'] . ' (' . ($p['name'] ?? '') . ') is now “Cancelled by Looma” for them'
+        . ($shipped ? ' — it was shipped, so their charge stays.' : ($back > 0 ? ' and ₹' . inr_number($back, 2) . ' went back to their account.' : '.'));
 }
 
 /** State from the first two digits of a GSTIN (32 → Kerala), or null. */

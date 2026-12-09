@@ -2,6 +2,7 @@
 // Partner portal home: log in, then the partner's orders with where each one is (and courier + tracking once shipped).
 require __DIR__ . '/../inc/bootstrap.php';
 require __DIR__ . '/../inc/partner_money.php';
+require __DIR__ . '/../inc/partner_extras.php';
 require __DIR__ . '/../inc/partner_ui.php';
 
 start_session();
@@ -154,6 +155,9 @@ if ($doneN < count($steps)): ?>
     $items = json_decode($r['items'] ?: '[]', true) ?: [];
     $pcs = array_sum(array_column($items, 'qty'));
     $th = $thumbs[(int)($items[0]['design_id'] ?? 0)] ?? ''; ?>
+  <?php $shipShare = $o && $o['shipped'] && empty($r['bulk']) && (string)$o['tracking_no'] !== '' && $r['status'] === 'accepted';
+    $again = $r['source'] === 'portal' && ($r['status'] !== 'new') && ($r['status'] !== 'accepted' || ($o && $o['shipped'])); ?>
+  <div class="pt-ocard">
   <a class="pt-row pt-order" data-po="<?= (int)$r['id'] ?>" href="<?= h(base_url('partner/order.php?id=' . (int)$r['id'])) ?>">
     <?php if ($th): ?><img class="pt-thumb" src="<?= h($th) ?>" alt="" loading="lazy"><?php else: ?><span class="pt-thumb">👕</span><?php endif; ?>
     <span class="pt-row-main"><b><?= !empty($r['bulk']) ? '📦 ' : '' ?><?= h($r['ship_name']) ?><?= $r['urgent'] ? ' <span class="pt-urg">⚡</span>' : '' ?></b>
@@ -161,6 +165,11 @@ if ($doneN < count($steps)): ?>
       <?php if ($detail !== ''): ?><small class="pt-detail <?= $cls === 'rejected' ? 'err' : '' ?>"><?= h($detail) ?></small><?php endif; ?></span>
     <span class="pt-row-end"><span class="pt-pill s-<?= h($cls) ?>"><?= h($label) ?></span><small><?= h(fmt_date($r['created_at'])) ?></small></span>
   </a>
+  <?php if ($shipShare || $again): ?><div class="pt-oacts">
+    <?php if ($shipShare): ?><a class="pt-oact share" href="<?= h(partner_track_wa($p, $r, $o)) ?>" target="_blank" rel="noopener">📤 Send tracking</a><?php endif; ?>
+    <?php if ($again): ?><a class="pt-oact" href="<?= h(base_url('partner/order.php?new=1&again=' . (int)$r['id'])) ?>">↻ Order again</a><?php endif; ?>
+  </div><?php endif; ?>
+  </div>
 <?php endforeach; ?>
 </section>
 <?php endif; ?>

@@ -107,8 +107,8 @@ require __DIR__ . '/inc/header.php';
 <section class="panel" id="statement">
   <h2>Statement · <?= h($p['name']) ?> <small class="muted">balance ₹<?= h(inr_number($a['balance'], 2)) ?></small></h2>
   <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="add">
-    <select name="kind"><option value="payment">Payment received (cash / bank)</option><option value="credit">Credit to them (correction)</option><option value="debit">Charge to them (correction)</option></select>
-    <input name="amount" inputmode="decimal" placeholder="₹ amount" required><input name="ref" placeholder="UTR / reference" maxlength="100"><input name="note" placeholder="Note" maxlength="255"><button class="btn small primary">Add</button></form>
+    <select name="kind"><option value="payment">Payment received (cash / bank)</option><option value="credit">🎁 Credit to them (damaged print, discount, correction)</option><option value="debit">Charge to them (correction)</option></select>
+    <input name="amount" inputmode="decimal" placeholder="₹ amount" required><input name="ref" placeholder="UTR / reference" maxlength="100"><input name="note" placeholder="Why — the partner sees this" maxlength="255"><button class="btn small primary">Add</button></form>
   <div class="table-wrap"><table class="table compact"><thead><tr><th>Date</th><th>What</th><th>Reference</th><th class="num">In</th><th class="num">Out</th><th></th></tr></thead><tbody>
   <?php foreach (partner_statement($pid) as $l): $in = in_array($l['kind'], LEDGER_IN, true); ?>
     <tr class="<?= $l['status'] !== 'ok' ? 'muted' : '' ?>"><td class="small"><?= h(fmt_date($l['created_at'], true)) ?></td><td><?= h(LEDGER_KINDS[$l['kind']] ?? $l['kind']) ?><?= $l['note'] !== '' ? ' · ' . h($l['note']) : '' ?></td>

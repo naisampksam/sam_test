@@ -59,6 +59,9 @@ function partner_head(string $title, string $active = '', ?array $pu = null, str
     <div class="pt-menu">
       <b><?= h($pu['name'] ?: $pu['username']) ?></b><small>@<?= h($pu['username']) ?> · <?= h($pu['partner']['name']) ?></small>
       <a class="pt-menu-link" href="<?= h(base_url('partner/account.php')) ?>">👤 My account</a>
+      <a class="pt-menu-link" href="<?= h(base_url('partner/customers.php')) ?>">📒 Customers</a>
+      <a class="pt-menu-link" href="<?= h(base_url('partner/report.php')) ?>">📊 Sales report</a>
+      <a class="pt-menu-link" href="<?= h(base_url('partner/statement.php')) ?>">🧾 Monthly statement</a>
       <a class="pt-menu-link" href="<?= h(base_url('partner/help.php')) ?>">❓ Help &amp; videos</a>
       <?= theme_picker() ?>
       <form method="post" action="<?= h(base_url('partner/logout.php')) ?>"><?= csrf_field() ?><button class="pt-btn plain">Log out</button></form>
@@ -87,7 +90,12 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') [].f
 // A link to #export (or another closed section) opens it.
 if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.tagName === 'DETAILS') t.open = true; }
 document.addEventListener('click', function (e) { var c = e.target.closest('[data-copy]'); if (!c || !navigator.clipboard) return; e.preventDefault();
-  navigator.clipboard.writeText(c.dataset.copy).then(function () { var t = c.textContent; c.textContent = 'Copied ✓'; setTimeout(function () { c.textContent = t; }, 1400); }); });</script>
+  navigator.clipboard.writeText(c.dataset.copy).then(function () { var t = c.textContent; c.textContent = 'Copied ✓'; setTimeout(function () { c.textContent = t; }, 1400); }); });
+// Share a link (phone share sheet), else copy it
+document.addEventListener('click', function (e) { var c = e.target.closest('[data-share]'); if (!c) return; e.preventDefault();
+  var url = c.dataset.share, text = c.dataset.shareText || '';
+  if (navigator.share) { navigator.share({ text: text, url: text.indexOf(url) >= 0 ? undefined : url }).catch(function () {}); return; }
+  if (navigator.clipboard) navigator.clipboard.writeText(text || url).then(function () { var t = c.textContent; c.textContent = 'Link copied ✓'; setTimeout(function () { c.textContent = t; }, 1600); }); });</script>
 </body>
 </html><?php
 }

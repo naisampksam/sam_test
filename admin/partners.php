@@ -211,7 +211,7 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
     </div>
     <h3>Printing, packing, COD</h3>
     <div class="pm-row-fields">
-      <label class="field"><span class="lbl">Printing per piece (default)</span><input name="print" inputmode="decimal" value="<?= h((string)$pr['print']) ?>"></label>
+      <label class="field"><span class="lbl">Printing per piece (products without a print size; with a size, the A2 / A3 / A4 / Logo price is used)</span><input name="print" inputmode="decimal" value="<?= h((string)$pr['print']) ?>"></label>
       <label class="field"><span class="lbl">Packing per order</span><input name="packing" inputmode="decimal" value="<?= h((string)$pr['packing']) ?>"></label>
       <label class="field"><span class="lbl">COD charge per COD order</span><input name="cod_fee" inputmode="decimal" value="<?= h((string)$pr['cod_fee']) ?>"></label>
     </div>

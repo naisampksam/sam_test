@@ -170,14 +170,14 @@ partner_head('Money', 'money', $pu);
   <?php if ($a['available'] > 0): ?><p class="pt-sub">The ₹<?= h(inr_number($a['available'], 2)) ?> in your wallet is for your orders. Need it back? Message Looma on WhatsApp.</p><?php endif; ?>
 <?php endif; ?>
 
-<h2 class="pt-h2" id="statement">Statement</h2>
+<div class="pt-head"><h2 class="pt-h2" id="statement">Statement</h2><a class="pt-btn tinted pt-small" href="<?= h(base_url('partner/statement.php')) ?>">🧾 Monthly · PDF</a></div>
 <?php if (!$rows): ?><p class="pt-sub">Nothing yet.</p><?php else: ?>
 <section class="pt-card pt-list">
   <?php foreach ($rows as $l): $in = in_array($l['kind'], LEDGER_IN, true); ?>
     <div class="pt-row pt-led <?= $l['status'] !== 'ok' ? 'pending' : '' ?>">
       <span class="pt-row-main"><b><?= h(LEDGER_KINDS[$l['kind']] ?? $l['kind']) ?><?= $l['po_ref'] ? ' · ' . h($l['po_ref']) : '' ?></b>
-        <small><?= h(fmt_date($l['created_at'], true)) ?><?= $l['ref'] !== '' ? ' · ' . h($l['ref']) : '' ?><?= $l['status'] === 'pending' ? ' · waiting for Looma' : ($l['status'] === 'rejected' ? ' · not received' : '') ?></small></span>
-      <span class="pt-row-end"><b class="<?= $in ? 'pt-in' : '' ?>"><?= $in ? '+' : '−' ?> ₹<?= h(inr_number((float)$l['amount'], 2)) ?></b></span>
+        <small><?= h(fmt_date($l['created_at'], true)) ?><?= $l['ref'] !== '' ? ' · ' . h($l['ref']) : '' ?><?= $l['status'] === 'pending' ? ' · waiting for Looma' : ($l['status'] === 'rejected' ? ($l['kind'] === 'charge' ? ' · order cancelled — not charged' : ' · not received') : '') ?><?= in_array($l['kind'], ['credit', 'debit'], true) && trim((string)$l['note']) !== '' ? ' · ' . h($l['note']) : '' ?></small></span>
+      <span class="pt-row-end"><b class="<?= $in ? 'pt-in' : '' ?><?= $l['status'] === 'rejected' ? ' pt-struck' : '' ?>"><?= $in ? '+' : '−' ?> ₹<?= h(inr_number((float)$l['amount'], 2)) ?></b></span>
     </div>
   <?php endforeach; ?>
 </section>

@@ -4,6 +4,7 @@
 require __DIR__ . '/../inc/bootstrap.php';
 require __DIR__ . '/../inc/partner_money.php';
 require __DIR__ . '/../inc/partner_stock.php';
+require __DIR__ . '/../inc/partner_extras.php';
 require __DIR__ . '/../inc/partner_ui.php';
 
 $pu = require_partner();
@@ -86,6 +87,13 @@ if (!$editing):
       <div><small>Shipped with <?= h($o['courier'] ?: 'courier') ?></small><b class="mono"><?= h($o['tracking_no'] ?: '—') ?></b></div>
       <?php if ($o['tracking_no'] !== ''): ?><button type="button" class="pt-btn tinted" data-copy="<?= h($o['tracking_no']) ?>">Copy tracking</button><?php endif; ?>
     </section>
+    <?php if (!$po['bulk']): $tUrl = partner_track_url((int)$po['id']); ?>
+    <div class="pt-share">
+      <a class="pt-btn filled wide" href="<?= h(partner_track_wa($p, $po, $o)) ?>" target="_blank" rel="noopener">📤 Send tracking to <?= h(explode(' ', trim((string)$po['ship_name']))[0]) ?> on WhatsApp</a>
+      <div class="pt-share-more"><button type="button" class="pt-btn tinted pt-small" data-share="<?= h($tUrl) ?>" data-share-text="<?= h(partner_track_message($p, $po, $o)) ?>">Share link…</button>
+        <a class="pt-btn plain pt-small" href="<?= h($tUrl) ?>" target="_blank" rel="noopener">Open tracking page</a></div>
+    </div>
+    <?php endif; ?>
   <?php elseif ($detail !== ''): ?><p class="pt-sub"><?= h($detail) ?></p><?php endif; ?>
 <?php endif; ?>
 
@@ -168,10 +176,16 @@ if ($in !== null) {
     $lines = partner_lines($po['items']);
 } elseif (!empty($_GET['again']) && ($ag = partner_order((int)$_GET['again'], (int)$p['id']))) {
     $lines = partner_lines($ag['items']);
+    // the same customer (or “To me”) and payment, ready to send again
+    $v = array_intersect_key($ag, $blank + ['bulk' => 0]) + $blank;
 } elseif (!empty($_GET['stock']) && ($st = q('SELECT * FROM partner_stock WHERE id = ? AND partner_id = ? AND qty > 0', [(int)$_GET['stock'], $p['id']])->fetch())) {
     $lines = [['design_id' => (int)$st['design_id'], 'tshirt' => $st['gsm'] . '|' . $st['product'], 'color' => $st['color'], 'qty' => [$st['size'] => 1], 'src' => $st['kind']]];
 } else {
     $lines = [['design_id' => (int)($_GET['design'] ?? 0), 'tshirt' => '', 'color' => '', 'qty' => []]];
+}
+// from Customers: their saved name and address
+if (!$po && $in === null && !empty($_GET['cust']) && ($cu = partner_customer_lookup($p, (string)$_GET['cust']))) {
+    $v = ['ship_phone' => preg_replace('/\D/', '', (string)$_GET['cust'])] + $cu + $blank;
 }
 partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new', $pu);
 ?>
@@ -188,7 +202,7 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
     <a class="pt-btn filled" href="<?= h(base_url('partner/designs.php?new=1')) ?>">＋ Create your product</a></div>
 <?php partner_foot(); exit; endif; ?>
 
-<?php $draftOk = !$po && $in === null && empty($_GET['again']) && empty($_GET['stock']) && empty($_GET['design']); ?>
+<?php $draftOk = !$po && $in === null && empty($_GET['again']) && empty($_GET['stock']) && empty($_GET['design']) && empty($_GET['cust']); ?>
 <form method="post" class="pt-form" id="ptForm" novalidate data-draft-key="looma_pt_draft_<?= (int)$p['id'] ?>_<?= (int)$pu['id'] ?>"<?= $draftOk ? ' data-draft="1"' : (!$po ? ' data-draft="save"' : '') ?>
       data-catalog="<?= h(json_encode(catalog(), JSON_UNESCAPED_UNICODE)) ?>"
       data-designs="<?= h(json_encode(array_map(fn($d) => ['id' => (int)$d['id'], 'name' => $d['name'], 'thumb' => $d['images'] ? partner_img($d['images'][0]) : '', 'tshirt' => $d['product'] !== '' ? $d['gsm'] . '|' . $d['product'] : '', 'color' => $d['color']], $designs), JSON_UNESCAPED_UNICODE)) ?>"

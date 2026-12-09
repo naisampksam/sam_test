@@ -35,7 +35,8 @@ $guide = [
     ['Create a product', 'പ്രോഡക്റ്റ് ഉണ്ടാക്കുക', [
         ['Products → ＋ New product. Give it a name.', 'Products → ＋ New product. ഒരു പേര് കൊടുക്കുക.'],
         ['Upload the front (and back) print file — PNG with a clear background is best.', 'Front (back ഉണ്ടെങ്കിൽ അതും) പ്രിന്റ് ഫയൽ അപ്‌ലോഡ് ചെയ്യുക — transparent PNG ആണ് നല്ലത്.'],
-        ['Pick the T-shirt type and colours, then Save. You make it only once.', 'T-shirt type, കളറുകൾ തിരഞ്ഞെടുത്ത് Save. ഒരിക്കൽ മാത്രം ചെയ്താൽ മതി.'],
+        ['Pick the T-shirt type, colour and print size (front / back) — your price shows at once.', 'T-shirt type, കളർ, പ്രിന്റ് സൈസ് (front / back) തിരഞ്ഞെടുക്കുക — വില ഉടനെ കാണാം.'],
+        ['10 or more T-shirts in one order get the wholesale price. Save — you make it only once.', 'ഒരു ഓർഡറിൽ 10-ഓ അതിലധികമോ ടീ-ഷർട്ട് ആണെങ്കിൽ ഹോൾസെയിൽ വില. Save — ഒരിക്കൽ മാത്രം ചെയ്താൽ മതി.'],
     ], 'partner/designs.php?new=1', 'Create a product'],
     ['Recharge your wallet', 'വാലറ്റ് റീചാർജ്', [
         ['Money → Recharge. Type the amount — the QR fills it in.', 'Money → Recharge. തുക ടൈപ്പ് ചെയ്യുക — QR-ൽ തുക തനിയെ വരും.'],
@@ -59,12 +60,20 @@ $guide = [
     ], '', ''],
     ['Track and ship', 'ട്രാക്ക് ചെയ്യുക', [
         ['Orders shows each order: accepted, printing, packed, shipped, with the tracking number.', 'Orders-ൽ ഓരോ ഓർഡറും കാണാം: accepted, printing, packed, shipped, ട്രാക്കിംഗ് നമ്പറോടെ.'],
+        ['Shipped? Tap “📤 Send tracking” — WhatsApp opens to your customer with the tracking link (your brand, not Looma).', 'ഷിപ്പ് ആയോ? “📤 Send tracking” അമർത്തുക — കസ്റ്റമറുടെ WhatsApp ട്രാക്കിംഗ് ലിങ്കോടെ തുറക്കും (നിങ്ങളുടെ ബ്രാൻഡ്, Looma അല്ല).'],
+        ['“↻ Order again” sends the same T-shirts to the same customer in one tap.', '“↻ Order again” — അതേ ടീ-ഷർട്ടുകൾ അതേ കസ്റ്റമർക്ക് ഒറ്റ ടാപ്പിൽ.'],
         ['Booked your own courier? Upload the courier label on the order.', 'സ്വന്തം കൊറിയർ ബുക്ക് ചെയ്തോ? ഓർഡറിൽ courier label അപ്‌ലോഡ് ചെയ്യുക.'],
     ], 'partner/index.php', 'Orders'],
     ['COD money', 'COD പണം', [
         ['When the courier pays Looma for your COD orders, it shows in Money.', 'COD ഓർഡറുകളുടെ പണം കൊറിയർ Looma-ക്ക് തരുമ്പോൾ അത് Money-ൽ കാണാം.'],
         ['Get COD money → type your UPI ID → Ask for payout. Or keep it for your next orders.', 'Get COD money → UPI ID ടൈപ്പ് ചെയ്യുക → Ask for payout. അല്ലെങ്കിൽ അടുത്ത ഓർഡറുകൾക്ക് വെക്കാം.'],
     ], 'partner/money.php#payout', 'Money'],
+    ['Customers, report, statement', 'കസ്റ്റമർ, റിപ്പോർട്ട്, സ്റ്റേറ്റ്മെന്റ്', [
+        ['Customers: everyone you sent to — tap ＋ New order and the address is filled in.', 'Customers: നിങ്ങൾ അയച്ച എല്ലാവരും — ＋ New order അമർത്തിയാൽ അഡ്രസ് തനിയെ വരും.'],
+        ['Sales report: orders, T-shirts, COD, returns, best products, sizes and colours.', 'Sales report: ഓർഡർ, ടീ-ഷർട്ട്, COD, റിട്ടേൺ, കൂടുതൽ വിറ്റ പ്രോഡക്റ്റ്, സൈസ്, കളർ.'],
+        ['Monthly statement: every payment and order of a month — Print / Save PDF.', 'Monthly statement: ഒരു മാസത്തെ എല്ലാ പേയ്‌മെന്റും ഓർഡറും — Print / Save PDF.'],
+        ['Products → 💰 calculator: type your selling price to see your profit.', 'Products → 💰 calculator: വിൽക്കുന്ന വില ടൈപ്പ് ചെയ്താൽ ലാഭം കാണാം.'],
+    ], 'partner/customers.php', 'Customers'],
     ['Your account', 'നിങ്ങളുടെ അക്കൗണ്ട്', [
         ['Tap your letter (top right) → My account.', 'മുകളിൽ വലത്തുള്ള നിങ്ങളുടെ അക്ഷരം → My account.'],
         ['Set the return address and brand name printed on labels, change your password, add team logins.', 'ലേബലിലെ return address, brand name സെറ്റ് ചെയ്യാം, പാസ്‌വേഡ് മാറ്റാം, ടീമിന് login ചേർക്കാം.'],

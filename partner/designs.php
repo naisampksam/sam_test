@@ -7,6 +7,7 @@ require __DIR__ . '/../inc/partners.php';
 require __DIR__ . '/../inc/partner_ui.php';
 require __DIR__ . '/../inc/partner_studio.php';
 require __DIR__ . '/../inc/shop_import.php';
+require __DIR__ . '/../inc/partner_extras.php';
 
 $pu = require_partner();
 $p = $pu['partner'];
@@ -79,6 +80,15 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <div class="pt-sub2">Colour</div>
     <div class="pt-sws" role="radiogroup" id="pdColors" data-color="<?= h($v['color']) ?>"><p class="pt-hint">Choose the T-shirt to see its colours.</p></div>
     <p class="pt-hint" id="pdSizes" hidden></p>
+    <div class="pt-sub2">Print size</div>
+    <div class="pt-psz">
+      <?php $szNow = $_POST ? partner_print_sizes_in($_POST) : (array)($ed['extra']['print_sizes'] ?? []);
+      foreach (['front' => 'Front', 'back' => 'Back'] as $side => $sl): ?>
+        <label><span><?= $sl ?></span><select name="print_<?= $side ?>" id="pdP<?= $side ?>"><option value="">No print</option>
+          <?php foreach (partner_print_size_options() as $sz): ?><option value="<?= h($sz) ?>" <?= ($szNow[$side] ?? '') === $sz ? 'selected' : '' ?>><?= h($sz . (($d = print_size_label($sz)) !== '' ? ' ' . $d : '')) ?></option><?php endforeach; ?></select></label>
+      <?php endforeach; ?>
+    </div>
+    <div class="pt-price" id="pdPrice" data-t="<?= h(json_encode(partner_price_table($p, $ed ? (int)$ed['id'] : 0))) ?>" hidden></div>
   </section>
 
   </div><div class="pt-pf-mock">
@@ -119,6 +129,27 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   <div class="pt-actions"><button class="pt-btn filled"><?= $ed ? 'Save changes' : 'Save product' ?></button><?php if ($designs): ?><a class="pt-btn plain" href="designs.php">Cancel</a><?php endif; ?></div>
   </div></div>
 </form>
+<script>
+(function () {
+  var box = document.getElementById('pdPrice'), sel = document.getElementById('pdTshirt'); if (!box || !sel) return;
+  var T = JSON.parse(box.dataset.t || '{}'), fr = document.getElementById('pdPfront'), bk = document.getElementById('pdPback');
+  var r = function (n) { return '₹' + Math.round(n).toLocaleString('en-IN'); };
+  function show() {
+    var ts = T.tshirt[sel.value]; box.hidden = !ts; if (!ts) return;
+    var s1 = 0, s10 = 0, any = false;
+    [fr.value, bk.value].forEach(function (z) { if (z && T.print[z]) { s1 += T.print[z][0]; s10 += T.print[z][1]; any = true; } });
+    var p1 = T.design !== null ? T.design : (any ? s1 : T.print_default), p10 = any ? Math.min(p1, s10) : p1;
+    var one = (ts[0] + p1) * T.gst, ten = (ts[1] + p10) * T.gst;
+    var kl = (T.packing + T.ship_kl) * T.svc, out = (T.packing + T.ship_out) * T.svc;
+    box.innerHTML = '<div class="pt-price-main"><small>Your price per T-shirt (T-shirt + printing)</small><b>' + r(one) + '</b>'
+      + (ten < one - 0.5 ? '<small>' + T.wholesale + '+ pieces in one order: <b>' + r(ten) + '</b> each (wholesale)</small>' : '') + '</div>'
+      + '<div class="pt-price-rows"><span>1 T-shirt delivered in Kerala <b>' + r(one + kl) + '</b> <small>(shipping ' + r(kl) + ')</small></span>'
+      + '<span>Outside Kerala <b>' + r(one + out) + '</b> <small>(shipping ' + r(out) + ')</small></span>'
+      + (T.cod > 0 ? '<span>COD adds <b>' + r(T.cod * T.svc) + '</b></span>' : '') + (!any && T.design === null ? '<span class="pt-hint">Pick the print size for the exact price.</span>' : '') + '</div>';
+  }
+  [sel, fr, bk].forEach(function (e) { e.addEventListener('change', show); }); show();
+})();
+</script>
 <?php if ($ed): ?>
 <form method="post" class="pt-del" onsubmit="return confirm('Delete “' + <?= h(json_encode($ed['name'])) ?> + '”? It goes from your products. Orders already sent are not changed.')">
   <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="design_id" value="<?= (int)$ed['id'] ?>">
@@ -133,6 +164,39 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
 <?php endif; ?>
 <?php if ($designs && !$ed): ?>
 <?php if ($showForm): ?><h2 class="pt-h2">Your products</h2><?php endif; ?>
+<?php $dPrice = [];
+foreach ($designs as $d) {
+    if ($d['product'] !== '' && catalog_product((string)$d['gsm'], (string)$d['product'])) {
+        $dPrice[(int)$d['id']] = partner_item_price($p, (string)$d['gsm'], (string)$d['product'], (int)$d['id']) + ['name' => $d['name']];
+    }
+}
+if ($dPrice): ?>
+<details class="pt-card pt-calc" id="calc"><summary>💰 Price &amp; profit calculator</summary>
+  <div class="pt-calc-f" data-prices="<?= h(json_encode($dPrice, JSON_UNESCAPED_UNICODE)) ?>">
+    <label><span>Product</span><select data-c="d"><?php foreach ($dPrice as $id => $x): ?><option value="<?= $id ?>"><?= h($x['name']) ?></option><?php endforeach; ?></select></label>
+    <label><span>You sell it for ₹</span><input data-c="sell" inputmode="decimal" placeholder="e.g. 799"></label>
+    <label><span>Delivered to</span><select data-c="to"><option value="kl">Kerala</option><option value="out">Outside Kerala</option></select></label>
+    <label><span>Payment</span><select data-c="pay"><option value="prepaid">Prepaid</option><option value="cod">COD</option></select></label>
+  </div>
+  <div class="pt-calc-out" aria-live="polite"></div>
+</details>
+<script>
+(function () {
+  var f = document.querySelector('.pt-calc-f'); if (!f) return;
+  var P = JSON.parse(f.dataset.prices), out = document.querySelector('.pt-calc-out'), g = function (k) { return f.querySelector('[data-c="' + k + '"]'); };
+  var r = function (n) { return '₹' + Math.round(n).toLocaleString('en-IN'); };
+  function calc() {
+    var x = P[g('d').value]; if (!x) return;
+    var cost = x['total_' + g('to').value] + (g('pay').value === 'cod' ? x.cod : 0), sell = parseFloat((g('sell').value || '').replace(/[^\d.]/g, ''));
+    out.innerHTML = '<span>T-shirt + printing <b>' + r(x.piece) + '</b></span><span>Packing + shipping' + (g('pay').value === 'cod' ? ' + COD' : '') + ' <b>' + r(cost - x.piece) + '</b></span>'
+      + '<span class="tot">You pay Looma <b>' + r(cost) + '</b></span>'
+      + (x.piece10 < x.piece - 0.5 ? '<span>10+ pieces in one order: T-shirt + printing <b>' + r(x.piece10) + '</b> each (wholesale)</span>' : '')
+      + (sell > 0 ? '<span class="tot ' + (sell - cost >= 0 ? 'ok' : 'bad') + '">Your profit <b>' + r(sell - cost) + '</b> <small>(' + Math.round((sell - cost) / sell * 100) + '%)</small></span>' : '<span class="hint">Type your selling price to see the profit.</span>');
+  }
+  f.addEventListener('input', calc); f.addEventListener('change', calc); calc();
+})();
+</script>
+<?php endif; ?>
 <?php if (count($designs) > 3): ?>
 <div class="pt-psearch"><input type="search" id="ptPSearch" placeholder="Search your products…" aria-label="Search your products" autocomplete="off"><small id="ptPNone" hidden>No product matches.</small></div>
 <?php endif; ?>
@@ -141,6 +205,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <div class="pt-dwrap" data-q="<?= h(mb_strtolower($d['name'] . ' ' . $d['product'] . ' ' . $d['color'] . ' ' . implode(' ', (array)($d['extra']['colours'] ?? [])))) ?>"><a class="pt-dcard" href="<?= h(base_url('partner/order.php?new=1&design=' . (int)$d['id'])) ?>" title="Order this product">
       <?php if ($d['images']): ?><img src="<?= h(partner_img($d['images'][0])) ?>" alt="" loading="lazy"><?php else: ?><span class="pt-tile-ph">👕</span><?php endif; ?>
       <span><b><?= h($d['name']) ?></b><small><?= $d['product'] !== '' ? h($d['product'] . ' · ' . $d['gsm'] . (count((array)($d['extra']['colours'] ?? [])) > 1 ? ' · ' . implode(', ', $d['extra']['colours']) : ($d['color'] !== '' ? ' · ' . $d['color'] : ''))) : (!empty($d['extra']['partner_new']) ? 'New · Looma checks it' : count($d['images']) . ' photo' . (count($d['images']) === 1 ? '' : 's')) ?></small></span>
+      <?php if (isset($dPrice[(int)$d['id']])): $dp = $dPrice[(int)$d['id']]; ?><span class="pt-dprice">₹<?= h(number_format($dp['piece'])) ?> / T-shirt<?= $dp['piece10'] < $dp['piece'] - 0.5 ? ' · ₹' . h(number_format($dp['piece10'])) . ' at ' . PARTNER_WHOLESALE . '+' : '' ?></span><?php endif; ?>
       <span class="pt-dcard-go">Order ›</span>
     </a>
     <div class="pt-dacts"><a class="pt-btn tinted pt-small" href="?edit=<?= (int)$d['id'] ?>">Edit</a>
