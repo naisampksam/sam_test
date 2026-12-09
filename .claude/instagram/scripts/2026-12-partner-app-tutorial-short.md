@@ -1,69 +1,79 @@
-# Looma Partner App: short tutorial (for people who already know POD)
+# Looma Partner App: step-by-step tutorial (for people who already know POD)
 
-Condensed from Looma's full tutorial (scripts/2026-12-partner-app-tutorial-full.md). It skips the basics and keeps every feature.
+Condensed from Looma's full tutorial (scripts/2026-12-partner-app-tutorial-full.md). Steps only, with no intro or outro.
 
 ## Chapters
 
-0:00 Intro
-0:08 Login
-0:19 Home
-0:32 Products
-0:50 Shopify
-1:05 New order
-1:38 Wallet
-1:53 Tracking
-2:06 Money
-2:14 Stock
-2:22 Ending
+0:00 Step 1: Login
+0:06 Step 2: Home
+0:15 Step 3: Product undaakkuka
+0:29 Step 4: Shopify (venamenkil)
+0:41 Step 5: New order
+0:47 Step 6: Deliver to
+0:55 Step 7: Payment
+1:02 Step 8: Courier label (venamenkil)
+1:07 Step 9: Send order
+1:12 Step 10: Wallet recharge
+1:22 Step 11: Track cheyyuka
+1:30 Step 12: COD paisa edukkuka
+1:36 Step 13: Returns
 
-Estimated total: about 2 min 27 s.
+Estimated total: about 1 min 42 s.
 
 ## Voice-over
 
-### 0:00 Intro
+### 0:00 Step 1: Login
 
-Looma partner app. Ningal design-um sales-um nokkuka, print, pack, ship ellaam Looma cheyyum. Ithil enthokke cheyyaam ennu vegam nokkaam.
+partners.loomaapparels.com-il login cheyyuka. Puthiya aal aanenkil "Create a partner account", Looma approve cheythaal ready.
 
-### 0:08 Login
+### 0:06 Step 2: Home
 
-partners.loomaapparels.com-il login cheyyuka. Puthiya aal aanenkil "Create a partner account", Looma approve cheythaal ready. Phone-il home screen-il add cheythaal app pole use cheyyaam.
+Home-il wallet balance, quick buttons, ella orders-nteyum status kaanaam. Name, mobile, order number, tracking number vachu search cheyyaam.
 
-### 0:19 Home
+### 0:15 Step 3: Product undaakkuka
 
-Home-il wallet balance, New order, Products, Money, Excel enna quick buttons, pinne waiting, in process, shipped orders-nte count. Name, mobile, order number, tracking number, ethu vachum search cheyyaam.
+Products, "Create your product". T-shirt type, GSM, colour select cheyyuka. Artwork-o text-o front-um back-um vekkuka, "Left chest", "Full front" presets use cheyyaam. Print file-nte Google Drive link kodukkuka, save.
 
-### 0:32 Products
+### 0:29 Step 4: Shopify (venamenkil)
 
-"Create your product"-il T-shirt type, GSM, colour select cheyyuka. Real T-shirt photo-yil artwork-o text-o vekkaam, "Left chest", "Full front" presets und, front-um back-um. Swantham mockups upload cheyyaam. Print file-nte Google Drive link kodukkuka, save. Pinne ethu order-ilum oru click.
+Shopify CSV "Import from Shopify" vazhi upload cheyyuka. Allenkil "Export to Shopify"-il selling price set cheythu download cheyyuka. Product name maattaathe vechaal orders auto match aakum.
 
-### 0:50 Shopify
+### 0:41 Step 5: New order
 
-Shopify CSV import cheythaal products-um photos-um varum, type-um colour-um auto match aakum. Export cheyyumbol ningalude selling price set cheyyaam, oro product-inum vere price-um aakaam. Product name maattaathe vechaal Shopify orders thaniye match aakum.
+New order, product name type cheythu select cheyyuka, size-il plus amarthuka.
 
-### 1:05 New order
+### 0:47 Step 6: Deliver to
 
-New order-il product name type cheythu select cheyyuka, size-il plus amarthuka, vere product-o colour-o add cheyyaam. Deliver to: "My customer" aanenkil direct customer-nu ship cheyyum; repeat customer aanenkil mobile number type cheythaal address auto-fill. "To me" aanenkil bulk ningalkku thanne, prepaid, shipping weight anusarichu. Payment prepaid-o COD-o, COD amount kodukkuka. Urgent toggle-um, courier-num Looma-kkum ulla note-um und. Swantham courier book cheythittundenkil label PDF-o photo-o upload cheyyaam, Looma athu ottikkum. "Send order", kazhinju.
+"My customer": customer-nte mobile number type cheyyuka, repeat customer aanenkil address auto-fill. "To me": bulk ningalkku thanne.
 
-### 1:38 Wallet
+### 0:55 Step 7: Payment
 
-Wallet-il balance kuravaanenkil pop-up varum. Amount adutha nooru-lekku round aakum, UPI QR-il amount already und, scan cheythu pay cheyyuka. Screenshot add cheythu "Send to Looma". Confirm aayaal waiting orders thaniye munnottu pokum.
+Prepaid-o COD-o select cheyyuka. COD aanenkil collect cheyyenda amount kodukkuka. Venamenkil Urgent on aakkuka, note ezhuthuka.
 
-### 1:53 Tracking
+### 1:02 Step 8: Courier label (venamenkil)
 
-Status: Waiting, Accepted, Printing, Packed, Shipped. Ship aayaal courier-um tracking number-um, "Copy tracking" cheythu customer-nu ayakkaam. Accept aakunnathinu munpu edit-o cancel-o, shesham "Request a change". Repeat-nu "Order these again".
+Swantham courier book cheythittundenkil label PDF-o photo-o upload cheyyuka.
 
-### 2:06 Money
+### 1:07 Step 9: Send order
 
-COD paisa wallet-il varum, "Get COD money" vazhi UPI-yilekko bank-ilekko edukkaam. Statement-il ella transactions-um, Excel-il orders download.
+"Send order" click cheyyuka. Wallet-il balance kuravaanenkil recharge pop-up varum.
 
-### 2:14 Stock
+### 1:12 Step 10: Wallet recharge
 
-Customer edukkaathe thirichu vanna parcel-ile T-shirts "Stock"-il undaakum. Adutha order-il athu thanne ayakkaam, packing-um shipping-um maathram kodukkuka.
+UPI QR scan cheythu pay cheyyuka, amount QR-il already und. Screenshot add cheythu "Send to Looma". Confirm aayaal order munnottu pokum.
 
-### 2:22 Ending
+### 1:22 Step 11: Track cheyyuka
 
-Samshayam undenkil app-il "WhatsApp Looma". Innu thanne Looma partner aakoo. partners.loomaapparels.com.
+Waiting, Accepted, Printing, Packed, Shipped. "Copy tracking" cheythu customer-nu ayakkuka. Accept-nu munpu edit-o cancel-o, shesham "Request a change".
+
+### 1:30 Step 12: COD paisa edukkuka
+
+Money, "Get COD money", UPI-yilekko bank-ilekko. Statement-um Excel download-um avide thanne.
+
+### 1:36 Step 13: Returns
+
+Thirichu vanna T-shirts "Stock"-il undaakum. Adutha order-il athu thanne ayakkaam, packing-um shipping-um maathram.
 
 ## Recording notes
 
-The same as the full version: a demo account with fake customer data, blur every amount, and zoom in on each button as it is named.
+Use a demo account with fake customer data, blur every amount, show a "STEP N" card on each step, and zoom in on each button.
