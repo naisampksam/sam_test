@@ -189,6 +189,19 @@ All from the 2026 catalog. Prices are per piece, plus 5% GST.
 - **Website: the Price Estimator page.** One tee or a full mixed bulk order.
   Quantity discounts apply automatically. Send the quote by WhatsApp, email
   or PDF.
+- **Looma Partners portal (partners.loomaapparels.com), from Looma's own
+  voice-over, 2026-12:** login, or "Create a partner account" for new users.
+  The Home screen shows the wallet, quick buttons and all orders with their
+  status. Products → "Create your product": pick a tee and colour and place the
+  design on the front and back; save once and add it to any order in one click.
+  Shopify: import products, or export products made here at your own price. New
+  order: search the product, add sizes, type the customer's mobile number (the
+  address auto-fills for repeat customers), upload your own courier label if
+  you booked one, then "Send order". Wallet recharge: scan the UPI QR (the
+  amount is in the QR) and attach the payment screenshot; Looma confirms and
+  waiting orders move forward automatically. Order status: accepted → printing
+  → packed → shipped, with a tracking number. Money section: withdraw COD money
+  to your bank, see all payments, download orders as Excel.
 - **Shipping (confirmed by Looma, 2026-11):**
   - **Within India:** pan-India delivery. Inside Kerala ₹60 and outside Kerala
     ₹80, both including packing, charged per kg of weight. **Never say these
