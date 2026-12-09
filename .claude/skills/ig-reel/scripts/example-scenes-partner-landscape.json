@@ -1,0 +1,107 @@
+{
+ "brand": "LOOMA APPARELS · PARTNER APP",
+ "size": "1920x1080",
+ "url": "partners.loomaapparels.com",
+ "scenes": [
+  {
+   "kind": "title",
+   "logo": "/home/user/sam_test/assets/icons/icon-512.png",
+   "title": "Start your own T-shirt brand",
+   "sub": "No stock. No machines.\nYou sell — Looma prints, packs & ships.",
+   "chip": "PARTNER APP TUTORIAL",
+   "secs": 3.4
+  },
+  {
+   "shot": "SHOTS/s01_login.png",
+   "step": "STEP 1",
+   "title": "Log in",
+   "sub": "Open partners.loomaapparels.com\nNew? Click “Create a partner account”.",
+   "secs": 3.4
+  },
+  {
+   "shot": "SHOTS/s02_home.png",
+   "step": "YOUR HOME",
+   "title": "Everything at a glance",
+   "sub": "Wallet, quick buttons and every order with its status.",
+   "secs": 3.6
+  },
+  {
+   "shot": "SHOTS/s04_studio.png",
+   "step": "STEP 2",
+   "title": "Design your product",
+   "sub": "Products → Create your product. Put your design on a real T-shirt — front & back.",
+   "secs": 4.0
+  },
+  {
+   "shot": "SHOTS/s03_products.png",
+   "step": "STEP 2",
+   "title": "Save it once",
+   "sub": "Then add it to any order in one click.",
+   "secs": 3.2
+  },
+  {
+   "shot": "SHOTS/s05_shopify.png",
+   "step": "SHOPIFY",
+   "title": "Shopify — both ways",
+   "sub": "Import your Shopify products, or export these to your store with your price.",
+   "secs": 3.8
+  },
+  {
+   "shot": "SHOTS/s06_search.png",
+   "step": "STEP 3",
+   "title": "New order",
+   "sub": "Type a few letters of the product name and pick it.",
+   "secs": 3.4
+  },
+  {
+   "shot": "SHOTS/s08_customer.png",
+   "step": "STEP 3",
+   "title": "Sizes & customer",
+   "sub": "Click + on the sizes. Type the mobile — a returning customer’s address fills in by itself.",
+   "secs": 4.2
+  },
+  {
+   "shot": "SHOTS/s09_label.png",
+   "step": "OPTIONAL",
+   "title": "Your own courier label",
+   "sub": "Booked the courier yourself? Add the label. Then click “Send order”.",
+   "secs": 3.6
+  },
+  {
+   "shot": "SHOTS/s10b_apps.png",
+   "step": "STEP 4",
+   "title": "Recharge your wallet",
+   "sub": "Scan the QR with any UPI app — the amount is already in it.",
+   "secs": 3.8
+  },
+  {
+   "shot": "SHOTS/s10c_shot.png",
+   "step": "STEP 4",
+   "title": "Send the screenshot",
+   "sub": "Looma confirms it — waiting orders go ahead by themselves.",
+   "secs": 3.4
+  },
+  {
+   "shot": "SHOTS/s12_track.png",
+   "step": "STEP 5",
+   "title": "Follow every order",
+   "sub": "Accepted → Printing → Packed → Shipped, with the tracking number.",
+   "secs": 3.8
+  },
+  {
+   "shot": "SHOTS/s13_money.png",
+   "step": "YOUR MONEY",
+   "title": "Payouts, statement & Excel",
+   "sub": "Get your COD money, see every payment, download your orders.",
+   "secs": 3.6
+  },
+  {
+   "kind": "title",
+   "logo": "/home/user/sam_test/assets/icons/icon-512.png",
+   "title": "Become a Looma partner",
+   "sub": "partners.loomaapparels.com\nSign up today — or WhatsApp us to get started.",
+   "chip": "START TODAY",
+   "secs": 4.0
+  }
+ ]
+}
