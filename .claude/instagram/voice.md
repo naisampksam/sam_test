@@ -202,6 +202,40 @@ All from the 2026 catalog. Prices are per piece, plus 5% GST.
   waiting orders move forward automatically. Order status: accepted → printing
   → packed → shipped, with a tracking number. Money section: withdraw COD money
   to your bank, see all payments, download orders as Excel.
+- **Partner portal: extra details from Looma's full tutorial (2026-12):**
+  - Login uses a username and password from Looma; new partners apply with
+    "Create a partner account" (business name, phone, email) and Looma
+    approves. It can be added to the phone's home screen like an app.
+  - Home: wallet balance; quick buttons New order / Products / Money / Excel;
+    order counts (waiting, in process, shipped this month); search by name,
+    mobile, order number or tracking number.
+  - Create product: name → tee type (Oversized, Acid Wash, Full Sleeve, GSM) →
+    colour → real tee photo; upload artwork or type text; drag and resize;
+    presets "Left chest" and "Full front"; front and back; "Upload photos" for
+    your own mockups; add the print file's Google Drive link → Save. Edit or
+    delete later.
+  - Shopify import: export a CSV from Shopify, then "Import from Shopify"
+    (types and colours auto-match). Export: "Export to Shopify", tick products,
+    set one price or a price per product, then "Download for Shopify". Keep the
+    product name unchanged so Shopify orders auto-match.
+  - New order: type the product name, use +/- for sizes, "Another product or
+    colour". Deliver to "My customer" (the mobile number auto-fills the
+    address for repeat customers) or "To me" (for bulk: prepaid, shipping by
+    weight). Payment: Prepaid or Cash on delivery (enter the COD amount).
+    "Urgent" toggle. "Courier, note for Looma". "Add courier label" (PDF or
+    photo) for a self-booked courier. "Send order"; if the wallet is short, a
+    recharge pop-up appears.
+  - Recharge: the amount auto-rounds up to the next ₹100; the UPI QR has the
+    amount built in (Google Pay, PhonePe, Paytm, CRED); "Add screenshot" →
+    "Send to Looma"; once Looma confirms, waiting orders proceed.
+  - Status: Waiting for Looma → Accepted → Printing → Packed → Shipped, with
+    the courier and tracking number ("Copy tracking"). Edit or cancel before
+    acceptance; "Request a change" after acceptance; "Order these again".
+  - Money: "Get COD money" (to UPI or bank); "Statement"; Excel download.
+  - **Returned parcels go to "Stock":** resend to the next customer, paying
+    only packing and shipping, not a new tee.
+  - Help: theme and logout from the top-right button; "WhatsApp Looma" on
+    the Money page.
 - **Shipping (confirmed by Looma, 2026-11):**
   - **Within India:** pan-India delivery. Inside Kerala ₹60 and outside Kerala
     ₹80, both including packing, charged per kg of weight. **Never say these
