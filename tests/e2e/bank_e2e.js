@@ -94,7 +94,7 @@ const dmy = iso => iso.split('-').reverse().join('-');
   ok(/In the bank/i.test(await orow(A).innerText()) && /In the bank/i.test(await orow(D).innerText()) && /Not found/i.test(await orow(other).innerText()), 'Orders tab: ✓ in the bank, ✗ not found for the other ₹999 order');
   // 4. Partner payments tab
   await p.goto(U + 'bank.php?tab=partners');
-  ok(/In the bank/i.test(await p.locator('.bank-table tr', { hasText: pname }).first().innerText()), 'Partner payments: the ₹2,500 recharge is in the bank');
+  ok(/In the bank/i.test(await p.locator('.bank-table tr', { hasText: pname }).filter({ hasText: /2,500/ }).first().innerText()), 'Partner payments: the ₹2,500 recharge is in the bank');
   // 5. the same statement again adds nothing
   await p.goto(U + 'bank.php'); await p.click('#upload summary').catch(() => {});
   await p.setInputFiles('#bankFile', SH + 'bank-test.csv'); await p.waitForSelector('#bankSave:not([hidden])');
