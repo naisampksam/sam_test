@@ -121,6 +121,12 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
     ok(await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `product form fits a phone (${scheme})`);
   }
   await t.screenshot({ path: __dirname + '/shots/pproduct.png', fullPage: true });
+  // choosing a T-shirt picks its first colour, so “Make it here” shows the designer at once (also after Upload photos)
+  await t.goto(U + 'partner/designs.php?new=1');
+  await t.selectOption('#pdTshirt', { index: 2 });
+  ok(await t.locator('#pdColors input:checked').count() === 1 && await t.locator('[data-studio]').isVisible(), 'T-shirt chosen → a colour is chosen and the designer shows');
+  await t.click('.pt-mk-mode label:has-text("Upload photos")'); await t.click('.pt-mk-mode label:has-text("Make it here")');
+  ok(await t.locator('[data-studio]').isVisible(), 'Upload photos → Make it here: the designer is back');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close();
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED');

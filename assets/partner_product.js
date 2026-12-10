@@ -14,7 +14,8 @@
   function drawColors() {
     var p = byKey[sel.value], cur = cols.dataset.color;
     if (!p) { cols.innerHTML = '<p class="pt-hint">Choose the T-shirt to see its colours.</p>'; sizes.hidden = true; sync(); return; }
-    if (!p.colors.some(function (c) { return c.name === cur; })) cur = p.colors.length === 1 ? p.colors[0].name : '';
+    // a colour is always chosen (the first one until they tap another), so the designer shows straight away
+    if (!p.colors.some(function (c) { return c.name === cur; })) cur = p.colors.length ? p.colors[0].name : '';
     cols.innerHTML = p.colors.map(function (c) {
       return '<label class="pt-sw" title="' + esc(c.name) + '"><input type="radio" name="color" value="' + esc(c.name) + '"' + (cur === c.name ? ' checked' : '') + ' required>'
         + '<i style="--c:' + esc(c.hex || '#ccc') + '"></i><span>' + esc(c.name) + '</span></label>'; }).join('') || '<p class="pt-hint">No colours for this T-shirt.</p>';

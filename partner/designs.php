@@ -119,7 +119,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <label><input type="radio" name="mk_mode" value="upload"><span>Upload photos</span></label>
   </div>
   <div id="pdMake">
-    <p class="pt-hint" id="pdPick">Choose the T-shirt and colour above — then add your design or text on it.</p>
+    <p class="pt-hint" id="pdPick">Choose the T-shirt and tap a colour (under “T-shirt”) — the designer opens here to add your design or text.</p>
     <?php require __DIR__ . '/../inc/partner_studio_markup.php'; ?>
     <p class="pt-hint">Only the finished mock-up is saved (small, to keep space). Send the print file by Google Drive link below.</p>
   </div>
