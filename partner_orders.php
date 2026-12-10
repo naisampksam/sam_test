@@ -143,7 +143,7 @@ require __DIR__ . '/inc/header.php';
 
 <?php $readyIds = [];
 if ($tab === 'new') { // ready = Shopify product linked, sizes known and money OK: these can be ticked and accepted together
-    foreach ($rows as $x) { if (!partner_order_ready($x)) continue; $pp = partner_by_id((int)$x['partner_id']); [, $qt] = partner_quote($pp, $x['items'], (string)$x['payment_type'], partner_dest($x)); if (!partner_money_block($pp, (float)$qt['total'])) $readyIds[(int)$x['id']] = true; }
+    foreach ($rows as $x) { if (!partner_order_ready($x)) continue; $pp = partner_by_id((int)$x['partner_id']); [, $qt] = partner_quote($pp, $x['items'], (string)$x['payment_type'], partner_dest($x)); if (!partner_money_block($pp, (float)$qt['total'], (int)$x['id'])) $readyIds[(int)$x['id']] = true; }
 } ?>
 <?php if ($tab === 'new' && $readyIds): ?>
 <form method="post" id="poBulk" class="po-bulk"><?= csrf_field() ?><input type="hidden" name="action" value="accept"><input type="hidden" name="tab" value="new"><input type="hidden" name="partner" value="<?= $partnerF ?: '' ?>"><input type="hidden" name="q" value="<?= h($search) ?>">
@@ -231,7 +231,7 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
     <?php if ($r['status'] === 'new' && $ready):
         $pp = $pcache[$r['partner_id']] ??= partner_by_id((int)$r['partner_id']);
         [, $qt] = partner_quote($pp, $r['items'], (string)$r['payment_type'], partner_dest($r));
-        $block = partner_money_block($pp, (float)$qt['total']); ?>
+        $block = partner_money_block($pp, (float)$qt['total'], (int)$r['id']); ?>
       <div class="po-money <?= $block ? 'warn' : '' ?>">Charge <b>₹<?= h(inr_number((float)$qt['total'], 2)) ?></b> · <?= h(PARTNER_PAY_MODES[$pp['pay_mode']] ?? '') ?><?= $block ? '<br>⚠ ' . h($block) : ' · ✓ money OK' ?></div>
       <?php // payments the partner sent and Looma has not checked yet: confirm them right here (then the order can be accepted)
       $payQ = $payCache[$r['partner_id']] ??= q("SELECT * FROM partner_ledger WHERE partner_id = ? AND kind = 'payment' AND status = 'pending' ORDER BY id", [$r['partner_id']])->fetchAll();

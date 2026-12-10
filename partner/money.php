@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $minPay = 0.0;
         if ($pf && $pf['status'] === 'new') {
             [, $qq] = partner_quote($p, $pf['items'], (string)$pf['payment_type'], partner_dest($pf));
-            $minPay = max(0, round((float)$qq['total'] - partner_account($p)['balance'], 2));
+            $minPay = max(0, round((float)$qq['total'] - (partner_account($p)['balance'] - partner_held($p, (int)$pf['id'])['amount']), 2));
         }
         $paidAmt = (float)str_replace([',', '₹', ' '], '', (string)($_POST['amount'] ?? ''));
         $err = $minPay > 0 && $paidAmt < $minPay - 0.004 ? 'Order ' . $pf['ref'] . ' needs at least ₹' . inr_number($minPay, 2) . '.' : partner_payment_send($pu, $_POST, $_FILES['proof'] ?? null, (int)($_POST['po'] ?? 0) ?: null);
@@ -79,7 +79,7 @@ $suggest = '';
 $minPay = 0.0;
 if ($poFor) {
     [, $qt] = partner_quote($p, $poFor['items'], (string)$poFor['payment_type'], partner_dest($poFor));
-    $minPay = max(0, round((float)$qt['total'] - $a['balance'], 2));
+    $minPay = $poFor['status'] === 'new' ? max(0, round((float)$qt['total'] - ($a['balance'] - partner_held($p, (int)$poFor['id'])['amount']), 2)) : 0.0;
     $suggest = (string)$minPay;
 } elseif ($a['due'] > 0) {
     $suggest = (string)$a['due'];
@@ -122,9 +122,11 @@ partner_head($vTitle, 'money', $pu);
 <h1 class="pt-title"><?= h($vTitle) ?></h1>
 <?php if ($errors): ?><div class="pt-note err" role="alert"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
 
-<section class="pt-card pt-balance <?= $a['balance'] < 0 ? 'neg' : '' ?>">
-  <small><?= $a['balance'] < 0 ? 'You owe Looma' : (partner_prepays($p) ? 'Wallet balance' : 'Your money with Looma') ?></small>
-  <b>₹<?= h(inr_number(abs($a['balance']), 2)) ?></b>
+<?php $showBal = partner_prepays($p) ? $a['free'] : $a['balance']; ?>
+<section class="pt-card pt-balance <?= $showBal < 0 ? 'neg' : '' ?>">
+  <small><?= partner_prepays($p) ? ($showBal < 0 ? ($a['balance'] < 0 ? 'You owe Looma (with waiting orders)' : 'Short for your waiting orders') : 'Wallet balance — free to use') : ($a['balance'] < 0 ? 'You owe Looma' : 'Your money with Looma') ?></small>
+  <b><?= $showBal < 0 ? '−' : '' ?>₹<?= h(inr_number(abs($showBal), 2)) ?></b>
+  <?php if ($a['held_n']): ?><span class="pt-sub pt-held">🔒 ₹<?= h(inr_number($a['held'], 2)) ?> held for <?= $a['held_n'] ?> order<?= $a['held_n'] === 1 ? '' : 's' ?> waiting for Looma<?= partner_prepays($p) ? ' (in wallet ₹' . h(inr_number($a['balance'], 2)) . ')' : '' ?>. If Looma doesn’t accept an order, its money is free again.</span><?php endif; ?>
   <span class="pt-sub"><?= h(PARTNER_PAY_MODES[$p['pay_mode']] ?? '') ?><?php if ($p['pay_mode'] === 'credit'): ?> · limit ₹<?= h(inr_number((float)$p['credit_limit'])) ?>, pay within <?= (int)$p['credit_days'] ?> days<?php endif; ?></span>
   <?php if ($a['overdue']): ?><span class="pt-note err">Payment overdue since <?= h(fmt_date($a['due_by'])) ?> — new orders wait until it is paid.</span>
   <?php elseif ($a['due'] > 0 && $a['due_by']): ?><span class="pt-sub">Pay by <b><?= h(fmt_date($a['due_by'])) ?></b></span><?php endif; ?>

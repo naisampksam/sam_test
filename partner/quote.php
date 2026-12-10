@@ -41,4 +41,4 @@ $tax = round((float)$t['tax_total'] + (float)($t['ship_tax'] ?? 0), 2);
 $acct = partner_account($p);
 echo json_encode(['total' => round((float)$t['total'], 2), 'pcs' => array_sum(array_column($items, 'qty')), 'pincode' => (bool)preg_match('/^[1-9]\d{5}$/', $pin),
     'lines' => $bill, 'subtotal' => round((float)$t['subtotal'], 2), 'gst' => $tax, 'gst_on' => (bool)$p['gst_add'], 'round' => round((float)$t['round_off'], 2),
-    'wallet' => $p['pay_mode'] === 'wallet' ? round((float)$acct['balance'], 2) : null], JSON_UNESCAPED_UNICODE);
+    'wallet' => $p['pay_mode'] === 'wallet' ? round((float)$acct['free'], 2) : null, 'held' => $p['pay_mode'] === 'wallet' ? round((float)$acct['held'], 2) : 0], JSON_UNESCAPED_UNICODE);

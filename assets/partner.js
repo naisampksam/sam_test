@@ -184,7 +184,7 @@
       + (Math.abs(q.round) >= 0.01 ? '<tr><td>Round off</td><td>' + (q.round > 0 ? '+' : '−') + inr(Math.abs(q.round)) + '</td></tr>' : '')
       + '<tr class="pt-bill-total"><td>Order total</td><td>' + inr(q.total) + '</td></tr></tfoot></table>'
       + (!q.pincode ? '<p class="pt-hint">Shipping is counted as outside Kerala until the customer’s pincode is typed.</p>' : '')
-      + (after !== null ? '<p class="pt-bill-wallet">Wallet ' + inr(q.wallet) + ' → after this order <b class="' + (after < 0 ? 'neg' : '') + '">' + (after < 0 ? '−' : '') + inr(Math.abs(after)) + '</b>' + (after < 0 ? '<br><small>Recharge ' + inr(-after) + ' so Looma can accept it.</small>' : '') + '</p>' : '');
+      + (after !== null ? '<p class="pt-bill-wallet">Wallet ' + inr(q.wallet) + (q.held > 0 ? ' <small>(after ' + inr(q.held) + ' held for your waiting orders)</small>' : '') + ' → after this order <b class="' + (after < 0 ? 'neg' : '') + '">' + (after < 0 ? '−' : '') + inr(Math.abs(after)) + '</b>' + (after < 0 ? '<br><small>Recharge ' + inr(-after) + ' so Looma can accept it.</small>' : '') + '</p>' : '');
   }
   if (totalEl) totalEl.addEventListener('click', function () {
     if (!lastQ || !(lastQ.total > 0)) return;

@@ -1214,3 +1214,6 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-bill tfoot .pt-bill-total td { color: var(--text); font-weight: 800; font-size: 18px; border-top: 2px solid var(--text); padding-top: 10px; }
 .pt-bill-wallet { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 14px; }
 .pt-bill-wallet b.neg { color: var(--err, #dc2626); }
+/* money held for orders waiting for Looma */
+.pt-held { display: block; margin-top: 4px; font-size: 13px; opacity: .85; }
+.pt-wallet small { font-weight: 500; opacity: .75; }

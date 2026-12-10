@@ -119,8 +119,10 @@ const CSV = __dirname + '/shots/pux-bulk.csv';
   await t.reload();
   ok(await t.locator('.pt-start').count() === 0, 'all done → the checklist goes away');
 
-  // 6. COD money: wallet money is not paid out
+  // 6. COD money: wallet money is not paid out (first with no order waiting, so nothing is held)
   sql(`UPDATE partner_ledger SET status = 'ok' WHERE partner_id = ${pid}`);
+  const waitIds = sql(`SELECT IFNULL(GROUP_CONCAT(id), '') FROM partner_orders WHERE partner_id = ${pid} AND status = 'new'`);
+  if (waitIds) sql(`UPDATE partner_orders SET status = 'rejected' WHERE id IN (${waitIds})`);
   await t.goto(U + 'partner/money.php');
   ok(/Nothing to pay out yet/.test(await t.locator('.pt-acts a[href*="v=payout"]').innerText()) && await t.locator('button:has-text("Ask for payout")').count() === 0, 'wallet money only: “Get COD money — nothing to pay out”, no payout form');
   ok(/in your wallet is for your orders/.test(await t.locator('[data-panel=payout] .pt-sub').allInnerTexts().then(x => x.join(' '))), '…“the money in your wallet is for your orders”');
@@ -129,6 +131,16 @@ const CSV = __dirname + '/shots/pux-bulk.csv';
   sql(`INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_at) VALUES (${pid}, 'cod', 300, 'ok', 'ux cod', NOW())`);
   await t.reload();
   ok(/₹300\.00 ready/.test(await t.locator('.pt-acts a[href*="v=payout"]').innerText()) && await t.locator('[data-panel=payout] form [name=amount]').inputValue() === '300', 'COD received ₹300 → “₹300 ready”, payout form with ₹300');
+  // orders sent but not accepted yet: their money is held at once — less to use or pay out
+  if (waitIds) {
+    sql(`UPDATE partner_orders SET status = 'new' WHERE id IN (${waitIds})`);
+    const acct = JSON.parse(execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; require "${ROOT}/inc/partners.php"; require "${ROOT}/inc/partner_money.php"; echo json_encode(partner_account(partner_by_id(${pid})));'`).toString());
+    await t.reload();
+    ok(acct.held > 0 && Math.abs(acct.free - (acct.balance - acct.held)) < 0.01 && /held for \d+ orders? waiting for Looma/.test(await t.locator('.pt-balance').innerText())
+      && new RegExp('₹' + Math.abs(acct.free).toLocaleString('en-IN', { minimumFractionDigits: 2 }).replace(/[.,]/g, '\\$&')).test(await t.locator('.pt-balance b').innerText()),
+      `waiting orders hold their money at once: wallet ₹${acct.balance} − held ₹${acct.held} = free ₹${acct.free} shown`);
+    ok(acct.cod_available <= Math.max(0, acct.free) + 0.01, 'held money can’t be paid out as COD');
+  }
 
   // Money: Get COD money, Statement and Excel each open their own page (with ‹ Money)
   await t.goto(U + 'partner/money.php');

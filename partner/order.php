@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $short = 0.0;
         if (partner_prepays($p)) {
             [, $sq] = partner_quote($p, $saved['items'], (string)$saved['payment_type'], partner_dest($saved));
-            $short = round((float)$sq['total'] - partner_account($p)['balance'], 2);
+            $short = round((float)$sq['total'] - (partner_account($p)['balance'] - partner_held($p, (int)$newId)['amount']), 2); // earlier waiting orders come first
         }
         flash($po ? $saved['ref'] . ' updated.' : ($short > 0.004 ? $saved['ref'] . ' saved. It goes to Looma once your wallet has the money.'
             : '✓ ' . $saved['ref'] . ' sent to Looma. Follow it here: accepted → printing → shipped.'));
@@ -142,20 +142,21 @@ if (!$editing):
   <?php if ((float)$qt['tax_total'] > 0): ?><div class="pt-row"><span class="pt-row-main"><span>GST</span></span><span class="pt-row-end">₹<?= h(inr_number((float)$qt['tax_total'], 2)) ?></span></div><?php endif; ?>
   <div class="pt-row tot"><span class="pt-row-main"><b>Total</b></span><span class="pt-row-end"><b>₹<?= h(inr_number($total, 2)) ?></b><?= $bill ? '<small>' . ((float)$bill['paid'] >= (float)$bill['total'] - 0.005 ? 'Paid' : 'Due') . '</small>' : '' ?></span></div>
 </section>
-<?php if ($po['status'] === 'new' && partner_prepays($p) && $acct['balance'] < $total - 0.004):
-    $need = round($total - $acct['balance'], 2); ?>
+<?php $heldBefore = $po['status'] === 'new' ? partner_held($p, $id) : ['amount' => 0.0, 'n' => 0]; $freeFor = round($acct['balance'] - $heldBefore['amount'], 2);
+  if ($po['status'] === 'new' && partner_prepays($p) && $freeFor < $total - 0.004):
+    $need = round($total - $freeFor, 2); ?>
   <?php if (($acct['pending_in'] ?? 0) > 0): ?>
   <div class="pt-note pt-paysent" role="status">💳 <b>Your payment of ₹<?= h(inr_number((float)$acct['pending_in'], 2)) ?> is with Looma for checking.</b> This order goes ahead by itself once it is confirmed<?= (float)$acct['pending_in'] < $need - 0.004 ? ' — it is still ₹' . h(inr_number($need - (float)$acct['pending_in'], 2)) . ' short, so recharge the rest.' : '.' ?></div>
   <?php endif; ?>
   <?php if (($acct['pending_in'] ?? 0) < $need - 0.004): ?>
   <section class="pt-card pt-recharge">
     <b>Recharge ₹<?= h(inr_number(partner_round_up($need))) ?> to send this order</b>
-    <span class="pt-sub"><?= $acct['balance'] < 0 ? 'You owe ₹' . h(inr_number(-$acct['balance'], 2)) : 'Wallet ₹' . h(inr_number($acct['balance'], 2)) ?> · this order ₹<?= h(inr_number($total, 2)) ?>. Looma accepts it once the money is in your wallet.</span>
+    <span class="pt-sub"><?= $acct['balance'] < 0 ? 'You owe ₹' . h(inr_number(-$acct['balance'], 2)) : 'Wallet ₹' . h(inr_number($acct['balance'], 2)) ?><?= $heldBefore['n'] ? ' · ₹' . h(inr_number($heldBefore['amount'], 2)) . ' held for your earlier waiting order' . ($heldBefore['n'] === 1 ? '' : 's') : '' ?> · this order ₹<?= h(inr_number($total, 2)) ?>. Looma accepts it once the money is in your wallet.</span>
     <div class="pt-recharge-acts"><a class="pt-btn filled" href="#" data-recharge>Recharge now</a>
       <a class="pt-btn tinted" href="<?= h(base_url('partner/money.php?po=' . $id)) ?>">I already paid</a></div>
   </section>
   <?php endif; ?>
-  <?php partner_recharge_dialog($p, $need, $total, $acct['balance'], $po['ref'], $id, !empty($_GET['recharge'])); ?>
+  <?php partner_recharge_dialog($p, $need, $total, $freeFor, $po['ref'], $id, !empty($_GET['recharge'])); ?>
 <?php endif; endif; ?>
 
 </div><div class="pt-col">
@@ -216,8 +217,8 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
 <?php if ($po): ?><a class="pt-back" href="?id=<?= $id ?>">‹ <?= h($po['ref']) ?></a><?php else: ?><a class="pt-back" href="<?= h(base_url('partner/index.php')) ?>" data-leave>‹ Orders</a><?php endif; ?>
 <div class="pt-head"><h1 class="pt-title"><?= $po ? 'Change ' . h($po['ref']) : 'New order' ?></h1>
 <?php if (!$po && $designs): ?><a class="pt-btn tinted pt-small" href="<?= h(base_url('partner/bulk.php')) ?>" data-leave>📄 Upload Excel</a><?php endif; ?></div>
-<?php if (!$po && partner_prepays($p)): $wal = partner_account($p)['balance']; ?>
-  <div class="pt-wallet<?= $wal <= 0 ? ' low' : '' ?>"><span>👛 Wallet <b>₹<?= h(inr_number(max(0, $wal), 2)) ?></b></span>
+<?php if (!$po && partner_prepays($p)): $wa = partner_account($p); $wal = $wa['free']; ?>
+  <div class="pt-wallet<?= $wal <= 0 ? ' low' : '' ?>"><span>👛 Wallet <b>₹<?= h(inr_number(max(0, $wal), 2)) ?></b><?= $wa['held_n'] ? ' <small>(₹' . h(inr_number($wa['held'], 2)) . ' held for ' . $wa['held_n'] . ' waiting order' . ($wa['held_n'] === 1 ? '' : 's') . ')</small>' : '' ?></span>
     <a href="<?= h(base_url('partner/money.php#recharge')) ?>">Recharge</a></div>
 <?php endif; ?>
 <?php if ($errors): ?><div class="pt-note err" role="alert"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>

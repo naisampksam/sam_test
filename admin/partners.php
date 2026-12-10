@@ -175,6 +175,7 @@ $portal = partner_portal_url();
   <div class="pm-stats">
     <a class="pm-stat <?= $acct['balance'] < 0 ? 'neg' : 'pos' ?>" href="?id=<?= $id ?>&t=money" data-tab="money"><small>Balance with Looma</small>
       <b><?= $acct['balance'] < 0 ? '−' : '' ?>₹<?= h(inr_number(abs($acct['balance']), 2)) ?></b>
+      <?php if ($acct['held_n']): ?><span class="small">🔒 ₹<?= h(inr_number($acct['held'], 2)) ?> held for <?= $acct['held_n'] ?> waiting order<?= $acct['held_n'] === 1 ? '' : 's' ?> · free ₹<?= h(inr_number($acct['free'], 2)) ?></span><?php endif; ?>
       <span class="small"><?= $acct['balance'] < 0 ? ($acct['overdue'] ? '<b class="err-text">overdue</b> since ' . h(fmt_date((string)$acct['due_by'])) : 'due from them' . ($acct['due_by'] ? ' by ' . h(fmt_date((string)$acct['due_by'])) : '')) : 'theirs, with Looma' ?></span></a>
     <a class="pm-stat <?= (int)$st['waiting'] ? 'due' : '' ?>" href="<?= h(base_url('partner_orders.php?partner=' . $id)) ?>"><small>Orders waiting</small><b><?= (int)$st['waiting'] ?></b>
       <span class="small"><?= (int)$st['changes'] ? (int)$st['changes'] . ' change request(s) · ' : '' ?><?= (int)$st['month'] ?> accepted this month</span></a>

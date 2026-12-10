@@ -95,6 +95,7 @@ require __DIR__ . '/inc/header.php';
     <div class="row-between"><strong><?= h($p['name']) ?></strong><span class="small muted"><?= h(PARTNER_PAY_MODES[$p['pay_mode']] ?? '') ?></span></div>
     <div class="pm-bal <?= $a['balance'] < 0 ? 'neg' : '' ?>">₹<?= h(inr_number($a['balance'], 2)) ?></div>
     <div class="small"><?= $a['balance'] < 0 ? 'Due from them' : 'With Looma (theirs)' ?><?= $a['overdue'] ? ' · <b class="err-text">overdue since ' . h(fmt_date($a['due_by'])) . '</b>' : '' ?>
+      <?= $a['held_n'] ? ' · 🔒 ₹' . h(inr_number($a['held'])) . ' held for ' . $a['held_n'] . ' waiting order' . ($a['held_n'] === 1 ? '' : 's') : '' ?>
       <?= $a['pending_in'] ? ' · ₹' . h(inr_number($a['pending_in'])) . ' to confirm' : '' ?><?= $a['pending_out'] ? ' · ₹' . h(inr_number($a['pending_out'])) . ' payout asked' : '' ?></div>
   </a>
 <?php endforeach; ?>

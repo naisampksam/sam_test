@@ -367,7 +367,36 @@ function gstin_state(string $gstin): ?string
 
 // ---------------------------------------------------------------- the account
 
-/** Balance and what is due: ['balance' (+ = in their favour), 'due', 'overdue' (bool), 'oldest_due' date, 'pending_in', 'pending_out', 'available']. */
+/**
+ * Money held for orders they sent that Looma has not accepted yet (oldest first), so the same wallet money can't be
+ * used twice. $beforePo: only the orders sent before that one (what comes ahead of it); null = all waiting orders.
+ * Returns ['amount', 'n']. Orders still missing a T-shirt / size (Shopify) hold nothing until they are complete.
+ */
+function partner_held(array $p, ?int $beforePo = null): array
+{
+    $amt = 0.0;
+    $n = 0;
+    foreach (q("SELECT * FROM partner_orders WHERE partner_id = ? AND status = 'new'" . ($beforePo ? ' AND id < ' . (int)$beforePo : '') . ' ORDER BY id', [$p['id']])->fetchAll() as $po) {
+        $po['items'] = json_decode($po['items'] ?: '[]', true) ?: [];
+        if (!partner_order_ready_safe($po)) {
+            continue;
+        }
+        try {
+            [, $t] = partner_quote($p, $po['items'], (string)$po['payment_type'], partner_dest($po));
+        } catch (Throwable $e) {
+            continue;
+        }
+        $amt += (float)$t['total'];
+        $n++;
+    }
+    return ['amount' => round($amt, 2), 'n' => $n];
+}
+
+/**
+ * Balance and what is due: ['balance' (+ = in their favour, from the statement), 'held' (for orders waiting for
+ * Looma), 'free' (= balance − held: what they can still use), 'due', 'overdue' (bool), 'oldest_due' date,
+ * 'pending_in', 'pending_out', 'available'].
+ */
 function partner_account(array $p): array
 {
     $r = q("SELECT
@@ -384,11 +413,14 @@ function partner_account(array $p): array
     $oldest = $unpaid['d'] ?: null;
     $days = ['daily' => 1, 'credit' => max(1, (int)$p['credit_days'])][$p['pay_mode']] ?? 0;
     $overdue = $oldest !== null && $oldest <= date('Y-m-d', strtotime('-' . $days . ' days'));
-    return ['balance' => $bal, 'due' => round(max(0, -$bal), 2), 'overdue' => $overdue, 'oldest_due' => $oldest,
+    $held = partner_held($p);
+    return ['balance' => $bal, 'held' => $held['amount'], 'held_n' => $held['n'], 'free' => round($bal - $held['amount'], 2),
+        'due' => round(max(0, -$bal), 2), 'overdue' => $overdue, 'oldest_due' => $oldest,
         'due_by' => $oldest ? date('Y-m-d', strtotime($oldest . ' +' . $days . ' days')) : null,
-        'pending_in' => (float)$r['pin'], 'pending_out' => (float)$r['pout'], 'available' => round(max(0, $bal - (float)$r['pout']), 2),
-        // cash-on-delivery money Looma collected for them and has not paid out yet (wallet recharges are not COD money)
-        'cod_available' => round(max(0, min($bal - (float)$r['pout'], (float)$r['codin'] - (float)$r['paidout'])), 2)];
+        'pending_in' => (float)$r['pin'], 'pending_out' => (float)$r['pout'], 'available' => round(max(0, $bal - $held['amount'] - (float)$r['pout']), 2),
+        // cash-on-delivery money Looma collected for them and has not paid out yet (wallet recharges are not COD money);
+        // money held for their waiting orders can't be paid out
+        'cod_available' => round(max(0, min($bal - $held['amount'] - (float)$r['pout'], (float)$r['codin'] - (float)$r['paidout'])), 2)];
 }
 
 /** Put the money they have with Looma against their oldest unpaid bills (so the bills show paid). */
@@ -419,23 +451,27 @@ function partner_settle(int $partnerId): void
  * Can Looma accept an order of ₹$amount for this partner now? null = yes, else why not.
  * Wallet / per order: enough money with Looma. Daily bill: yesterday's bill paid. Credit: not overdue, within the limit.
  */
-function partner_money_block(array $p, float $amount): ?string
+function partner_money_block(array $p, float $amount, ?int $poId = null): ?string
 {
     $a = partner_account($p);
-    $need = round($amount - $a['balance'], 2);
+    // orders sent before this one come first: their money is held (a new order: every waiting order)
+    $held = $poId ? partner_held($p, $poId) : ['amount' => $a['held'], 'n' => $a['held_n']];
+    $free = round($a['balance'] - $held['amount'], 2);
+    $need = round($amount - $free, 2);
     switch ($p['pay_mode']) {
         case 'credit':
             if ($a['overdue']) {
                 return 'Payment overdue since ' . fmt_date($a['due_by']) . ' (₹' . inr_number($a['due']) . ' due).';
             }
-            if ((float)$p['credit_limit'] > 0 && -$a['balance'] + $amount > (float)$p['credit_limit'] + 0.004) {
-                return 'Over the credit limit of ₹' . inr_number((float)$p['credit_limit']) . ' (₹' . inr_number($a['due']) . ' due + this order ₹' . inr_number($amount) . ').';
+            if ((float)$p['credit_limit'] > 0 && -$free + $amount > (float)$p['credit_limit'] + 0.004) {
+                return 'Over the credit limit of ₹' . inr_number((float)$p['credit_limit']) . ' (₹' . inr_number($a['due']) . ' due' . ($held['n'] ? ' + ₹' . inr_number($held['amount']) . ' for ' . $held['n'] . ' earlier waiting order' . ($held['n'] === 1 ? '' : 's') : '') . ' + this order ₹' . inr_number($amount) . ').';
             }
             return null;
         case 'daily':
             return $a['overdue'] ? 'Earlier day’s bill not paid yet (₹' . inr_number($a['due']) . ' due).' : null;
         default: // wallet, per_order
-            return $need > 0.004 ? 'Needs ₹' . inr_number($need, 2) . ' more with Looma (balance ₹' . inr_number($a['balance'], 2) . ', order ₹' . inr_number($amount, 2) . ').' : null;
+            return $need > 0.004 ? 'Needs ₹' . inr_number($need, 2) . ' more with Looma (balance ₹' . inr_number($a['balance'], 2)
+                . ($held['n'] ? ', ₹' . inr_number($held['amount'], 2) . ' held for ' . $held['n'] . ' earlier waiting order' . ($held['n'] === 1 ? '' : 's') : '') . ', order ₹' . inr_number($amount, 2) . ').' : null;
     }
 }
 

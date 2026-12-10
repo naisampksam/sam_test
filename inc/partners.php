@@ -1415,7 +1415,7 @@ function partner_order_accept(int $id, bool $override = false): array
         return [null, $se];
     }
     [, $qt] = partner_quote($p, $po['items'], (string)$po['payment_type'], partner_dest($po));
-    if (!($override && cap('partners')) && ($why = partner_money_block($p, (float)$qt['total']))) {
+    if (!($override && cap('partners')) && ($why = partner_money_block($p, (float)$qt['total'], (int)$po['id']))) {
         return [null, [$why . (cap('partners') ? ' Tick “Accept anyway” to go ahead.' : ' Ask the admin or someone who manages partners.')]];
     }
     $address = trim((string)$po['ship_address']) . ($po['landmark'] !== '' ? "\nLandmark: " . $po['landmark'] : '');

@@ -87,9 +87,11 @@ $first = explode(' ', trim((string)($pu['name'] ?: $pu['username'])))[0];
 <div class="pt-home">
 <section class="pt-hero" aria-label="Overview">
   <div class="pt-hello"><small><?= h($hello) ?> 👋</small><b>Hi, <?= h($first) ?></b></div>
-  <a class="pt-walletcard<?= $acctHome['balance'] < 0 ? ' neg' : '' ?>" href="<?= h(base_url('partner/money.php' . (partner_prepays($p) ? '#recharge' : ''))) ?>">
-    <span><small><?= $acctHome['balance'] < 0 ? 'You owe Looma' : (partner_prepays($p) ? 'Wallet balance' : 'Balance') ?></small>
-      <b><?= $acctHome['balance'] < 0 ? '−' : '' ?>₹<?= h(inr_number(abs($acctHome['balance']), 2)) ?></b>
+  <?php $homeBal = partner_prepays($p) ? $acctHome['free'] : $acctHome['balance']; ?>
+  <a class="pt-walletcard<?= $homeBal < 0 ? ' neg' : '' ?>" href="<?= h(base_url('partner/money.php' . (partner_prepays($p) ? '#recharge' : ''))) ?>">
+    <span><small><?= $homeBal < 0 ? (partner_prepays($p) && $acctHome['balance'] >= 0 ? 'Short for waiting orders' : 'You owe Looma') : (partner_prepays($p) ? 'Wallet balance' : 'Balance') ?></small>
+      <b><?= $homeBal < 0 ? '−' : '' ?>₹<?= h(inr_number(abs($homeBal), 2)) ?></b>
+      <?php if ($acctHome['held_n']): ?><small class="pt-held">🔒 ₹<?= h(inr_number($acctHome['held'], 2)) ?> held for <?= $acctHome['held_n'] ?> waiting order<?= $acctHome['held_n'] === 1 ? '' : 's' ?></small><?php endif; ?>
       <em><?= h($p['name']) ?></em></span>
     <span class="go"><?= partner_prepays($p) ? 'Recharge' : ($acctHome['balance'] < 0 ? 'Pay' : 'Money') ?> ›</span></a>
   <nav class="pt-quick" aria-label="Quick actions">
@@ -129,7 +131,8 @@ if ($doneN < count($steps)): ?>
   <a class="pt-stat" href="?tab=new"><small>Waiting for Looma</small><b><?= $counts['new'] ?></b></a>
   <a class="pt-stat" href="?tab=progress"><small>In progress</small><b><?= $counts['progress'] ?></b></a>
   <a class="pt-stat" href="?tab=shipped"><small>Shipped this month</small><b><?= $shippedMonth ?></b></a>
-  <a class="pt-stat bal <?= $acct['balance'] < 0 ? 'neg' : '' ?>" href="<?= h(base_url('partner/money.php')) ?>"><small><?= $acct['balance'] < 0 ? 'You owe' : 'Balance' ?></small><b>₹<?= h(inr_number(abs($acct['balance']))) ?></b></a>
+  <?php $statBal = partner_prepays($p) ? $acct['free'] : $acct['balance']; ?>
+  <a class="pt-stat bal <?= $statBal < 0 ? 'neg' : '' ?>" href="<?= h(base_url('partner/money.php')) ?>"><small><?= $statBal < 0 ? 'You owe' : (partner_prepays($p) ? 'Free in wallet' : 'Balance') ?></small><b>₹<?= h(inr_number(abs($statBal))) ?></b></a>
 </div>
 <?php endif; ?>
 <form class="pt-search" method="get" role="search">
