@@ -1184,3 +1184,10 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-codopt { padding: 14px; display: grid; gap: 8px; align-content: start; }
 .pt-codopt h3 { margin: 0; font-size: 1.05rem; color: var(--text); }
 .pt-bankline { margin: 0; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.pt-codform { display: grid; gap: 10px; }
+.pt-codopt { display: flex; gap: 12px; align-items: center; cursor: pointer; border: 2px solid transparent; }
+.pt-codopt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.pt-codopt input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.pt-codopt span { display: grid; gap: 2px; min-width: 0; }
+.pt-codopt small { color: var(--muted); overflow-wrap: anywhere; }
+.pt-bankform[hidden], [data-bankform][hidden] { display: none; }

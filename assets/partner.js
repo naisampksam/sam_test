@@ -216,10 +216,9 @@
   if (draft && (!draft.t || Date.now() - draft.t > 7 * 864e5)) draft = null; // a week old: forget it
   (draft && draft.lines && draft.lines.length ? draft.lines : (LINES.length ? LINES : [{}])).forEach(function (ln) { add(ln); });
   document.getElementById('ptAddLine').addEventListener('click', function () {
-    // same design and T-shirt as the last line: usually only the colour changes
-    var last = box.lastElementChild, d = last && last.querySelector('.pt-tile input:checked'), t = last && last.querySelector('[data-tshirt]');
-    var el = add({ design_id: d ? d.value : '', tshirt: t ? t.value : '' });
-    if (last && last.classList.contains('fixed')) fix(el, false); // a second line is usually another colour: show the choices
+    // a fresh line: the partner picks the product for it (search, or ▦ All)
+    var el = add({});
+    var q = el.querySelector('.pt-psq'); if (q) setTimeout(function () { q.focus({ preventScroll: true }); }, 300);
     el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   });
   box.addEventListener('click', function (e) {

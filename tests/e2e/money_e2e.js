@@ -144,20 +144,26 @@ const ROOT = __dirname + '/../..';
   ok(/₹1,069\.00/.test(await t.locator('.pt-balance b').innerText()), 'partner balance 70 + COD 999 = ₹1,069');
   ok(/₹999\.00 ready/.test(await t.locator('.pt-acts a[href*="v=payout"]').innerText()), 'Money tiles: “Get COD money — ₹999 ready” (only the COD money, not the ₹70 wallet)');
   await Promise.all([t.waitForNavigation(), t.click('.pt-acts a[href*="v=payout"]')]);
-  // two choices: to my bank account (added once) or move to my wallet
-  ok(/To my bank account/.test(await t.locator('main').innerText()) && /Move to my wallet/.test(await t.locator('main').innerText()) && await t.locator('button:has-text("Send to my bank")').count() === 0, 'Get COD money: “To my bank account” (add it first) and “Move to my wallet”');
-  await t.fill('[name=bank_name]', 'Money Co'); await t.fill('[name=bank_account]', '123456789012'); await t.fill('[name=bank_account2]', '123456789000'); await t.fill('[name=bank_ifsc]', 'FDRL0001234');
-  await Promise.all([t.waitForNavigation(), t.click('button:has-text("Save bank account")')]);
-  ok(/not the same/.test(await t.locator('.pt-note.err').innerText()), 'account number typed twice must match');
-  await t.fill('[name=bank_account2]', '123456789012'); await t.fill('[name=bank_account]', '123456789012');
-  await Promise.all([t.waitForNavigation(), t.click('button:has-text("Save bank account")')]);
-  ok(/A\/c ••••9012 · IFSC FDRL0001234/.test(await t.locator('.pt-bankline').innerText()) && await t.locator('[name=bank_account]').count() === 0 && /To change it, message Looma/.test(await t.locator('main').innerText()), 'bank account saved once: shown masked, no form any more');
-  // move ₹100 to the wallet first (at once), then the rest to the bank
-  await t.locator('form:has([value=to_wallet]) [name=amount]').fill('100');
-  await Promise.all([t.waitForNavigation(), t.click('button:has-text("Move to wallet")')]);
+  // each time they choose: their bank account or their wallet (nothing goes anywhere by itself)
+  ok(/Where should this money go/.test(await t.locator('main').innerText()) && await t.locator('[name=to][value=bank]').count() === 1 && await t.locator('[name=to][value=wallet]').count() === 1, 'Get COD money: choose “My bank account” or “My wallet” each time');
+  // ₹100 to the wallet: no bank details asked
+  await t.check('[name=to][value=wallet]');
+  ok(await t.locator('[data-bankform]').isHidden() && /Move to my wallet/.test(await t.locator('#ptCodGo').innerText()), 'wallet chosen: no bank details asked, button “Move to my wallet”');
+  await t.fill('#ptCod [name=amount]', '100');
+  await Promise.all([t.waitForNavigation(), t.click('#ptCodGo')]);
   ok(/moved to your wallet/.test(await t.locator('.pt-note').first().innerText()) && /₹899\.00/.test(await t.locator('.pt-codready b').innerText()), 'move ₹100 to the wallet: COD money ready now ₹899');
-  await Promise.all([t.waitForNavigation(), t.click('button:has-text("Send to my bank")')]);
-  ok(/FDRL0001234/.test(sql(`SELECT note FROM partner_ledger WHERE kind = 'payout' AND status = 'pending' ORDER BY id DESC LIMIT 1`)) && sql(`SELECT amount FROM partner_ledger WHERE kind = 'payout' AND status = 'pending' ORDER BY id DESC LIMIT 1`) === '899.00', 'payout of ₹899 asked to the saved bank account (Looma sees the full account and IFSC)');
+  // the rest to the bank: the account is asked this first time (typed twice) and then saved
+  await t.check('[name=to][value=bank]');
+  await t.fill('[name=bank_name]', 'Money Co'); await t.fill('[name=bank_account]', '123456789012'); await t.fill('[name=bank_account2]', '123456789000'); await t.fill('[name=bank_ifsc]', 'FDRL0001234');
+  await Promise.all([t.waitForNavigation(), t.click('#ptCodGo')]);
+  ok(/not the same/.test(await t.locator('.pt-note.err').innerText()) && await t.inputValue('[name=bank_name]') === 'Money Co', 'account number typed twice must match (what was typed stays)');
+  await t.fill('[name=bank_account2]', '123456789012');
+  await Promise.all([t.waitForNavigation(), t.click('#ptCodGo')]);
+  ok(/FDRL0001234/.test(sql(`SELECT note FROM partner_ledger WHERE kind = 'payout' AND status = 'pending' ORDER BY id DESC LIMIT 1`)) && sql(`SELECT amount FROM partner_ledger WHERE kind = 'payout' AND status = 'pending' ORDER BY id DESC LIMIT 1`) === '899.00', 'payout of ₹899 asked to that bank account (Looma sees the full account and IFSC)');
+  sql(`INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_at) SELECT partner_id, 'cod', 50, 'ok', 'test cod 2', NOW() FROM partner_ledger WHERE kind = 'payout' ORDER BY id DESC LIMIT 1`);
+  await t.reload();
+  ok(/••••9012/.test(await t.locator('.pt-codopt:has([value=bank])').innerText()) && await t.locator('[name=bank_account]').count() === 0, 'next time: the saved account is shown — not asked again');
+  sql("DELETE FROM partner_ledger WHERE note = 'test cod 2'");
   await a.goto(U + 'partner_money.php');
   const row = a.locator('.pm-row', { hasText: 'payout' });
   await row.locator('[name=ref]').fill('NEFT999'); await row.locator('button[value=paid]').click(); await a.waitForLoadState();

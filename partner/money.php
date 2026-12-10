@@ -32,6 +32,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('partner/money.php?v=payout');
         }
         $errors[] = $err;
+    } elseif (($_POST['action'] ?? '') === 'cod_use') {
+        // each time they choose: to their bank account (details saved the first time) or into their wallet
+        $amt = (float)str_replace([',', '₹', ' '], '', (string)($_POST['amount'] ?? ''));
+        if (($_POST['to'] ?? '') === 'wallet') {
+            $err = partner_cod_to_wallet($pu, $amt);
+            $okMsg = '✓ ₹' . inr_number($amt, 2) . ' moved to your wallet — it pays for your next orders.';
+        } elseif (($_POST['to'] ?? '') === 'bank') {
+            $err = partner_bank(partner_by_id((int)$p['id'])) ? null : partner_bank_save($pu, $_POST);
+            $err = $err ?? partner_payout_request($pu, $amt);
+            $okMsg = '✓ Payout of ₹' . inr_number($amt, 2) . ' asked. Looma transfers it to your bank account.';
+        } else {
+            $err = 'Choose where the money goes: your bank account or your wallet.';
+        }
+        if (!$err) {
+            flash($okMsg);
+            redirect('partner/money.php?v=payout');
+        }
+        $errors[] = $err;
     } elseif (($_POST['action'] ?? '') === 'to_wallet') {
         $err = partner_cod_to_wallet($pu, (float)str_replace([',', '₹', ' '], '', (string)($_POST['amount'] ?? '')));
         if (!$err) {
@@ -50,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 // Recharge on the Money page; Get COD money and Statement each on their own page (money.php?v=…)
 $view = in_array($_GET['v'] ?? '', ['payout', 'statement'], true) ? $_GET['v'] : 'recharge';
-if ($view === 'recharge' && in_array($_POST['action'] ?? '', ['payout', 'to_wallet', 'bank'], true)) {
+if ($view === 'recharge' && in_array($_POST['action'] ?? '', ['payout', 'to_wallet', 'bank', 'cod_use'], true)) {
     $view = 'payout';
 }
 $a = partner_account($p);
@@ -183,41 +201,40 @@ partner_head($vTitle, 'money', $pu);
 <?php $bank = partner_bank(partner_by_id((int)$p['id'])); $codFmt = h((string)$a['cod_available']); ?>
 <section class="pt-card pt-codready"><small>COD money ready</small><b>₹<?= h(inr_number($a['cod_available'], 2)) ?></b>
   <span class="pt-sub">Cash your customers paid on delivery, sent to Looma by the courier.</span></section>
-<div class="pt-codopts">
-  <section class="pt-card pt-codopt" aria-labelledby="codBank">
-    <h3 id="codBank">🏦 To my bank account</h3>
-    <?php if (!$bank): ?>
-      <p class="pt-sub">Add your bank account once — every COD payout goes there.</p>
-      <form method="post" class="pt-form-block" autocomplete="off"><?= csrf_field() ?><input type="hidden" name="action" value="bank">
-        <div class="pt-fields">
-          <label><span>Account holder name</span><input name="bank_name" maxlength="120" required value="<?= h((string)($_POST['bank_name'] ?? '')) ?>"></label>
-          <label><span>Account number</span><input name="bank_account" inputmode="numeric" maxlength="18" required value="<?= h((string)($_POST['bank_account'] ?? '')) ?>"></label>
-          <label><span>Account number again</span><input name="bank_account2" inputmode="numeric" maxlength="18" required autocomplete="off"></label>
-          <label><span>IFSC</span><input name="bank_ifsc" maxlength="11" required autocapitalize="characters" placeholder="e.g. FDRL0001234" value="<?= h((string)($_POST['bank_ifsc'] ?? '')) ?>"></label>
-          <label><span>Bank (optional)</span><input name="bank_bank" maxlength="80" value="<?= h((string)($_POST['bank_bank'] ?? '')) ?>"></label>
-        </div>
-        <button class="pt-btn tinted wide">Save bank account</button>
-      </form>
-    <?php else: ?>
-      <p class="pt-bankline">✓ <?= h(partner_bank_text($bank)) ?></p>
-      <p class="pt-hint">To change it, message Looma.</p>
-      <?php if ($a['cod_available'] > 0): ?>
-      <form method="post" class="pt-form-block"><?= csrf_field() ?><input type="hidden" name="action" value="payout">
-        <div class="pt-fields"><label><span>Amount ₹</span><input name="amount" inputmode="decimal" required value="<?= $codFmt ?>"></label></div>
-        <button class="pt-btn filled wide">Send to my bank</button></form>
-      <?php endif; ?>
-    <?php endif; ?>
+<?php if ($a['cod_available'] > 0): $to = (string)($_POST['to'] ?? 'bank'); ?>
+<form method="post" class="pt-form-block pt-codform" id="ptCod" autocomplete="off"><?= csrf_field() ?><input type="hidden" name="action" value="cod_use">
+  <h2 class="pt-h2">Where should this money go?</h2>
+  <div class="pt-codopts" role="radiogroup" aria-label="Where the COD money goes">
+    <label class="pt-card pt-codopt"><input type="radio" name="to" value="bank" <?= $to === 'bank' ? 'checked' : '' ?>>
+      <span><b>🏦 My bank account</b><small><?= $bank ? h(partner_bank_text($bank)) : 'Add it once — it is saved for next time' ?></small></span></label>
+    <label class="pt-card pt-codopt"><input type="radio" name="to" value="wallet" <?= $to === 'wallet' ? 'checked' : '' ?>>
+      <span><b>👛 My wallet</b><small>At once — pays for your next orders</small></span></label>
+  </div>
+  <?php if (!$bank): ?>
+  <section class="pt-card pt-fields pt-bankform" data-bankform <?= $to === 'wallet' ? 'hidden' : '' ?>>
+    <p class="pt-sub">Your bank account — asked only this once, then saved.</p>
+    <label><span>Account holder name</span><input name="bank_name" maxlength="120" value="<?= h((string)($_POST['bank_name'] ?? '')) ?>"></label>
+    <label><span>Account number</span><input name="bank_account" inputmode="numeric" maxlength="18" value="<?= h((string)($_POST['bank_account'] ?? '')) ?>"></label>
+    <label><span>Account number again</span><input name="bank_account2" inputmode="numeric" maxlength="18"></label>
+    <label><span>IFSC</span><input name="bank_ifsc" maxlength="11" autocapitalize="characters" placeholder="e.g. FDRL0001234" value="<?= h((string)($_POST['bank_ifsc'] ?? '')) ?>"></label>
+    <label><span>Bank (optional)</span><input name="bank_bank" maxlength="80" value="<?= h((string)($_POST['bank_bank'] ?? '')) ?>"></label>
   </section>
-  <section class="pt-card pt-codopt" aria-labelledby="codWal">
-    <h3 id="codWal">👛 Move to my wallet</h3>
-    <p class="pt-sub">Use it for your next orders — at once, nothing to wait for.</p>
-    <?php if ($a['cod_available'] > 0): ?>
-    <form method="post" class="pt-form-block"><?= csrf_field() ?><input type="hidden" name="action" value="to_wallet">
-      <div class="pt-fields"><label><span>Amount ₹</span><input name="amount" inputmode="decimal" required value="<?= $codFmt ?>"></label></div>
-      <button class="pt-btn tinted wide">Move to wallet</button></form>
-    <?php endif; ?>
-  </section>
-</div>
+  <?php else: ?><p class="pt-hint" data-bankform <?= $to === 'wallet' ? 'hidden' : '' ?>>Saved bank account. To change it, message Looma.</p><?php endif; ?>
+  <section class="pt-card pt-fields"><label><span>Amount ₹</span><input name="amount" inputmode="decimal" required value="<?= h((string)($_POST['amount'] ?? $a['cod_available'])) ?>"></label></section>
+  <button class="pt-btn filled wide" id="ptCodGo"><?= $to === 'wallet' ? 'Move to my wallet' : 'Send to my bank' ?></button>
+</form>
+<script>
+(function () {
+  var f = document.getElementById('ptCod');
+  f.addEventListener('change', function (e) {
+    if (e.target.name !== 'to') return;
+    var w = e.target.value === 'wallet';
+    [].forEach.call(f.querySelectorAll('[data-bankform]'), function (x) { x.hidden = w; });
+    document.getElementById('ptCodGo').textContent = w ? 'Move to my wallet' : 'Send to my bank';
+  });
+})();
+</script>
+<?php endif; ?>
 <?php if ($a['cod_available'] <= 0): ?><p class="pt-sub">No COD money yet. When your customers pay cash on delivery, it comes here — then send it to your bank or move it to your wallet.</p><?php endif; ?>
 <?php if ($a['available'] > 0 && $a['cod_available'] <= 0): ?><p class="pt-sub">The ₹<?= h(inr_number($a['available'], 2)) ?> in your wallet is for your orders. Need it back? Message Looma on WhatsApp.</p><?php endif; ?>
 

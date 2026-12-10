@@ -114,12 +114,14 @@ const IMG = __dirname + '/shots/partner-mock.png';
   ok(await t.inputValue('[name=ship_name]') === 'Yadhal' && await t.locator(`[data-line] .pt-tile input[value="${did}"]:checked`).count() === 1 && await t.locator('#ptCount').innerText() === '3 T-shirts',
     'what was typed and tapped stays after the error');
   await t.fill('[name=ship_phone]', '+91 94460 32140');
-  // another line copies the design and T-shirt; remove it again
+  // “＋ Add another product” starts a fresh line: nothing copied, the product is picked again
   await t.click('#ptAddLine');
-  ok(await t.locator('[data-line]').count() === 2 && await t.inputValue('[data-line] >> nth=1 >> [data-tshirt]') === firstProduct, '“＋ Another design or colour” copies design and T-shirt');
+  const nTiles = await t.locator('[data-line] >> nth=1 >> .pt-tile').count();
+  ok(await t.locator('[data-line]').count() === 2 && (nTiles === 1 || (await t.locator('[data-line] >> nth=1 >> .pt-tile input:checked').count() === 0 && await t.inputValue('[data-line] >> nth=1 >> [data-tshirt]') === '')),
+    '“＋ Add another product” starts fresh (nothing copied' + (nTiles === 1 ? '; their only product is chosen for them' : '') + ')');
   // an empty line blocks sending, with the line marked
   await pick(t).then(() => t.click('#ptSend'));
-  ok(await t.locator('[data-line].pt-bad').count() === 1 && /at least one size/.test(await t.locator('#ptCheck').innerText()), 'an incomplete line is marked before sending');
+  ok(await t.locator('[data-line].pt-bad').count() === 1 && /Pick the design|at least one size/.test(await t.locator('#ptCheck').innerText()), 'an incomplete line is marked before sending');
   await t.locator('[data-line] >> nth=1 >> [data-rm]').click();
   await t.click('.pt-seg label:has([value=cod])'); await t.fill('[name=cod_amount]', '699');
   ok(await t.locator('[name=urgent]').count() === 0, 'no “Urgent” switch — every order is treated as urgent');

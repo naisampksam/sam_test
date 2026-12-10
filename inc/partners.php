@@ -166,6 +166,7 @@ function require_partner(): array
         redirect('partner/index.php');
     }
     ensure_schema();
+    backup_kick(); // partner orders and payments are in the same daily backup as everything else
     return $pu;
 }
 

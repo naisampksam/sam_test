@@ -115,8 +115,9 @@ const IMG = __dirname + '/shots/pstock-mock.png';
 
   // 7. Excel download
   await t.goto(U + 'partner/index.php');
-  await t.locator('summary:has-text("Download orders")').click();
-  const [dl] = await Promise.all([t.waitForEvent('download'), t.click('.pt-export button')]);
+  await Promise.all([t.waitForNavigation(), t.click('.pt-quick a:has-text("Excel")')]);
+  await t.click('.pt-chipbtn:has-text("Last 3 months")');
+  const [dl] = await Promise.all([t.waitForEvent('download'), t.click('button:has-text("Download Excel")')]);
   const csv = fs.readFileSync(await dl.path(), 'utf8');
   const csvOk = [/^\uFEFF"?Order no\."?,"?Sent on"?,Status/.test(csv), /Returned/.test(csv), /Blank Buyer/.test(csv), /AWBRTO1/.test(csv)];
   ok(csvOk.every(Boolean), 'Excel download: their orders with status, tracking, returned: ' + dl.suggestedFilename() + ' ' + JSON.stringify(csvOk) + (csvOk.every(Boolean) ? '' : ' ' + JSON.stringify(csv.slice(0, 300))));

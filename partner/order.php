@@ -238,7 +238,7 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
   <div class="pt-cols"><div class="pt-col">
   <h2 class="pt-h2">T-shirts</h2>
   <div id="ptLines"></div>
-  <button type="button" class="pt-btn tinted wide" id="ptAddLine">＋ Another product or colour</button>
+  <button type="button" class="pt-btn tinted wide" id="ptAddLine">＋ Add another product</button>
 
   </div><div class="pt-col">
   <h2 class="pt-h2">Deliver to</h2>

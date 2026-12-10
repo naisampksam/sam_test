@@ -254,6 +254,26 @@ function partner_proof_cleanup(int $days = 30): int
 }
 
 /** Once a day: clear photos picked but never saved on an order (2 days+) and old login attempts. */
+/**
+ * Daily backup (the whole database — staff and partner data — plus all photos, copied to Google Drive when connected):
+ * started by any staff or partner page, after the page is sent so nobody waits (a cron job can run it at a fixed time
+ * instead). A failed try is repeated at most every 3 hours.
+ */
+function backup_kick(): void
+{
+    if (setting('backup_auto', '1') === '1' && setting('backup_last_day', '') !== today() && setting('backup_tried_at', '') < date('Y-m-d H:i:s', strtotime('-3 hours'))) {
+        set_setting('backup_tried_at', now());
+        after_response(function () {
+            try {
+                require_once __DIR__ . '/backup.php';
+                backup_daily();
+            } catch (Throwable $e) {
+                error_log('Looma backup: ' . $e->getMessage());
+            }
+        });
+    }
+}
+
 function housekeeping(): void
 {
     // Orders waiting to ship: tell the production team's phones when the number goes up (after this page is sent).
@@ -270,19 +290,7 @@ function housekeeping(): void
             }
         });
     }
-    // Daily backup: after this page is sent, so nobody waits for it (a cron job can run it at a fixed time instead).
-    // A failed try is repeated at most every 3 hours.
-    if (setting('backup_auto', '1') === '1' && setting('backup_last_day', '') !== today() && setting('backup_tried_at', '') < date('Y-m-d H:i:s', strtotime('-3 hours'))) {
-        set_setting('backup_tried_at', now());
-        after_response(function () {
-            try {
-                require_once __DIR__ . '/backup.php';
-                backup_daily();
-            } catch (Throwable $e) {
-                error_log('Looma backup: ' . $e->getMessage());
-            }
-        });
-    }
+    backup_kick();
     if (setting('housekeeping_day', '') === today()) {
         return;
     }
