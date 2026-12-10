@@ -667,17 +667,17 @@ function sop_topics(): array
             ], '']],
 
         // ------------------------------------------------------------ admin
-        ['shopify-orders', 'admin', 'admin', 'shopify webhook outfitcrew partner shop orders automatic link product design variant missing order export csv export to shopify product csv cancelled signing key same name partner product auto match import products csv export chocolate colour',
+        ['shopify-orders', 'admin', 'admin', 'shopify webhook test notification not working order not coming messages log outfitcrew partner shop orders automatic link product design variant missing order export csv export to shopify product csv cancelled signing key same name partner product auto match import products csv export chocolate colour',
             ['Shopify orders (partner shop)', [
                 'Partners (POD) → partner → Shopify. :: Tick it, start order no. → Save. Copy the webhook address.',
-                'Send them “Steps for …” on that page. :: They add 2 webhooks and send the signing key. No access to their store.',
+                'Send them “Steps for …” on that page. :: They add 2 webhooks and send the signing key. Below it: every message from their Shopify and what Looma did (added, already here, skipped, wrong key).',
                 'New product? Same name as a partner product = no link needed. :: Partners import Shopify products (Products → Import from Shopify), or export theirs to Shopify (→ Export to Shopify). Else “🔗 Link” once.',
                 '⚠ Missing order numbers? Upload their export. :: Shopify → Orders → Export → CSV. Only missing ones are added.',
                 'Cancelled in Shopify after accepting? :: Shows as a change request — stop the order if not shipped.',
             ], ''],
             ['Shopify ഓർഡറുകൾ (പാർട്ണർ ഷോപ്പ്)', [
                 'Partners (POD) → പാർട്ണർ → Shopify. :: ടിക്ക്, തുടങ്ങുന്ന ഓർഡർ നമ്പർ → Save. വെബ്ഹുക്ക് അഡ്രസ് കോപ്പി.',
-                'ആ പേജിലെ “Steps for …” അവർക്ക് അയക്കുക. :: അവർ 2 വെബ്ഹുക്ക് ചേർത്ത് signing key അയക്കും. അവരുടെ സ്റ്റോറിൽ ആക്സസ് വേണ്ട.',
+                'ആ പേജിലെ “Steps for …” അവർക്ക് അയക്കുക. :: അവർ 2 വെബ്ഹുക്ക് ചേർത്ത് signing key അയക്കും. താഴെ: അവരുടെ Shopify-ൽ നിന്നുള്ള ഓരോ മെസേജും Looma എന്ത് ചെയ്തു എന്നും (ചേർത്തു, നേരത്തെ ഉണ്ട്, ഒഴിവാക്കി, key തെറ്റ്).',
                 'പുതിയ പ്രോഡക്റ്റ്? പാർട്ണറുടെ പ്രോഡക്റ്റിന്റെ അതേ പേര് = ലിങ്ക് വേണ്ട. :: പാർട്ണർക്ക് Shopify പ്രോഡക്റ്റുകൾ ഇമ്പോർട്ട് ചെയ്യാം (Products → Import from Shopify), ഇവിടെ ഉണ്ടാക്കിയവ Shopify-ലേക്ക് എക്സ്പോർട്ടും (→ Export to Shopify). അല്ലെങ്കിൽ ഒരിക്കൽ “🔗 Link”.',
                 '⚠ ഓർഡർ നമ്പർ കാണാനില്ലേ? അവരുടെ export അപ്‌ലോഡ്. :: Shopify → Orders → Export → CSV. ഇല്ലാത്തവ മാത്രം ചേർക്കും.',
                 'Accept ചെയ്ത ശേഷം Shopify-ൽ ക്യാൻസൽ? :: Change request ആയി വരും — ഷിപ്പ് ചെയ്തില്ലെങ്കിൽ ഓർഡർ നിർത്തുക.',

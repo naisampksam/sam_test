@@ -15,6 +15,10 @@ ensure_schema();
 $k = (string)($_GET['k'] ?? '');
 $p = preg_match('/^[a-f0-9]{32}$/', $k) ? (q('SELECT * FROM partners WHERE shop_token = ? AND shop_on = 1 AND active = 1', [$k])->fetch() ?: null) : null;
 $body = (string)file_get_contents('php://input', false, null, 0, 2 * 1024 * 1024);
+$topic = strtolower((string)($_SERVER['HTTP_X_SHOPIFY_TOPIC'] ?? 'orders/create'));
+if ($p && !shop_verify($body, (string)($_SERVER['HTTP_X_SHOPIFY_HMAC_SHA256'] ?? ''), (string)$p['shop_secret'])) {
+    shop_log($p, $topic, (array)(json_decode($body, true) ?: []), 'bad key'); // shown on their Shopify settings, so a wrong key is easy to see
+}
 if (!$p || !shop_verify($body, (string)($_SERVER['HTTP_X_SHOPIFY_HMAC_SHA256'] ?? ''), (string)$p['shop_secret'])) {
     http_response_code(401); // Shopify retries; a wrong key shows up as failed deliveries in their Shopify
     exit('{"ok":false}');
@@ -25,9 +29,11 @@ if (!is_array($j)) {
     exit('{"ok":false}');
 }
 try {
-    $res = shop_receive($p, strtolower((string)($_SERVER['HTTP_X_SHOPIFY_TOPIC'] ?? 'orders/create')), $j);
+    $res = shop_receive($p, $topic, $j);
+    shop_log($p, $topic, $j, $res);
 } catch (Throwable $e) {
     error_log('Looma Shopify webhook: ' . $e->getMessage());
+    shop_log($p, $topic, $j, 'error');
     http_response_code(500); // Shopify sends it again later
     exit('{"ok":false}');
 }

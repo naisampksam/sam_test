@@ -215,6 +215,39 @@ function shop_order_row(array $p, array $j): array
     ];
 }
 
+/** Keep the last 15 messages from a partner's Shopify (when, what, what Looma did) — shown on their Shopify settings. */
+function shop_log(array $p, string $topic, array $j, string $result): void
+{
+    $key = 'shop_log_' . (int)$p['id'];
+    $log = json_decode((string)q('SELECT v FROM settings WHERE k = ?', [$key])->fetchColumn(), true) ?: [];
+    array_unshift($log, ['at' => now(), 'topic' => mb_substr($topic, 0, 40), 'no' => mb_substr(ltrim((string)($j['name'] ?? ($j['order_number'] ?? '')), '#'), 0, 40),
+        'test' => !empty($j['test']) ? 1 : 0, 'result' => mb_substr($result, 0, 120)]);
+    set_setting($key, json_encode(array_slice($log, 0, 15), JSON_UNESCAPED_UNICODE));
+}
+
+/** The log above in plain words: [when, order no., what happened, ok?]. */
+function shop_log_rows(array $p): array
+{
+    $out = [];
+    foreach (json_decode((string)q('SELECT v FROM settings WHERE k = ?', ['shop_log_' . (int)$p['id']])->fetchColumn(), true) ?: [] as $l) {
+        $r = (string)$l['result'];
+        $what = match (true) {
+            str_starts_with($r, 'created') => ['✓ Order added — waiting in Partner orders', true],
+            $r === 'duplicate' => ['Already here (same order sent again) — look in Partner orders, also “Not accepted / cancelled”', true],
+            $r === 'cancelled' => ['✓ Cancelled in Shopify — moved to “Not accepted / cancelled”', true],
+            $r === 'cancel flagged' => ['✓ Cancelled in Shopify after accepting — shown as a change request', true],
+            str_starts_with($r, 'cancelled:') => ['Cancelled in Shopify — that order was not here, nothing to do', true],
+            str_starts_with($r, 'ignored: before') => ['Skipped: order number is before “Start from order no.” (' . trim(substr($r, 15)) . ')', false],
+            $r === 'ignored: cancelled' => ['Skipped: the order was already cancelled', false],
+            $r === 'bad key' => ['✗ Refused: the signing key does not match — copy it again from Shopify and Save', false],
+            $r === 'error' => ['✗ Could not save it — Shopify will send it again later', false],
+            default => ['Skipped: ' . preg_replace('/^ignored:\s*/', '', $r), false],
+        };
+        $out[] = [(string)$l['at'], (string)$l['no'] . (!empty($l['test']) ? ' (test)' : ''), $what[0], $what[1], (string)$l['topic']];
+    }
+    return $out;
+}
+
 /** A message from the partner's Shopify. Returns what happened, for the reply and the log. */
 function shop_receive(array $p, string $topic, array $j): string
 {

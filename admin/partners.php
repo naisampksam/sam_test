@@ -382,6 +382,14 @@ $portal = partner_portal_url();
     <div class="field"><span class="lbl">Webhook address <small class="muted">private — only for <?= h($p['name']) ?></small></span>
       <div class="inline-form"><input readonly value="<?= h(shop_webhook_url($p)) ?>" onclick="this.select()" id="shopUrl"><button type="button" class="btn small" onclick="navigator.clipboard && navigator.clipboard.writeText(document.getElementById('shopUrl').value); this.textContent='Copied ✓'">Copy</button></div></div>
     <p class="small muted"><?= $p['shop_seen_at'] ? 'Last message from their Shopify: ' . h(fmt_date($p['shop_seen_at'], true)) : 'No message from their Shopify yet.' ?></p>
+    <?php if ($slog = shop_log_rows($p)): ?>
+    <h3>Messages from their Shopify <small class="muted">latest first — what Looma did with each</small></h3>
+    <div class="table-wrap"><table class="table compact pm-shoplog"><thead><tr><th>When</th><th>Shopify order</th><th>What happened</th></tr></thead><tbody>
+      <?php foreach ($slog as [$at, $no, $what, $good, $topic]): ?><tr><td class="small"><?= h(fmt_date($at, true)) ?></td><td><?= h($no !== '' ? '#' . $no : '—') ?> <small class="muted"><?= h($topic === 'orders/cancelled' ? 'cancel' : 'new') ?></small></td><td class="<?= $good ? '' : 'err-text' ?>"><?= h($what) ?></td></tr><?php endforeach; ?>
+    </tbody></table></div>
+    <?php endif; ?>
+    <?php $shopOrders = q("SELECT ref, status, created_at FROM partner_orders WHERE partner_id = ? AND source <> 'portal' ORDER BY id DESC LIMIT 5", [$id])->fetchAll(); ?>
+    <p class="small"><?= $shopOrders ? 'Latest Shopify orders here: ' . implode(' · ', array_map(fn($o) => h($o['ref']) . ' <span class="badge pt-' . h($o['status']) . '">' . h(PARTNER_STATUS[$o['status']] ?? $o['status']) . '</span>', $shopOrders)) . ' — <a href="' . h(base_url('partner_orders.php?partner=' . $id)) . '">open</a>' : 'No Shopify order here yet.' ?></p>
   <?php endif; ?>
   <details class="pt-guide"><summary><b>Steps for <?= h($p['name']) ?></b> (send them this)</summary>
     <ol class="small">
