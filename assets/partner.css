@@ -1155,3 +1155,12 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-allp-item:hover { border-color: var(--border-strong); }
 .pt-allp-item[hidden] { display: none; }
 .pt-allp-none { padding: 0 16px 16px; }
+/* Create product price: each part on its own line, GST and total separately */
+.pt-ptable { display: grid; gap: 2px; font-size: 14px; color: var(--text-2); }
+.pt-prow { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.pt-prow b { color: var(--text); font-weight: 600; text-align: right; }
+.pt-prow small { color: var(--muted); font-weight: 400; }
+.pt-prow.sub { border-top: 1px solid var(--border); margin-top: 2px; padding-top: 6px; }
+.pt-prow.sub b { font-size: 1.15rem; }
+.pt-prow.tot b { font-size: 1.05rem; color: var(--accent); }
+.pt-psec { margin-top: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }

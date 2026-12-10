@@ -148,6 +148,7 @@ function partner_price_table(array $p, int $designId = 0): array
     return ['tshirt' => $ts, 'print' => $sizes, 'print_default' => $pr['print'], 'design' => ($designId ? ($pr['design'][(string)$designId] ?? null) : null) ?? ($pr['print'] > 0 ? $pr['print'] : null),
         'neck' => [neck_label_price(1), neck_label_price(PARTNER_WHOLESALE)],
         'gst' => 1 + $gst / 100, 'svc' => 1 + $svc / 100, 'packing' => $pr['packing'], 'ship_kl' => $kl, 'ship_out' => $pr['ship_first'], 'cod' => $pr['cod_fee'],
+        'extra_kl' => $pr['ship_extra_kl'] ?? $pr['ship_extra'], 'extra_out' => $pr['ship_extra'], 'gst_pct' => $gst, 'svc_pct' => $svc,
         'wholesale' => PARTNER_WHOLESALE];
 }
 

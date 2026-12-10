@@ -164,14 +164,23 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     if (sd) { var n = sd === 'B' ? 2 : 1; if (sm === 'emb') emb = true; else if (ssz && T.print[ssz]) { s1 += T.print[ssz][0] * n; s10 += T.print[ssz][1] * n; } else unset = true; }
     if (neck && !big) { s1 += T.neck[0]; s10 += T.neck[1]; }
     var p1 = T.design !== null ? T.design : s1, p10 = T.design !== null ? Math.min(T.design, s10 || T.design) : s10;
-    var one = (ts[0] + p1) * T.gst, ten = (ts[1] + p10) * T.gst;
-    var kl = (T.packing + T.ship_kl) * T.svc, out = (T.packing + T.ship_out) * T.svc;
-    var plain = pf === 'none' && pb === 'none' && !sd;
-    box.innerHTML = '<div class="pt-price-main"><small>Your price per T-shirt (' + (plain ? 'plain T-shirt' : 'T-shirt + printing') + ')</small><b>' + r(one) + '</b>'
-      + (ten < one - 0.5 ? '<small>' + T.wholesale + '+ pieces in one order: <b>' + r(ten) + '</b> each (wholesale)</small>' : '') + '</div>'
-      + '<div class="pt-price-rows"><span>1 T-shirt delivered in Kerala <b>' + r(one + kl) + '</b> <small>(shipping ' + r(kl) + ')</small></span>'
-      + '<span>Outside Kerala <b>' + r(one + out) + '</b> <small>(shipping ' + r(out) + ')</small></span>'
-      + (T.cod > 0 ? '<span>COD adds <b>' + r(T.cod * T.svc) + '</b></span>' : '')
+    // every part on its own line, before GST; GST and the total after
+    var plain = pf === 'none' && pb === 'none' && !sd, base = ts[0] + p1, base10 = ts[1] + p10;
+    var shipKl = T.packing + T.ship_kl, shipOut = T.packing + T.ship_out, rr = function (n) { return '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 }); };
+    var gOne = base * (T.gst - 1), gKl = shipKl * (T.svc - 1), gOut = shipOut * (T.svc - 1);
+    var row = function (l, v, cls) { return '<div class="pt-prow' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b>' + v + '</b></div>'; };
+    box.innerHTML = '<div class="pt-ptable">'
+      + row('T-shirt', rr(ts[0])) + (plain ? '' : row('Printing', rr(p1)))
+      + row('Price per T-shirt <small>(before GST)</small>', rr(base), 'sub')
+      + (base10 < base - 0.5 ? row(T.wholesale + '+ pieces in one order <small>(wholesale)</small>', rr(base10) + ' each') : '')
+      + '<div class="pt-psec">Shipping (1 T-shirt' + (T.packing > 0 ? ', with packing' : '') + ')</div>'
+      + row('In Kerala', rr(shipKl) + (T.extra_kl > 0 ? ' <small>+ ' + rr(T.extra_kl) + ' each extra</small>' : ''))
+      + row('Outside Kerala', rr(shipOut) + (T.extra_out > 0 ? ' <small>+ ' + rr(T.extra_out) + ' each extra</small>' : ''))
+      + (T.gst > 1 ? '<div class="pt-psec">GST</div>' + row(T.gst_pct + '% on T-shirt + printing', rr(gOne)) + row(T.svc_pct + '% on shipping', rr(gKl) + ' / ' + rr(gOut)) : '<div class="pt-psec">No GST added</div>')
+      + '<div class="pt-psec">Total for 1 T-shirt delivered</div>'
+      + row('In Kerala', r(base + gOne + shipKl + gKl), 'tot') + row('Outside Kerala', r(base + gOne + shipOut + gOut), 'tot')
+      + (T.cod > 0 ? row('COD orders add', rr(T.cod) + (T.svc > 1 ? ' + GST' : '')) : '')
+      + '</div><div class="pt-price-rows">'
       + (emb ? '<span class="pt-hint">Sleeve embroidery: Looma adds its price (by stitches).</span>' : '')
       + (unset ? '<span class="pt-hint">Pick the print sizes for the exact price.</span>' : '') + '</div>';
   }
