@@ -390,5 +390,44 @@ function shop_import_export(array $p, array $rows): array
 function partner_order_ready(array $po): bool
 {
     $op = shop_open_points($po['items']);
-    return !$op['link'] && !$op['fix'];
+    return !$op['link'] && !$op['fix'] && !shop_needs_print($po);
+}
+
+/** A Shopify order whose print sizes the partner has not chosen yet (front / back / sleeve are picked per order). */
+function shop_needs_print(array $po): bool
+{
+    if (($po['source'] ?? 'portal') === 'portal') {
+        return false;
+    }
+    foreach ($po['items'] as $it) {
+        if ((int)($it['design_id'] ?? 0) && ($it['src'] ?? 'new') !== 'return' && empty($it['pset'])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Partner: choose the print sizes of a Shopify order (only while it waits for Looma). Returns errors. */
+function partner_order_set_prints(array $pu, int $poId, array $in): array
+{
+    $po = partner_order($poId, (int)$pu['partner']['id']);
+    if (!$po || $po['status'] !== 'new') {
+        return ['Looma has already taken this order — WhatsApp Looma to change the print.'];
+    }
+    $items = $po['items'];
+    $errors = [];
+    foreach ($items as $i => $it) {
+        if (($it['src'] ?? 'new') === 'return') {
+            continue;
+        }
+        [$pv, $pe] = partner_print_clean((array)(($in['p'] ?? [])[$i] ?? []), (string)$it['design'] . ' ' . $it['size']);
+        $errors = array_merge($errors, $pe);
+        $items[$i] = array_merge($it, $pv);
+    }
+    if ($errors) {
+        return array_values(array_unique($errors));
+    }
+    q('UPDATE partner_orders SET items = ?, updated_at = ? WHERE id = ?', [json_encode($items, JSON_UNESCAPED_UNICODE), now(), $poId]);
+    partner_notify($pu['partner'], $po['ref'] . ' — print sizes chosen, ready to accept');
+    return [];
 }

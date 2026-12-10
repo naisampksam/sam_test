@@ -123,7 +123,7 @@ if ($saved) {
             foreach ($ip['spec'] as $pk => $sp) {
                 if (isset(PRINT_PLACES[$pk]) && is_array($sp)) {
                     $spec[$pk] = ['m' => isset(PRINT_METHODS[$sp['m'] ?? '']) ? $sp['m'] : 'dtf', 'n' => max(1, min(20, (int)($sp['n'] ?? 1))),
-                        'st' => max(0, (int)preg_replace('/\D/', '', (string)($sp['st'] ?? ''))), 'pr' => $n($sp['pr'] ?? ''), 'dg' => $n($sp['dg'] ?? '')];
+                        'st' => max(0, (int)preg_replace('/\D/', '', (string)($sp['st'] ?? ''))), 'pr' => $n($sp['pr'] ?? ''), 'dg' => $n($sp['dg'] ?? ''), 'sd' => isset(SLEEVE_SIDES[$sp['sd'] ?? '']) ? $sp['sd'] : ''];
                 }
             }
             $it['print_spec'] = json_encode($spec);

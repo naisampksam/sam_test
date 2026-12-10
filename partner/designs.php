@@ -80,14 +80,11 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <div class="pt-sub2">Colour</div>
     <div class="pt-sws" role="radiogroup" id="pdColors" data-color="<?= h($v['color']) ?>"><p class="pt-hint">Choose the T-shirt to see its colours.</p></div>
     <p class="pt-hint" id="pdSizes" hidden></p>
-    <div class="pt-sub2">Print size</div>
-    <div class="pt-psz">
-      <?php $szNow = $_POST ? partner_print_sizes_in($_POST) : (array)($ed['extra']['print_sizes'] ?? []);
-      foreach (['front' => 'Front', 'back' => 'Back'] as $side => $sl): ?>
-        <label><span><?= $sl ?></span><select name="print_<?= $side ?>" id="pdP<?= $side ?>"><option value="">No print</option>
-          <?php foreach (partner_print_size_options() as $sz): ?><option value="<?= h($sz) ?>" <?= ($szNow[$side] ?? '') === $sz ? 'selected' : '' ?>><?= h($sz . (($d = print_size_label($sz)) !== '' ? ' ' . $d : '')) ?></option><?php endforeach; ?></select></label>
-      <?php endforeach; ?>
-    </div>
+    <div class="pt-sub2">Usual print <small>— filled in on new orders; you can change it on each order</small></div>
+    <?php $uNow = $_POST ? array_intersect_key($_POST, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz'])) : ($ed ? partner_design_usual($ed) : []); ?>
+    <?= partner_print_pickers('', $uNow) ?>
+    <label class="pt-switch pt-neckopt"><span>Neck label with my brand <small>— free with an A4 / A3 / A2 print</small></span><input type="checkbox" name="neck_on" value="1" role="switch" id="pdNeck" <?= ($_POST ? !empty($_POST['neck_on']) : !empty($ed['neck_label_on'])) ? 'checked' : '' ?>><i></i></label>
+    <p class="pt-hint">Print size: bigger than A4 = A3 · bigger than A3 = A2 · smaller than A4 = A5 · smaller than A5 = Pocket.</p>
     <div class="pt-price" id="pdPrice" data-t="<?= h(json_encode(partner_price_table($p, $ed ? (int)$ed['id'] : 0))) ?>" hidden></div>
   </section>
 
@@ -132,22 +129,29 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
 <script>
 (function () {
   var box = document.getElementById('pdPrice'), sel = document.getElementById('pdTshirt'); if (!box || !sel) return;
-  var T = JSON.parse(box.dataset.t || '{}'), fr = document.getElementById('pdPfront'), bk = document.getElementById('pdPback');
+  var T = JSON.parse(box.dataset.t || '{}'), f = document.getElementById('newDesign');
+  var g = function (k) { var e = f.querySelector('[data-' + k + ']'); return e ? e.value : ''; };
   var r = function (n) { return '₹' + Math.round(n).toLocaleString('en-IN'); };
   function show() {
     var ts = T.tshirt[sel.value]; box.hidden = !ts; if (!ts) return;
-    var s1 = 0, s10 = 0, any = false;
-    [fr.value, bk.value].forEach(function (z) { if (z && T.print[z]) { s1 += T.print[z][0]; s10 += T.print[z][1]; any = true; } });
-    var p1 = T.design !== null ? T.design : (any ? s1 : T.print_default), p10 = any ? Math.min(p1, s10) : p1;
+    var pf = g('pf'), pb = g('pb'), sd = g('sd'), sm = g('sm'), ssz = g('ssz'), neck = document.getElementById('pdNeck').checked;
+    var s1 = 0, s10 = 0, big = false, emb = false, unset = !pf || !pb;
+    [pf, pb].forEach(function (z) { if (z && z !== 'none' && T.print[z]) { s1 += T.print[z][0]; s10 += T.print[z][1]; if (['A4', 'A3', 'A2'].indexOf(z.toUpperCase()) >= 0) big = true; } });
+    if (sd) { var n = sd === 'B' ? 2 : 1; if (sm === 'emb') emb = true; else if (ssz && T.print[ssz]) { s1 += T.print[ssz][0] * n; s10 += T.print[ssz][1] * n; } else unset = true; }
+    if (neck && !big) { s1 += T.neck[0]; s10 += T.neck[1]; }
+    var p1 = T.design !== null ? T.design : s1, p10 = T.design !== null ? Math.min(T.design, s10 || T.design) : s10;
     var one = (ts[0] + p1) * T.gst, ten = (ts[1] + p10) * T.gst;
     var kl = (T.packing + T.ship_kl) * T.svc, out = (T.packing + T.ship_out) * T.svc;
-    box.innerHTML = '<div class="pt-price-main"><small>Your price per T-shirt (T-shirt + printing)</small><b>' + r(one) + '</b>'
+    var plain = pf === 'none' && pb === 'none' && !sd;
+    box.innerHTML = '<div class="pt-price-main"><small>Your price per T-shirt (' + (plain ? 'plain T-shirt' : 'T-shirt + printing') + ')</small><b>' + r(one) + '</b>'
       + (ten < one - 0.5 ? '<small>' + T.wholesale + '+ pieces in one order: <b>' + r(ten) + '</b> each (wholesale)</small>' : '') + '</div>'
       + '<div class="pt-price-rows"><span>1 T-shirt delivered in Kerala <b>' + r(one + kl) + '</b> <small>(shipping ' + r(kl) + ')</small></span>'
       + '<span>Outside Kerala <b>' + r(one + out) + '</b> <small>(shipping ' + r(out) + ')</small></span>'
-      + (T.cod > 0 ? '<span>COD adds <b>' + r(T.cod * T.svc) + '</b></span>' : '') + (!any && T.design === null ? '<span class="pt-hint">Pick the print size for the exact price.</span>' : '') + '</div>';
+      + (T.cod > 0 ? '<span>COD adds <b>' + r(T.cod * T.svc) + '</b></span>' : '')
+      + (emb ? '<span class="pt-hint">Sleeve embroidery: Looma adds its price (by stitches).</span>' : '')
+      + (unset ? '<span class="pt-hint">Pick the print sizes for the exact price.</span>' : '') + '</div>';
   }
-  [sel, fr, bk].forEach(function (e) { e.addEventListener('change', show); }); show();
+  f.addEventListener('change', function (e) { if (e.target.matches('#pdTshirt, [data-pf], [data-pb], [data-sd], [data-sm], [data-ssz], #pdNeck')) show(); }); show();
 })();
 </script>
 <?php if ($ed): ?>
@@ -205,7 +209,7 @@ if ($dPrice): ?>
     <div class="pt-dwrap" data-q="<?= h(mb_strtolower($d['name'] . ' ' . $d['product'] . ' ' . $d['color'] . ' ' . implode(' ', (array)($d['extra']['colours'] ?? [])))) ?>"><a class="pt-dcard" href="<?= h(base_url('partner/order.php?new=1&design=' . (int)$d['id'])) ?>" title="Order this product">
       <?php if ($d['images']): ?><img src="<?= h(partner_img($d['images'][0])) ?>" alt="" loading="lazy"><?php else: ?><span class="pt-tile-ph">👕</span><?php endif; ?>
       <span><b><?= h($d['name']) ?></b><small><?= $d['product'] !== '' ? h($d['product'] . ' · ' . $d['gsm'] . (count((array)($d['extra']['colours'] ?? [])) > 1 ? ' · ' . implode(', ', $d['extra']['colours']) : ($d['color'] !== '' ? ' · ' . $d['color'] : ''))) : (!empty($d['extra']['partner_new']) ? 'New · Looma checks it' : count($d['images']) . ' photo' . (count($d['images']) === 1 ? '' : 's')) ?></small></span>
-      <?php if (isset($dPrice[(int)$d['id']])): $dp = $dPrice[(int)$d['id']]; ?><span class="pt-dprice">₹<?= h(number_format($dp['piece'])) ?> / T-shirt<?= $dp['piece10'] < $dp['piece'] - 0.5 ? ' · ₹' . h(number_format($dp['piece10'])) . ' at ' . PARTNER_WHOLESALE . '+' : '' ?></span><?php endif; ?>
+      <?php if (isset($dPrice[(int)$d['id']])): $dp = $dPrice[(int)$d['id']]; ?><span class="pt-dprice">₹<?= h(number_format($dp['piece'])) ?> / T-shirt<?= !empty($dp['example']) ? ' (front A4)' : '' ?><?= $dp['piece10'] < $dp['piece'] - 0.5 ? ' · ₹' . h(number_format($dp['piece10'])) . ' at ' . PARTNER_WHOLESALE . '+' : '' ?></span><?php endif; ?>
       <span class="pt-dcard-go">Order ›</span>
     </a>
     <div class="pt-dacts"><a class="pt-btn tinted pt-small" href="?edit=<?= (int)$d['id'] ?>">Edit</a>

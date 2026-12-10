@@ -3,7 +3,7 @@
 require_once __DIR__ . '/partners.php';
 require_once __DIR__ . '/partner_money.php';
 
-const PARTNER_BULK_COLS = ['Order no', 'Customer name', 'Phone', 'Address', 'Pincode', 'Product', 'Colour', 'Size', 'Qty', 'Payment', 'COD amount', 'Notes'];
+const PARTNER_BULK_COLS = ['Order no', 'Customer name', 'Phone', 'Address', 'Pincode', 'Product', 'Colour', 'Size', 'Qty', 'Front print', 'Back print', 'Sleeve', 'Sleeve print', 'Payment', 'COD amount', 'Notes'];
 const PARTNER_BULK_MAX = 500;
 
 /** Which field a sheet heading is (case and spaces don't matter), or ''. */
@@ -17,6 +17,10 @@ function partner_bulk_field(string $head): string
     return match (true) {
         $is('/\bcod\b.*\b(amount|amt|collect|value|rs)\b|\b(collect|cod amount)\b|₹/') => 'cod',
         $is('/^(payment|pay|payment type|payment mode|mode|cod|prepaid|cod prepaid)$/') || $is('/\bpayment\b/') => 'payment',
+        $is('/\bsleeve\b.*\b(print|size|how|method)\b/') => 'ssz',
+        $is('/\bsleeve\b/') => 'sd',
+        $is('/\bfront\b/') => 'pf',
+        $is('/\bback\b/') => 'pb',
         $is('/\b(alt|alternate|second|other)\b.*\b(phone|mobile)|\b(phone|mobile) ?2\b/') => 'phone2',
         $is('/\b(order|ref)\b.*\b(no|id|number|ref)\b|^(order|ref|#|sl no)$/') => 'order',
         $is('/\b(phone|mobile|contact)\b/') => 'phone',
@@ -52,9 +56,10 @@ function partner_bulk_orders(array $p, array $sheet): array
             $map[$i] = $f;
         }
     }
-    $missing = array_diff(['name', 'phone', 'address', 'pincode', 'product', 'size', 'qty'], $map);
+    $missing = array_diff(['name', 'phone', 'address', 'pincode', 'product', 'size', 'qty', 'pf', 'pb'], $map);
     if ($missing) {
-        $names = ['name' => 'Customer name', 'phone' => 'Phone', 'address' => 'Address', 'pincode' => 'Pincode', 'product' => 'Product', 'size' => 'Size', 'qty' => 'Qty'];
+        $names = ['name' => 'Customer name', 'phone' => 'Phone', 'address' => 'Address', 'pincode' => 'Pincode', 'product' => 'Product', 'size' => 'Size', 'qty' => 'Qty',
+            'pf' => 'Front print', 'pb' => 'Back print'];
         return [[], ['Columns not found: ' . implode(', ', array_map(fn($k) => $names[$k], $missing)) . '. Use the sample sheet’s headings.']];
     }
     if (count($sheet) - 1 > PARTNER_BULK_MAX) {
@@ -116,7 +121,7 @@ function partner_bulk_orders(array $p, array $sheet): array
             }
         }
         $g['items'][] = ['design_id' => (int)$d['id'], 'gsm' => $d['gsm'], 'product' => $d['product'], 'color' => $color, 'size' => $size,
-            'qty' => (int)preg_replace('/\D/', '', $r['qty']), 'src' => 'new'];
+            'qty' => (int)preg_replace('/\D/', '', $r['qty']), 'src' => 'new', 'line_label' => 'Row ' . $rowNo] + partner_bulk_prints($r);
         unset($g);
     }
     $out = [];
@@ -165,6 +170,37 @@ function partner_bulk_send(array $pu, array $sheet): array
     return [$sent, $failed, $skipped];
 }
 
+/** Print choices from a sheet row: Front / Back print (size or “No print”), Sleeve (left / right / both), Sleeve print (size or embroidery). */
+function partner_bulk_prints(array $r): array
+{
+    $size = function (string $v): string {
+        $v = strtolower(trim($v));
+        if (in_array($v, ['no print', 'none', 'no', '-', 'nil', 'plain', 'nothing'], true)) {
+            return 'none';
+        }
+        if (in_array($v, ['pocket', 'pocket size', 'logo', 'pocket / logo'], true)) {
+            $v = 'logo';
+        }
+        foreach (partner_print_size_options() as $o) {
+            if (strtolower($o) === $v || str_starts_with($v, strtolower($o) . ' ')) {
+                return $o;
+            }
+        }
+        return '';
+    };
+    $out = ['pf' => $size((string)($r['pf'] ?? '')), 'pb' => $size((string)($r['pb'] ?? ''))];
+    $sd = strtolower(trim((string)($r['sd'] ?? '')));
+    $out['sd'] = match (true) { in_array($sd, ['left', 'l', 'left sleeve'], true) => 'L', in_array($sd, ['right', 'r', 'right sleeve'], true) => 'R',
+        in_array($sd, ['both', 'b', 'both sleeves', 'left and right', 'left & right'], true) => 'B', default => '' };
+    $how = strtolower(trim((string)($r['ssz'] ?? '')));
+    $out['sm'] = $out['sd'] === '' ? '' : (str_contains($how, 'emb') ? 'emb' : 'dtf');
+    $out['ssz'] = $out['sm'] === 'dtf' ? $size($how) : '';
+    if ($out['ssz'] === 'none') {
+        $out['ssz'] = '';
+    }
+    return $out;
+}
+
 /** The sample sheet (CSV) with the partner's first product filled in. */
 function partner_bulk_sample(array $p): string
 {
@@ -172,9 +208,9 @@ function partner_bulk_sample(array $p): string
     $prod = $d['name'] ?? 'Your product name';
     $col = $d['color'] ?? 'Black';
     $rows = [PARTNER_BULK_COLS,
-        ['1', 'Arun Kumar', '9876543210', '12 MG Road, Kochi', '682016', $prod, $col, 'M', '1', 'Prepaid', '', ''],
-        ['1', '', '', '', '', $prod, $col, 'L', '2', '', '', 'Same order as the row above'],
-        ['2', 'Divya S', '9812345678', 'TC 4/120, Pattom, Thiruvananthapuram', '695004', $prod, $col, 'S', '1', 'COD', '799', '']];
+        ['1', 'Arun Kumar', '9876543210', '12 MG Road, Kochi', '682016', $prod, $col, 'M', '1', 'A4', 'No print', '', '', 'Prepaid', '', ''],
+        ['1', '', '', '', '', $prod, $col, 'L', '2', 'A4', 'A3', 'Left', 'Pocket', '', '', 'Same order as the row above'],
+        ['2', 'Divya S', '9812345678', 'TC 4/120, Pattom, Thiruvananthapuram', '695004', $prod, $col, 'S', '1', 'No print', 'No print', '', '', 'COD', '799', 'Plain T-shirt']];
     $f = fopen('php://temp', 'w+');
     fwrite($f, "\xEF\xBB\xBF");
     foreach ($rows as $r) {

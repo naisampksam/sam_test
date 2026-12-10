@@ -25,6 +25,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash($err ?? 'Change request sent. Looma will reply here.', $err ? 'err' : 'ok');
         redirect('partner/order.php?id=' . $id);
     }
+    if (($_POST['action'] ?? '') === 'prints' && $po) {
+        // a Shopify order: the partner chooses the print sizes before Looma can take it
+        require_once __DIR__ . '/../inc/shopify.php';
+        $pe = partner_order_set_prints($pu, $id, $_POST);
+        flash($pe ? implode("\n", $pe) : '✓ Print sizes saved — ' . $po['ref'] . ' goes to Looma now.', $pe ? 'err' : 'ok');
+        redirect('partner/order.php?id=' . $id . ($pe ? '#prints' : ''));
+    }
     if ($po && $po['source'] !== 'portal') {
         flash('This order came from your Shopify — change or cancel it there.', 'err');
         redirect('partner/order.php?id=' . $id);
@@ -75,6 +82,23 @@ if (!$editing):
     <form method="post" onsubmit="return confirm('Cancel <?= h($po['ref']) ?>?')"><?= csrf_field() ?><input type="hidden" name="action" value="cancel"><button class="pt-btn plain danger pt-small">✕ Cancel order</button></form></div></div>
 <?php endif; ?>
 
+<?php if ($po['status'] === 'new' && $po['source'] !== 'portal'):
+    require_once __DIR__ . '/../inc/shopify.php';
+    if (shop_needs_print($po) || !empty($_GET['prints'])): ?>
+  <form method="post" class="pt-card pt-setprints" id="prints"><?= csrf_field() ?><input type="hidden" name="action" value="prints">
+    <h2 class="pt-h2">🖨 Choose the print sizes</h2>
+    <p class="pt-sub">This order came from your Shopify. Pick front, back and sleeve for each T-shirt — Looma takes the order after that. “No print” on all = plain T-shirt.</p>
+    <?php foreach ($po['items'] as $i => $it): if (($it['src'] ?? 'new') === 'return') continue; ?>
+      <div class="pt-setp-row"><b><?= h($it['design']) ?></b> <small><?= h(trim($it['color'] . ' · ' . $it['size'], ' ·')) ?> × <?= (int)$it['qty'] ?></small>
+        <?= partner_print_pickers('p[' . (int)$i . ']', !empty($it['pset']) ? $it : (isset($byId[(int)$it['design_id']]) ? partner_design_usual($byId[(int)$it['design_id']]) : [])) ?></div>
+    <?php endforeach; ?>
+    <button class="pt-btn filled wide">Save print sizes</button>
+  </form>
+    <?php else: ?>
+  <p class="pt-sub"><a href="?id=<?= $id ?>&prints=1#prints">✎ Change the print sizes</a></p>
+    <?php endif; ?>
+<?php endif; ?>
+
 <?php if (in_array($po['status'], ['rejected', 'cancelled'], true)): ?>
   <div class="pt-note err"><b><?= h($label) ?></b><?= $po['reason'] !== '' ? ' — ' . h($po['reason']) : '' ?></div>
 <?php else: ?>
@@ -102,7 +126,7 @@ if (!$editing):
 <section class="pt-card pt-list">
   <?php foreach ($po['items'] as $it): $d = $byId[(int)$it['design_id']] ?? null; ?>
     <div class="pt-row"><?php if ($d && $d['images']): ?><img class="pt-thumb" src="<?= h(partner_img($d['images'][0])) ?>" alt="" loading="lazy"><?php else: ?><span class="pt-thumb">👕</span><?php endif; ?>
-      <span class="pt-row-main"><b><?= h($it['design']) ?></b><small><?= h($it['product'] . ' · ' . $it['gsm'] . ' · ' . $it['color']) ?><?= ($it['src'] ?? 'new') !== 'new' ? ' · ' . h(PARTNER_SRC[$it['src']] ?? '') : '' ?></small></span>
+      <span class="pt-row-main"><b><?= h($it['design']) ?></b><small><?= h($it['product'] . ' · ' . $it['gsm'] . ' · ' . $it['color']) ?><?= ($it['src'] ?? 'new') !== 'new' ? ' · ' . h(PARTNER_SRC[$it['src']] ?? '') : '' ?></small><?php if (($pt = partner_print_text($it)) !== ''): ?><small class="pt-ptext">🖨 <?= h($pt) ?></small><?php endif; ?></span>
       <span class="pt-row-end"><b><?= h($it['size']) ?></b> × <?= (int)$it['qty'] ?></span></div>
   <?php endforeach; ?>
 </section>
@@ -205,7 +229,8 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
 <?php $draftOk = !$po && $in === null && empty($_GET['again']) && empty($_GET['stock']) && empty($_GET['design']) && empty($_GET['cust']); ?>
 <form method="post" class="pt-form" id="ptForm" novalidate data-draft-key="looma_pt_draft_<?= (int)$p['id'] ?>_<?= (int)$pu['id'] ?>"<?= $draftOk ? ' data-draft="1"' : (!$po ? ' data-draft="save"' : '') ?>
       data-catalog="<?= h(json_encode(catalog(), JSON_UNESCAPED_UNICODE)) ?>"
-      data-designs="<?= h(json_encode(array_map(fn($d) => ['id' => (int)$d['id'], 'name' => $d['name'], 'thumb' => $d['images'] ? partner_img($d['images'][0]) : '', 'tshirt' => $d['product'] !== '' ? $d['gsm'] . '|' . $d['product'] : '', 'color' => $d['color']], $designs), JSON_UNESCAPED_UNICODE)) ?>"
+      data-designs="<?= h(json_encode(array_map(fn($d) => ['id' => (int)$d['id'], 'name' => $d['name'], 'thumb' => $d['images'] ? partner_img($d['images'][0]) : '', 'tshirt' => $d['product'] !== '' ? $d['gsm'] . '|' . $d['product'] : '', 'color' => $d['color'], 'usual' => partner_design_usual($d)], $designs), JSON_UNESCAPED_UNICODE)) ?>"
+      data-pick="<?= h(partner_print_pickers('lines[__N__]')) ?>"
       data-me="<?= h(json_encode(['ship_name' => $p['name'], 'ship_phone' => $p['phone'], 'ship_address' => (string)$p['ret_address'], 'ship_pincode' => $p['ret_pincode'], 'ship_email' => $p['email']], JSON_UNESCAPED_UNICODE)) ?>"
       data-lines="<?= h(json_encode($lines, JSON_UNESCAPED_UNICODE)) ?>" data-stock="<?= h(json_encode(array_merge(partner_stock_map((int)$p['id']), partner_own_blanks($p) ? [] : ['blank' => (object)[]]), JSON_UNESCAPED_UNICODE)) ?>" data-lookup="<?= h(base_url('partner/customer.php')) ?>" data-newdesign="<?= h(base_url('partner/designs.php?new=1')) ?>">
   <?= csrf_field() ?>

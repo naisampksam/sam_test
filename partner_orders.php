@@ -138,7 +138,8 @@ $pcache = [];
 foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'], 'qty'));
     $isShop = $r['source'] !== 'portal';
     $open = $r['status'] === 'new' ? shop_open_points($r['items']) : ['link' => [], 'fix' => []];
-    $ready = !$open['link'] && !$open['fix']; ?>
+    $needPrint = $r['status'] === 'new' && shop_needs_print($r);
+    $ready = !$open['link'] && !$open['fix'] && !$needPrint; ?>
   <article id="po<?= (int)$r['id'] ?>" class="card po-card <?= $r['urgent'] ? 'is-delayed' : '' ?>" data-po="<?= (int)$r['id'] ?>">
     <div class="row-between"><strong><?= h($r['partner_name']) ?> · <?= h($r['ref']) ?><?= $isShop ? ' <span class="mini-tag">Shopify</span>' : '' ?><?= !empty($r['bulk']) ? ' <span class="mini-tag warn">📦 Bulk — to the partner</span>' : '' ?></strong>
       <span class="badge pt-<?= h($r['status']) ?>"><?= h(PARTNER_STATUS[$r['status']]) ?></span></div>
@@ -150,6 +151,7 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
         <li><?php if ($d && $d['img']): ?><img src="image.php?f=<?= h(urlencode(thumb_path($d['img']))) ?>" alt="" loading="lazy"><?php endif; ?>
           <span><?= ($it['src'] ?? 'new') !== 'new' ? '<span class="mini-tag warn">' . h(PARTNER_SRC[$it['src']] ?? '') . '</span> ' : '' ?><b><?= h($it['design']) ?></b><?= $isShop && ($it['shop_title'] ?? '') !== '' && $it['shop_title'] !== $it['design'] ? ' <small class="muted">(' . h($it['shop_title']) . ')</small>' : '' ?><?= $d && !empty($d['extra']['partner_new']) ? ' <span class="mini-tag warn">new design · check it</span>' : '' ?><br>
           <?= h(implode(' · ', array_filter([$it['gsm'], $it['product'], $it['color'] ?: '<colour?>', $it['size'] ?: '<size?>']))) ?><?= $isShop && ($it['variant'] ?? '') !== '' ? ' <small class="muted">— Shopify: ' . h($it['variant']) . '</small>' : '' ?> <b>× <?= (int)$it['qty'] ?></b>
+          <?php if (($pt = partner_print_text($it)) !== ''): ?><br><span class="mini-tag">🖨 <?= h($pt) ?></span><?php endif; ?>
           <?php if ($d && !empty($d['extra']['partner_note'])): ?><br><small class="muted">Note: <?= h($d['extra']['partner_note']) ?></small><?php endif; ?>
           <?php if ($d && !empty($d['extra']['print_link'])): ?><br><a class="small" href="<?= h($d['extra']['print_link']) ?>" target="_blank" rel="noopener noreferrer">⬇ Print file ↗</a><?php elseif ($d && ($it['src'] ?? 'new') !== 'return'): ?><br><small class="muted">No print file link — ask for it on WhatsApp</small><?php endif; ?></span></li>
       <?php endforeach; ?>
@@ -177,6 +179,7 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
         <?php endforeach; ?>
         <button class="btn small primary">Save</button></form>
     <?php endif; ?>
+    <?php if ($needPrint && !$open['link']): ?><p class="po-wait-print">⏳ <b>Waiting for <?= h($r['partner_name']) ?> to choose the print sizes</b> (front / back / sleeve) — then it can be accepted.</p><?php endif; ?>
     <?php if (($r['label_file'] ?? '') !== ''): ?>
       <div class="po-label">🏷 <b>Use their own courier label</b> — <a href="<?= h(base_url('image.php?f=' . urlencode($r['label_file']))) ?>" target="_blank" rel="noopener">open / print</a></div>
     <?php endif; ?>

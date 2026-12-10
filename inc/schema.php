@@ -584,6 +584,10 @@ function migrate(PDO $pdo): void
         ['order_items', 'back_size', "VARCHAR(40) NOT NULL DEFAULT '' AFTER front_size"],
         ['order_items', 'chest_size', "VARCHAR(40) NOT NULL DEFAULT '' AFTER back_size"],
         ['order_items', 'custom_size', "VARCHAR(40) NOT NULL DEFAULT '' AFTER chest_size"],
+        ['order_items', 'sleeve_print', 'TEXT NULL AFTER back_print'],
+        ['order_items', 'sleeve_size', "VARCHAR(40) NOT NULL DEFAULT '' AFTER back_size"],
+        ['designs', 'sleeve_print', 'TEXT NULL AFTER back_print'],
+        ['designs', 'sleeve_size', "VARCHAR(40) NOT NULL DEFAULT '' AFTER back_size"],
         ['designs', 'front_size', "VARCHAR(40) NOT NULL DEFAULT '' AFTER custom_print"],
         ['designs', 'back_size', "VARCHAR(40) NOT NULL DEFAULT '' AFTER front_size"],
         ['designs', 'chest_size', "VARCHAR(40) NOT NULL DEFAULT '' AFTER back_size"],
@@ -725,6 +729,34 @@ function migrate(PDO $pdo): void
             $pdo->exec("ALTER TABLE orders DROP COLUMN $c");
         }
     }
+    // Once: the A5 print size (between Logo / pocket and A4) — ₹60 for 1–9 pieces, ₹45 for 10+. Other prices stay as they are.
+    if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'print_a5_added'")->fetchColumn()) {
+        $pp = json_decode((string)($pdo->query("SELECT v FROM settings WHERE k = 'print_prices'")->fetchColumn() ?: ''), true);
+        if (is_array($pp) && $pp && !array_filter(array_keys($pp), fn($k) => strtoupper((string)$k) === 'A5')) {
+            $out = [];
+            foreach ($pp as $k => $v) {
+                $out[$k] = $v;
+                if (strtoupper((string)$k) === 'A4') {
+                    $out['A5'] = [60, 45];
+                }
+            }
+            $out += ['A5' => [60, 45]];
+            $pdo->prepare("UPDATE settings SET v = ? WHERE k = 'print_prices'")->execute([json_encode($out, JSON_UNESCAPED_UNICODE)]);
+        }
+        $ps = $pdo->query("SELECT v FROM settings WHERE k = 'print_sizes'")->fetchColumn();
+        if ($ps !== false && !preg_match('/(^|,)\s*A5\b/i', (string)$ps)) {
+            $parts = array_map('trim', explode(',', (string)$ps));
+            $at = null;
+            foreach ($parts as $i => $x) {
+                if (preg_match('/^A4\b/i', $x)) {
+                    $at = $i + 1;
+                }
+            }
+            array_splice($parts, $at ?? count($parts), 0, ['A5 (6×8)']);
+            $pdo->prepare("UPDATE settings SET v = ? WHERE k = 'print_sizes'")->execute([implode(', ', $parts)]);
+        }
+        $pdo->prepare('INSERT IGNORE INTO settings (k, v) VALUES (?, ?)')->execute(['print_a5_added', date('Y-m-d H:i:s')]);
+    }
     // Orders made before automatic bills were switched on: their bills never take stock again (it was already counted).
     $pdo->prepare('INSERT IGNORE INTO settings (k, v) VALUES (?, ?)')->execute(['auto_bill_since', date('Y-m-d H:i:s')]);
     // Once: saved designs belong to the customers who already ordered them (more can be linked on the design).
@@ -840,9 +872,9 @@ function seed_data(PDO $pdo): void
     $settings = [
         'company_name' => 'Looma Apparels', 'dispatch_days' => '2', 'skip_sundays' => '1',
         'slip_brand' => 'Looma Apparels',
-        'print_sizes' => 'A2 (16×22), A3 (11×16), A4 (8×11), Logo (2.5×2.5), Custom',
+        'print_sizes' => 'A2 (16×22), A3 (11×16), A4 (8×11), A5 (6×8), Logo (2.5×2.5), Custom',
         // DTF printing charges (Catalog 2026): size → [1–9 pieces, 10+ pieces], per print.
-        'print_prices' => '{"A2":[200,175],"A3":[135,100],"A4":[95,70],"Logo":[20,10],"Roll":[240,240]}',
+        'print_prices' => '{"A2":[200,175],"A3":[135,100],"A4":[95,70],"A5":[60,45],"Logo":[20,10],"Roll":[240,240]}',
         'slip_ret_phone' => '8089963691',
         'slip_ret_address' => 'Watani Complex, Kizhisseri, Malappuram',
         'slip_ret_pincode' => '673641',

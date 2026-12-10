@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $blankItem = ['id' => 0, 'item_type' => 'print', 'sub_order_id' => '', 'length_m' => null, 'gsm' => '', 'product' => '', 'color' => '', 'size' => '', 'quantity' => 1, 'plain' => 0, 'front_print' => '', 'back_print' => '',
-    'chest_print' => '', 'front_size' => '', 'back_size' => '', 'chest_size' => '', 'custom_size' => '', 'neck_label_on' => 0, 'neck_label' => '', 'neck_done' => 0, 'chest_logo_on' => 0, 'chest_logo' => '', 'logo_done' => 0, 'custom_print' => '', 'extra' => [], 'design_pick' => '', 'printed' => 0, 'printed_at' => null, 'printed_by' => null, 'rate' => null, 'print_rate' => null];
+    'chest_print' => '', 'sleeve_print' => '', 'front_size' => '', 'back_size' => '', 'chest_size' => '', 'custom_size' => '', 'sleeve_size' => '', 'neck_label_on' => 0, 'neck_label' => '', 'neck_done' => 0, 'chest_logo_on' => 0, 'chest_logo' => '', 'logo_done' => 0, 'custom_print' => '', 'extra' => [], 'design_pick' => '', 'printed' => 0, 'printed_at' => null, 'printed_by' => null, 'rate' => null, 'print_rate' => null];
 
 if ($isNew) {
     if (!cap('create')) {
@@ -121,7 +121,7 @@ if ($isNew) {
     if (!empty($_GET['design']) && ($dz = q('SELECT * FROM designs WHERE id = ? AND active = 1', [(int)$_GET['design']])->fetch())) {
         $it0 = array_merge($items[0], ['item_type' => 'print', 'plain' => 0, 'design_pick' => (string)$dz['id'], 'neck_label_on' => (int)$dz['neck_label_on'],
             'neck_label' => (string)$dz['neck_label'], 'extra' => json_decode($dz['extra'] ?: '{}', true) ?: []]);
-        foreach (['gsm', 'product', 'color', 'size', 'front_print', 'back_print', 'chest_print', 'custom_print', 'front_size', 'back_size', 'chest_size', 'custom_size'] as $f) {
+        foreach (['gsm', 'product', 'color', 'size', 'front_print', 'back_print', 'sleeve_print', 'chest_print', 'custom_print', 'front_size', 'back_size', 'sleeve_size', 'chest_size', 'custom_size'] as $f) {
             if ((string)($dz[$f] ?? '') !== '') {
                 $it0[$f] = (string)$dz[$f];
             }
@@ -483,8 +483,12 @@ function print_details_edit(string $key, array $it, array $print, array $always)
         $text = (string)($it[$k] ?? '');
         $size = (string)($it[$sizeCol] ?? '');
         $sp = $spec[$k];
-        $isUsed = $text !== '' || $size !== '' || $sp['m'] !== 'dtf' || $sp['st'] || $sp['pr'] !== null || $sp['n'] > 1;
+        $isUsed = $text !== '' || $size !== '' || $sp['m'] !== 'dtf' || $sp['st'] || $sp['pr'] !== null || $sp['n'] > 1 || $sp['sd'] !== '';
         $used[$k] = $isUsed;
+        if (in_array($k, PRINT_PLACES_OLD, true) && !$isUsed) {
+            continue; // chest print: only on items that already have one
+        }
+        $sleeve = $k === 'sleeve_print';
         $nm = fn($f) => 'items[' . h($key) . '][spec][' . $k . '][' . $f . ']';
         $fmt = fn($v) => $v === null ? '' : rtrim(rtrim(number_format((float)$v, 2, '.', ''), '0'), '.');
         if (can_edit($k)) {
@@ -492,7 +496,18 @@ function print_details_edit(string $key, array $it, array $print, array $always)
                 . '<div class="pp-head"><span class="lbl">' . h($label) . '</span><button type="button" class="icon-btn small" data-pp-off title="Remove this print" aria-label="Remove ' . h($label) . '">✕</button></div>';
             $m = '<select name="' . $nm('m') . '" aria-label="' . h($label) . ' method" data-pm>';
             foreach (PRINT_METHODS as $mk => $ml) {
+                if ($sleeve && !in_array($mk, SLEEVE_METHODS, true)) {
+                    continue;
+                }
                 $m .= '<option value="' . $mk . '"' . ($mk === $sp['m'] ? ' selected' : '') . '>' . h($ml) . '</option>';
+            }
+            $sd = '';
+            if ($sleeve) {
+                $sd = '<label class="pp-sd"><span>Which sleeve</span><select name="' . $nm('sd') . '" aria-label="Which sleeve" data-psd><option value="">Choose…</option>';
+                foreach (SLEEVE_SIDES as $sk => $sl) {
+                    $sd .= '<option value="' . $sk . '"' . ($sk === $sp['sd'] ? ' selected' : '') . '>' . h($sl) . '</option>';
+                }
+                $sd .= '</select></label>';
             }
             $opts = $sizes;
             if ($size !== '' && !in_array($size, $opts, true)) {
@@ -502,10 +517,11 @@ function print_details_edit(string $key, array $it, array $print, array $always)
             foreach ($opts as $o) {
                 $sz .= '<option' . ($o === $size ? ' selected' : '') . '>' . h($o) . '</option>';
             }
-            $out .= '<div class="pp-row">'
+            $out .= '<div class="pp-row">' . $sd
                 . '<label class="pp-m"><span>Method</span>' . $m . '</select></label>'
                 . '<label class="pp-sizebox"><span>Size</span>' . $sz . '</select></label>'
-                . '<label class="pp-n"><span>Prints</span><input type="number" inputmode="numeric" min="1" max="20" step="1" name="' . $nm('n') . '" value="' . (int)$sp['n'] . '" data-pn></label>'
+                . ($sleeve ? '<input type="hidden" name="' . $nm('n') . '" value="' . (int)$sp['n'] . '" data-pn>'
+                    : '<label class="pp-n"><span>Prints</span><input type="number" inputmode="numeric" min="1" max="20" step="1" name="' . $nm('n') . '" value="' . (int)$sp['n'] . '" data-pn></label>')
                 . '<label class="pp-st"><span>Stitches</span><input type="number" inputmode="numeric" min="0" step="100" name="' . $nm('st') . '" value="' . ($sp['st'] ?: '') . '" placeholder="e.g. 8000" data-pst></label>'
                 . '<label class="pp-dg"><span>Digitizing ₹</span><input type="number" min="0" step="any" class="no-spin" name="' . $nm('dg') . '" value="' . h($fmt($sp['dg'])) . '" placeholder="optional"></label>'
                 . '<label class="pp-pr"><span>Price ₹ / print</span><input type="number" min="0" step="any" class="no-spin" name="' . $nm('pr') . '" value="' . h($fmt($sp['pr'])) . '" placeholder="type" data-ppr></label>'
@@ -521,10 +537,13 @@ function print_details_edit(string $key, array $it, array $print, array $always)
     if ($editable) {
         echo '<div class="pp-toggles" role="group" aria-label="Where do you print?"><span class="lbl">Where do you print?</span>';
         foreach ($editable as $k) {
+            if (in_array($k, PRINT_PLACES_OLD, true) && !$used[$k]) {
+                continue;
+            }
             echo '<button type="button" class="pp-toggle' . ($used[$k] ? ' on' : '') . '" data-pp-toggle="' . $k . '" aria-pressed="' . ($used[$k] ? 'true' : 'false') . '">'
                 . h(str_replace(' print', '', $places[$k][0])) . '</button>';
         }
-        echo '</div><p class="hint pp-empty"' . (array_filter($used) ? ' hidden' : '') . '>Tap the places this item is printed — front, back, chest or a custom place.</p>';
+        echo '</div><p class="hint pp-empty"' . (array_filter($used) ? ' hidden' : '') . '>Tap the places this item is printed — front, back, sleeve or a custom place.</p>';
     }
     if ($out !== '') {
         echo '<div class="grid pp-list">' . $out . '</div>';

@@ -62,7 +62,7 @@ const plus = n => ymd(new Date(Date.now() + n * 864e5));
   ok(row(prod) === `${plus(12)}|1|dtf`, 'production order saved: ' + row(prod));
 
   // 5. DTF + embroidery + HD on one order → three badges
-  await start('PMTEST-MIX'); await print('front_print', 'emb'); await print('back_print', 'hd'); await print('chest_print', 'dtf');
+  await start('PMTEST-MIX'); await print('front_print', 'emb'); await print('back_print', 'hd'); await print('custom_print', 'dtf');
   await due().fill(plus(9));
   const mix = await save();
   ok(row(mix) === `${plus(9)}|0|dtf,emb,hd`, 'mixed order: ' + row(mix));

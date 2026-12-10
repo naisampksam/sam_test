@@ -13,7 +13,7 @@ if (!$canManage && !cap('create')) {
 $id = (int)($_GET['id'] ?? 0);
 $isNew = !empty($_GET['new']);
 $errors = [];
-$printFields = ['front_print' => 'Front print', 'back_print' => 'Back print', 'chest_print' => 'Chest print', 'custom_print' => 'Custom print'];
+$printFields = ['front_print' => 'Front print', 'back_print' => 'Back print', 'sleeve_print' => 'Sleeve print', 'chest_print' => 'Chest print', 'custom_print' => 'Custom print'];
 $itemCustom = array_filter(custom_fields(), fn($f) => $f['scope'] === 'item');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage && ($_POST['do'] ?? '') === 'delete' && $id) {
@@ -34,6 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
     $name = trim((string)($_POST['name'] ?? ''));
     if ($name === '') {
         $errors[] = 'Give the design a name.';
+    }
+    if (!isset(SLEEVE_SIDES[$_POST['sleeve_side'] ?? '']) && (trim((string)($_POST['sleeve_print'] ?? '')) !== '' || trim((string)($_POST['sleeve_size'] ?? '')) !== '')) {
+        $errors[] = 'Sleeve print: choose left, right or both sleeves.';
     }
     if (!$errors) {
         $row = [
@@ -56,6 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
         foreach ($itemCustom as $k => $f) {
             $extra[$k] = $f['type'] === 'checkbox' ? (!empty($_POST[$k]) ? '1' : '') : trim((string)($_POST[$k] ?? ''));
         }
+        // sleeve: which sleeve and how it is printed (DTF / embroidery)
+        $extra['sleeve_side'] = isset(SLEEVE_SIDES[$_POST['sleeve_side'] ?? '']) ? $_POST['sleeve_side'] : '';
+        $extra['sleeve_method'] = in_array($_POST['sleeve_method'] ?? '', SLEEVE_METHODS, true) ? $_POST['sleeve_method'] : 'dtf';
         if ($id) { // keep what partners store on their products (print file link, Shopify colour names …)
             $old = json_decode((string)q('SELECT extra FROM designs WHERE id = ?', [$id])->fetchColumn() ?: '{}', true) ?: [];
             $extra = array_merge($old, $extra);
@@ -118,9 +124,9 @@ if ($editing):
         exit;
     }
     $d = $d ?: ['name' => '', 'code' => '', 'gsm' => '', 'product' => '', 'color' => '', 'size' => '', 'front_print' => '', 'back_print' => '', 'chest_print' => '',
-        'custom_print' => '', 'front_size' => '', 'back_size' => '', 'chest_size' => '', 'custom_size' => '',
+        'custom_print' => '', 'sleeve_print' => '', 'front_size' => '', 'back_size' => '', 'chest_size' => '', 'custom_size' => '', 'sleeve_size' => '',
         'neck_label_on' => 0, 'neck_label' => '', 'extra' => '{}', 'active' => 1];
-    foreach (['name', 'code', 'gsm', 'product', 'color', 'size', 'neck_label', 'front_size', 'back_size', 'chest_size', 'custom_size', ...array_keys($printFields)] as $k) {
+    foreach (['name', 'code', 'gsm', 'product', 'color', 'size', 'neck_label', 'front_size', 'back_size', 'chest_size', 'custom_size', 'sleeve_size', ...array_keys($printFields)] as $k) {
         if (isset($_POST[$k])) {
             $d[$k] = $_POST[$k];
         }
@@ -174,9 +180,15 @@ if ($editing):
   <section class="panel">
     <h2>Print details</h2>
     <div class="grid">
-      <?php foreach ($printFields as $k => $l): $sc = PRINT_PLACES[$k][1]; $cur = (string)($d[$sc] ?? ''); ?>
+      <?php foreach ($printFields as $k => $l): $sc = PRINT_PLACES[$k][1]; $cur = (string)($d[$sc] ?? '');
+        if (in_array($k, PRINT_PLACES_OLD, true) && trim((string)($d[$k] ?? '')) === '' && $cur === '') continue; // chest print: old designs only ?>
         <div class="field full print-place">
           <div class="pp-head"><span class="lbl"><?= h($l) ?></span>
+            <?php if ($k === 'sleeve_print'): $sdv = (string)($_POST['sleeve_side'] ?? ($dExtra['sleeve_side'] ?? '')); $smv = (string)($_POST['sleeve_method'] ?? ($dExtra['sleeve_method'] ?? 'dtf')); ?>
+              <select name="sleeve_side" aria-label="Which sleeve"><option value="">No sleeve print</option>
+                <?php foreach (SLEEVE_SIDES as $sk => $sl): ?><option value="<?= $sk ?>" <?= $sdv === $sk ? 'selected' : '' ?>><?= h($sl) ?></option><?php endforeach; ?></select>
+              <select name="sleeve_method" aria-label="Sleeve print method"><?php foreach (SLEEVE_METHODS as $mk): ?><option value="<?= $mk ?>" <?= $smv === $mk ? 'selected' : '' ?>><?= h(PRINT_METHODS[$mk]) ?></option><?php endforeach; ?></select>
+            <?php endif; ?>
             <select name="<?= $sc ?>" class="pp-size" aria-label="<?= h($l) ?> size" data-other="1"><option value="">Print size…</option>
               <?php foreach ($sizes as $o): ?><option <?= $o === $cur ? 'selected' : '' ?>><?= h($o) ?></option><?php endforeach; ?>
               <?php if ($cur !== '' && !in_array($cur, $sizes, true)): ?><option selected><?= h($cur) ?></option><?php endif; ?>

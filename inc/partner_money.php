@@ -157,17 +157,33 @@ function partner_price_lines(array $p, array $items, string $paymentType, array 
         }
         $did = (int)($it['design_id'] ?? 0);
         $name = (string)($it['design'] ?? $it['design_name'] ?? '');
-        $prints[$did . '|' . $name] = ($prints[$did . '|' . $name] ?? 0) + $q;
-    }
-    foreach ($prints as $k => $q) {
-        [$did, $name] = explode('|', $k, 2);
-        $bySize = partner_print_size_price((int)$did, $orderPcs);
-        $rate = $pr['design'][(string)(int)$did] ?? ($bySize ?? $pr['print']);
-        if ($wholesale && $bySize !== null) {
-            $rate = min($rate, $bySize);
+        // a price Looma typed for this partner wins: for this product, else their printing price per piece
+        $own = $pr['design'][(string)$did] ?? ($pr['print'] > 0 ? $pr['print'] : null);
+        $what = '';
+        $asItem = !empty($it['pset']) ? partner_item_print_fields($it, partner_design_row($did))
+            : (!empty($dest['sized']) && array_key_exists('print_spec', $it) ? $it : null);
+        if ($asItem !== null) {
+            // Print sizes chosen on the order: priced exactly like a Looma order (size list, 10+ prices, neck label free from A4)
+            if (!empty($asItem['plain']) && empty($asItem['neck_label_on'])) {
+                continue; // plain T-shirt: no printing
+            }
+            [$auto, $what] = print_charge($asItem, $orderPcs);
+            $rate = $own ?? $auto;
+            if ($wholesale && $own !== null && $auto > 0) {
+                $rate = min($own, $auto);
+            }
+        } else {
+            // orders made before print sizes were chosen on each order: the product's price, else the flat printing price
+            $rate = $own ?? $pr['print'];
         }
-        if ($rate > 0) {
-            $lines[] = ['stock_id' => null, 'description' => 'Printing' . ($name !== '' ? ' – ' . preg_replace('/ · .*$/', '', $name) : ''), 'hsn' => $hsn, 'qty' => $q, 'unit' => 'pcs', 'rate' => $rate, 'gst_rate' => $gst];
+        $k = $did . '|' . $name . '|' . $rate . '|' . $what;
+        $prints[$k] ??= ['q' => 0, 'rate' => (float)$rate, 'name' => $name, 'what' => $what];
+        $prints[$k]['q'] += $q;
+    }
+    foreach ($prints as $x) {
+        if ($x['rate'] > 0) {
+            $lines[] = ['stock_id' => null, 'description' => 'Printing' . ($x['name'] !== '' ? ' – ' . preg_replace('/ · .*$/', '', $x['name']) : '') . ($x['what'] !== '' ? ' (' . $x['what'] . ')' : ''),
+                'hsn' => $hsn, 'qty' => $x['q'], 'unit' => 'pcs', 'rate' => $x['rate'], 'gst_rate' => $gst];
         }
     }
     if ($pcs && $pr['packing'] > 0) {
@@ -193,25 +209,17 @@ function partner_price_lines(array $p, array $items, string $paymentType, array 
     return $lines;
 }
 
-/** Printing of one piece of a product from its print sizes (front + back) for this many pieces, or null when not set. */
-function partner_print_size_price(int $designId, int $pieces): ?float
+/** A saved design row (cached for one request), or null. */
+function partner_design_row(int $id): ?array
 {
-    static $sizes = [];
-    if (!$designId) {
+    static $c = [];
+    if (!$id) {
         return null;
     }
-    if (!array_key_exists($designId, $sizes)) {
-        $x = json_decode((string)(q('SELECT extra FROM designs WHERE id = ?', [$designId])->fetchColumn() ?: '{}'), true) ?: [];
-        $sizes[$designId] = array_filter((array)($x['print_sizes'] ?? []));
+    if (!array_key_exists($id, $c)) {
+        $c[$id] = q('SELECT * FROM designs WHERE id = ?', [$id])->fetch() ?: null;
     }
-    if (!$sizes[$designId]) {
-        return null;
-    }
-    $sum = 0.0;
-    foreach ($sizes[$designId] as $sz) {
-        $sum += print_price((string)$sz, max(1, $pieces)) ?? 0;
-    }
-    return $sum > 0 ? $sum : null;
+    return $c[$id];
 }
 
 /** What an order costs the partner: [lines, totals] (same sums as its bill). */
@@ -265,7 +273,9 @@ function partner_bill_sync(int $orderId): ?int
     if ($bill && ($bill['status'] !== 'final' || bill_lock_reason($bill) === 'old')) {
         return (int)$bill['id'];
     }
-    $raw = partner_price_lines($p, order_items($orderId), (string)$o['payment_type'], ['pincode' => (string)$o['ship_pincode']] + partner_dest($po));
+    // print sizes chosen on the partner order: its Looma order is priced from its own print fields (as staff may change them)
+    $sized = (bool)array_filter($po['items'], fn($x) => !empty($x['pset']));
+    $raw = partner_price_lines($p, order_items($orderId), (string)$o['payment_type'], ['pincode' => (string)$o['ship_pincode'], 'sized' => $sized] + partner_dest($po));
     $lines = [];
     foreach ($raw as $l) {
         if (isset($l['_stock'])) {

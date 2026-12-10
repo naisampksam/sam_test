@@ -85,11 +85,11 @@ const CSV = __dirname + '/shots/pux-bulk.csv';
 
   // 4. Many orders from a sheet
   fs.writeFileSync(CSV, [
-    'Order no,Customer name,Phone,Address,Pincode,Product,Colour,Size,Qty,Payment,COD amount,Notes',
-    `A1,Arun K,9876500011,12 MG Road Kochi,682016,${dname},${dcol},M,1,Prepaid,,`,
-    `A1,,,,,${dname},${dcol},L,2,,,`,
-    `A2,Divya S,9876500022,Pattom TVM,695004,${dname},,S,1,COD,799,`,
-    `A3,Bad Row,12345,Somewhere,682016,No Such Product,,M,1,,,`,
+    'Order no,Customer name,Phone,Address,Pincode,Product,Colour,Size,Qty,Front print,Back print,Sleeve,Sleeve print,Payment,COD amount,Notes',
+    `A1,Arun K,9876500011,12 MG Road Kochi,682016,${dname},${dcol},M,1,A4,No print,,,Prepaid,,`,
+    `A1,,,,,${dname},${dcol},L,2,A4,A3,Both,Pocket,,,`,
+    `A2,Divya S,9876500022,Pattom TVM,695004,${dname},,S,1,No print,No print,,,COD,799,`,
+    `A3,Bad Row,12345,Somewhere,682016,No Such Product,,M,1,A4,,,,,,`,
   ].join('\n'));
   await t.goto(U + 'partner/order.php?new=1');
   await Promise.all([t.waitForNavigation(), t.click('a:has-text("Upload Excel")')]);
@@ -107,7 +107,10 @@ const CSV = __dirname + '/shots/pux-bulk.csv';
   await Promise.all([t.waitForNavigation(), t.click('button:has-text("Send 2 orders")')]);
   ok(+sql(`SELECT COUNT(*) FROM partner_orders WHERE partner_id = ${pid}`) === 2, 'Send: 2 orders created');
   ok(sql(`SELECT CONCAT(payment_type, ' ', cod_amount) FROM partner_orders WHERE partner_id = ${pid} AND ship_name = 'Divya S'`) === 'cod 799.00', '…the COD one with ₹799 to collect');
+  const arun = JSON.parse(sql(`SELECT items FROM partner_orders WHERE partner_id = ${pid} AND ship_name = 'Arun K'`));
+  ok(arun.some(x => x.pf === 'A4' && x.pb === 'none' && !x.sd) && arun.some(x => x.pf === 'A4' && x.pb === 'A3' && x.sd === 'B' && x.ssz === 'Logo'), 'sheet print columns: front A4 · back A3 · both sleeves Pocket kept per line');
   const sentNote = await t.locator('.pt-note').allInnerTexts(); ok(sentNote.some(x => /2 orders sent/.test(x)), '“✓ 2 orders sent to Looma” ' + JSON.stringify(sentNote));
+  ok(/Plain/.test(await (async () => { await t.goto(U + 'partner/order.php?id=' + sql(`SELECT id FROM partner_orders WHERE partner_id = ${pid} AND ship_name = 'Divya S'`)); return t.locator('.pt-ptext').first().innerText(); })()), '“No print” front and back → plain T-shirt');
 
   // 5. checklist: order done, recharge done after a payment
   await t.goto(U + 'partner/index.php');

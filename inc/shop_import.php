@@ -225,7 +225,9 @@ function shop_import_save(array $pu, array $products, array $rows): array
         }
         [$gsm, $prod] = explode('|', $tshirt, 2);
         $extra = ['partner' => $p['code'], 'partner_new' => 1, 'partner_by' => $by, 'print_link' => '', 'partner_note' => '',
-            'shop_handle' => $sp['handle'], 'shop_colours' => $map, 'shop_images' => $sp['images'], 'colours' => array_values(array_unique(array_values($map) ?: [$first]))];
+            'shop_handle' => $sp['handle'], 'shop_colours' => $map, 'shop_images' => $sp['images'], 'colours' => array_values(array_unique(array_values($map) ?: [$first])),
+            // a sleeve print is part of the product; front / back sizes are chosen on each order
+            'sleeve_side' => isset(SLEEVE_SIDES[$r['sd'] ?? '']) ? $r['sd'] : '', 'sleeve_method' => in_array($r['sm'] ?? '', SLEEVE_METHODS, true) ? $r['sm'] : 'dtf'];
         q('INSERT INTO designs (name, code, gsm, product, color, extra, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
             [$sp['title'], '', $gsm, $prod, $first, json_encode($extra, JSON_UNESCAPED_UNICODE), now()]);
         $id = (int)db()->lastInsertId();

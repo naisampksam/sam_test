@@ -802,12 +802,19 @@
       }
       var blank = card._blank();
       card._setBlank({ gsm: d.gsm || blank.gsm, product: d.gsm ? d.product : (d.product || blank.product), color: d.color || blank.color, size: d.size || blank.size });
-      [['front_print', 'front_size'], ['back_print', 'back_size'], ['chest_print', 'chest_size'], ['custom_print', 'custom_size']].forEach(function (pair) {
+      [['front_print', 'front_size'], ['back_print', 'back_size'], ['sleeve_print', 'sleeve_size'], ['chest_print', 'chest_size'], ['custom_print', 'custom_size']].forEach(function (pair) {
         var f = fieldBySuffix(card, '[' + pair[0] + ']');
         if (f) f.value = d[pair[0]] || '';
         var sz = card.querySelector('select[name$="[' + pair[1] + ']"]');
         if (sz) { if (d[pair[1]]) addOption(sz, d[pair[1]]); sz.value = d[pair[1]] || ''; }
       });
+      // the design's sleeve (which sleeve, DTF or embroidery)
+      var sdSel = card.querySelector('[data-place="sleeve_print"] [data-psd]');
+      if (sdSel) {
+        sdSel.value = (d.extra && d.extra.sleeve_side) || '';
+        var spm = card.querySelector('[data-place="sleeve_print"] [data-pm]'); if (spm) spm.value = (d.extra && d.extra.sleeve_method) || 'dtf';
+        sleeveSide(sdSel);
+      }
       syncPlaces(card);
       Object.keys(d.extra || {}).forEach(function (k) {
         var f = fieldBySuffix(card, '[' + k + ']');
@@ -838,7 +845,7 @@
       chosen.hidden = false;
       card.querySelector('[data-pick-design] span').textContent = 'Change design';
       var det = card.querySelector('.print-details');
-      if (det && ['front_print', 'back_print', 'chest_print', 'custom_print', 'front_size', 'back_size', 'chest_size', 'custom_size'].some(function (k) { return d[k]; })) det.open = true;
+      if (det && ['front_print', 'back_print', 'sleeve_print', 'chest_print', 'custom_print', 'front_size', 'back_size', 'sleeve_size', 'chest_size', 'custom_size'].some(function (k) { return d[k]; })) det.open = true;
       syncCardState(card);
     }
 
@@ -1243,6 +1250,7 @@
     $all(card, '.print-place').forEach(function (pl) {
       if (pl._price === undefined || pl._price === 0) return;
       var size = ((pl.querySelector('[data-ps]') || {}).value || '').split(/[\s(]/)[0].toUpperCase();
+      if (pl.dataset.place === 'sleeve_print') size = ''; // a sleeve print never makes the neck label free
       if (pl.dataset.method !== 'emb' && ['A2', 'A3', 'A4'].indexOf(size) !== -1) big = true;
       var name = pl._label.replace(' print', '');
       if (pl._price === null) { missing = true; parts.push(name + ' ?'); return; }
@@ -1274,9 +1282,15 @@
     note.innerHTML = !parts.length ? 'Printing: tap where this item is printed — the price comes from the catalog.'
       : 'Printing: <b>₹' + total + ' / pc</b> <span>(' + parts.join(' + ').replace(/[<>&]/g, '') + (missing ? ' — some prices missing' : '') + ')</span>';
   }
+  /** Sleeve: “Both sleeves” = 2 prints. */
+  function sleeveSide(sel) {
+    var pl = sel.closest('.print-place'), n = pl && pl.querySelector('[data-pn]');
+    if (n) n.value = sel.value === 'B' ? 2 : 1;
+  }
   if (form) {
     $all(form, '.print-place').forEach(printHint);
     form.addEventListener('change', function (e) {
+      if (e.target.matches && e.target.matches('[data-psd]')) sleeveSide(e.target);
       var pl = e.target.closest('.print-place');
       if (pl) printHint(pl);
       if (/\[(chest_logo_on|neck_label_on)\]$/.test(e.target.name || '')) printTotal(e.target.closest('.item-card'));
@@ -1301,6 +1315,7 @@
       $all(place, 'textarea, input').forEach(function (i) { i.value = i.matches('[data-pn]') ? 1 : ''; });
       var pm = place.querySelector('[data-pm]'); if (pm) pm.value = 'dtf';
       var ps = place.querySelector('[data-ps]'); if (ps) ps.value = '';
+      var psd = place.querySelector('[data-psd]'); if (psd) psd.value = '';
     }
     place.hidden = !on;
     btn.classList.toggle('on', on);
@@ -1314,7 +1329,7 @@
   function syncPlaces(card) {
     $all(card, '.print-place[data-place]').forEach(function (pl) {
       var v = function (sel) { var i = pl.querySelector(sel); return i ? i.value.trim() : ''; };
-      var used = v('textarea') || v('[data-ps]') || v('[data-pm]') !== 'dtf' || v('[data-pst]') || v('[data-ppr]') || +v('[data-pn]') > 1;
+      var used = v('textarea') || v('[data-ps]') || v('[data-pm]') !== 'dtf' || v('[data-pst]') || v('[data-ppr]') || +v('[data-pn]') > 1 || v('[data-psd]');
       if (used) { pl.hidden = false; var b = card.querySelector('[data-pp-toggle="' + pl.dataset.place + '"]'); if (b) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); } }
       printHint(pl);
     });

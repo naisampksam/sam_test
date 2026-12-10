@@ -35,8 +35,8 @@ $guide = [
     ['Create a product', 'പ്രോഡക്റ്റ് ഉണ്ടാക്കുക', [
         ['Products → ＋ New product. Give it a name.', 'Products → ＋ New product. ഒരു പേര് കൊടുക്കുക.'],
         ['Upload the front (and back) print file — PNG with a clear background is best.', 'Front (back ഉണ്ടെങ്കിൽ അതും) പ്രിന്റ് ഫയൽ അപ്‌ലോഡ് ചെയ്യുക — transparent PNG ആണ് നല്ലത്.'],
-        ['Pick the T-shirt type, colour and print size (front / back) — your price shows at once.', 'T-shirt type, കളർ, പ്രിന്റ് സൈസ് (front / back) തിരഞ്ഞെടുക്കുക — വില ഉടനെ കാണാം.'],
-        ['10 or more T-shirts in one order get the wholesale price. Save — you make it only once.', 'ഒരു ഓർഡറിൽ 10-ഓ അതിലധികമോ ടീ-ഷർട്ട് ആണെങ്കിൽ ഹോൾസെയിൽ വില. Save — ഒരിക്കൽ മാത്രം ചെയ്താൽ മതി.'],
+        ['Pick the T-shirt type and colour. Its usual print (front / back / sleeve) is optional — your price shows at once.', 'T-shirt type, കളർ തിരഞ്ഞെടുക്കുക. സാധാരണ പ്രിന്റ് (front / back / sleeve) വേണമെങ്കിൽ മാത്രം — വില ഉടനെ കാണാം.'],
+        ['Neck label with your brand: free with an A4 / A3 / A2 print. 10+ T-shirts in one order get the wholesale price.', 'നിങ്ങളുടെ ബ്രാൻഡ് നെക്ക് ലേബൽ: A4 / A3 / A2 പ്രിന്റിനൊപ്പം ഫ്രീ. ഒരു ഓർഡറിൽ 10+ ടീ-ഷർട്ട് = ഹോൾസെയിൽ വില.'],
     ], 'partner/designs.php?new=1', 'Create a product'],
     ['Recharge your wallet', 'വാലറ്റ് റീചാർജ്', [
         ['Money → Recharge. Type the amount — the QR fills it in.', 'Money → Recharge. തുക ടൈപ്പ് ചെയ്യുക — QR-ൽ തുക തനിയെ വരും.'],
@@ -45,6 +45,7 @@ $guide = [
     ], 'partner/money.php#recharge', 'Recharge'],
     ['Send an order', 'ഓർഡർ അയക്കുക', [
         ['＋ New order → search your product, choose colour, size and quantity.', '＋ New order → പ്രോഡക്റ്റ് സെർച്ച് ചെയ്ത്, കളർ, സൈസ്, എണ്ണം തിരഞ്ഞെടുക്കുക.'],
+        ['Print: front and back size (Pocket, A5, A4, A3, A2 or No print) and the sleeve if any. All “No print” = plain T-shirt.', 'Print: front, back സൈസ് (Pocket, A5, A4, A3, A2 അല്ലെങ്കിൽ No print), sleeve ഉണ്ടെങ്കിൽ അതും. എല്ലാം “No print” = പ്ലെയിൻ ടീ-ഷർട്ട്.'],
         ['Deliver to: “My customer” (name, phone, address, pincode) or “To me”.', 'Deliver to: “My customer” (പേര്, ഫോൺ, അഡ്രസ്, പിൻകോഡ്) അല്ലെങ്കിൽ “To me”.'],
         ['Prepaid or COD (type the COD amount). Check the price and tap Send order.', 'Prepaid അല്ലെങ്കിൽ COD (COD തുക ടൈപ്പ് ചെയ്യുക). വില നോക്കി Send order അമർത്തുക.'],
         ['Not finished? It is kept as a draft on this phone — come back later.', 'പൂർത്തിയായില്ലേ? ഈ ഫോണിൽ ഡ്രാഫ്റ്റ് ആയി സൂക്ഷിക്കും — പിന്നീട് തുടരാം.'],
@@ -54,6 +55,10 @@ $guide = [
         ['One row per T-shirt line. Rows with the same order no. become one order.', 'ഓരോ ലൈനും ഓരോ row. ഒരേ order no. ഉള്ള rows ഒരു ഓർഡർ ആകും.'],
         ['Upload, check the preview, fix red rows, then Send all.', 'അപ്‌ലോഡ് ചെയ്ത്, preview നോക്കി, ചുവന്ന rows ശരിയാക്കി, Send all അമർത്തുക.'],
     ], 'partner/bulk.php', 'Upload Excel'],
+    ['Orders from your Shopify', 'നിങ്ങളുടെ Shopify ഓർഡറുകൾ', [
+        ['A Shopify order shows “Choose print size”. Open it, pick front / back / sleeve for each T-shirt, Save.', 'Shopify ഓർഡറിൽ “Choose print size” കാണും. തുറന്ന് ഓരോ ടീ-ഷർട്ടിനും front / back / sleeve തിരഞ്ഞെടുത്ത് Save.'],
+        ['Looma takes the order only after that. Size: bigger than A4 = A3, smaller than A4 = A5, smaller than A5 = Pocket.', 'അതിന് ശേഷം മാത്രമേ Looma ഓർഡർ എടുക്കൂ. സൈസ്: A4-നേക്കാൾ വലുത് = A3, A4-നേക്കാൾ ചെറുത് = A5, A5-നേക്കാൾ ചെറുത് = Pocket.'],
+    ], 'partner/index.php', 'Orders'],
     ['Change or cancel', 'മാറ്റുക / ക്യാൻസൽ', [
         ['While the order is “Waiting for Looma”, open it and tap ✎ Change or ✕ Cancel at the top.', 'ഓർഡർ “Waiting for Looma” ആയിരിക്കുമ്പോൾ തുറന്ന് മുകളിലെ ✎ Change അല്ലെങ്കിൽ ✕ Cancel അമർത്തുക.'],
         ['After Looma accepts it, use “Request a change” — Looma replies.', 'Looma accept ചെയ്ത ശേഷം “Request a change” ഉപയോഗിക്കുക — Looma മറുപടി തരും.'],

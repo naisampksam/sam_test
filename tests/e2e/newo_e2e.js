@@ -30,12 +30,12 @@ async function setItem(p, idx, size, qty) {
   await setItem(p, 0, 'M', 6);
   const c1 = p.locator('.item-card').nth(0);
   const place = (c, k) => c.locator('.print-place', { has: p.locator(`[name$="[${k}]"]`) });
-  await c1.locator('[data-pp-toggle=back_print]').click(); await c1.locator('[data-pp-toggle=chest_print]').click();
+  await c1.locator('[data-pp-toggle=back_print]').click(); await c1.locator('[data-pp-toggle=sleeve_print]').click(); await place(c1, 'sleeve_print').locator('[data-psd]').selectOption('L');
   await place(c1, 'back_print').locator('[data-ps]').selectOption({ index: 2 });
   await place(c1, 'back_print').locator('textarea').fill('Mountain');
-  await place(c1, 'chest_print').locator('[data-pm]').selectOption('emb');
-  await place(c1, 'chest_print').locator('[data-pst]').fill('8000');
-  await place(c1, 'chest_print').locator('input[name$="[dg]"]').fill('300');
+  await place(c1, 'sleeve_print').locator('[data-pm]').selectOption('emb');
+  await place(c1, 'sleeve_print').locator('[data-pst]').fill('8000');
+  await place(c1, 'sleeve_print').locator('input[name$="[dg]"]').fill('300');
   await p.click('#addItem');
   await setItem(p, 1, 'L', 6);
   const c2 = p.locator('.item-card').nth(1);
@@ -47,7 +47,7 @@ async function setItem(p, idx, size, qty) {
   await p.waitForFunction(() => /5,909/.test((document.getElementById('billTotalBar') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
   const prev = (await p.locator('#billPreview').innerText()).replace(/\t/g, ' ');
   console.log(prev);
-  ok(/Total ₹5,909\.00/.test(prev) && /Printing – Back ₹100 \+ Chest ₹48\s+6 × ₹148/.test(prev) && /6 × ₹200/.test(prev), 'live preview: 12 pcs ₹265, printing ₹148 and 2×A3 ₹200, digitizing ₹300, GST, shipping → ₹5,909');
+  ok(/Total ₹5,909\.00/.test(prev) && /Printing – Back ₹100 \+ Sleeve ₹48\s+6 × ₹148/.test(prev) && /6 × ₹200/.test(prev), 'live preview: 12 pcs ₹265, printing ₹148 and 2×A3 ₹200, digitizing ₹300, GST, shipping → ₹5,909');
   ok(/Bill ₹5,909/.test(await p.locator('#billTotalBar').innerText()), 'bottom bar shows the bill total');
   await p.locator('#step-bill').scrollIntoViewIfNeeded(); await p.screenshot({ path: D + 'shots/v95_bill_step.png' });
   await p.click('.sticky-actions .btn.primary'); await p.waitForURL(/order\.php\?id=\d+/);

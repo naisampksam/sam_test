@@ -8,6 +8,8 @@ const { execSync } = require('child_process');
 const fs = require('fs');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const sql = s => execSync(`mysql --default-character-set=utf8mb4 -N ${process.env.DB_NAME || 'looma'} -e "${s.replace(/"/g, '\\"')}"`).toString().trim();
+// print choices (front / back / sleeve) are needed on every line: fill the empty ones (front A4, back none)
+const pick = pg => pg.evaluate(() => document.querySelectorAll('[data-prints]').forEach(b => { [['[data-pf]', 'A4'], ['[data-pb]', 'none']].forEach(([s, v]) => { const e = b.querySelector(s); if (e && !e.value) { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); } }); }));
 const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/');
 const IMG = __dirname + '/shots/partner-mock.png';
 (async () => {
@@ -107,7 +109,7 @@ const IMG = __dirname + '/shots/partner-mock.png';
   await t.fill('[name=ship_name]', 'Yadhal'); await t.fill('[name=ship_address]', 'Nila manzil, Muthalamada'); await t.fill('[name=landmark]', 'Chulliyardam');
   await t.fill('[name=ship_pincode]', '678507'); await t.fill('[name=ship_phone]', '12345');
   ok(await t.locator('#ptPasteText').count() === 0, 'no “paste customer details” box: the details are typed in each box');
-  await t.click('#ptSend'); await t.waitForLoadState();
+  await pick(t).then(() => t.click('#ptSend')); await t.waitForLoadState();
   ok(/10-digit mobile/.test(await t.locator('.pt-note.err').innerText()), 'wrong phone refused: ' + (await t.locator('.pt-note.err').innerText()).slice(0, 60));
   ok(await t.inputValue('[name=ship_name]') === 'Yadhal' && await t.locator(`[data-line] .pt-tile input[value="${did}"]:checked`).count() === 1 && await t.locator('#ptCount').innerText() === '3 T-shirts',
     'what was typed and tapped stays after the error');
@@ -116,17 +118,17 @@ const IMG = __dirname + '/shots/partner-mock.png';
   await t.click('#ptAddLine');
   ok(await t.locator('[data-line]').count() === 2 && await t.inputValue('[data-line] >> nth=1 >> [data-tshirt]') === firstProduct, '“＋ Another design or colour” copies design and T-shirt');
   // an empty line blocks sending, with the line marked
-  await t.click('#ptSend');
+  await pick(t).then(() => t.click('#ptSend'));
   ok(await t.locator('[data-line].pt-bad').count() === 1 && /at least one size/.test(await t.locator('#ptCheck').innerText()), 'an incomplete line is marked before sending');
   await t.locator('[data-line] >> nth=1 >> [data-rm]').click();
   await t.click('.pt-seg label:has([value=cod])'); await t.fill('[name=cod_amount]', '699'); await t.locator('label.pt-switch:has([name=urgent])').click();
-  await t.click('#ptSend'); await t.waitForLoadState();
+  await pick(t).then(() => t.click('#ptSend')); await t.waitForLoadState();
   const po = sql("SELECT CONCAT_WS('|', id, ref, status, ship_phone, payment_type, cod_amount, urgent) FROM partner_orders WHERE partner_id = " + p1 + ' ORDER BY id DESC LIMIT 1').split('|');
   ok(po[1] === 'TC-0001' && po[2] === 'new' && po[3] === '9446032140' && po[4] === 'cod' && po[5] === '699.00' && po[6] === '1', 'order sent: TC-0001, phone cleaned to 9446032140, COD 699, urgent: ' + po.join('|'));
   ok(/Waiting for Looma/.test(await t.locator('.pt-head .pt-pill').innerText()), 'partner sees “Waiting for Looma”');
   // the same order again within a day: asks first
   await t.goto(U + 'partner/order.php?id=' + po[0] + '&edit=1'); // change while waiting
-  await t.locator('summary:has-text("Courier, note")').click(); await t.fill('[name=notes]', 'Gift wrap please'); await t.click('#ptSend'); await t.waitForLoadState();
+  await t.locator('summary:has-text("Courier, note")').click(); await t.fill('[name=notes]', 'Gift wrap please'); await pick(t).then(() => t.click('#ptSend')); await t.waitForLoadState();
   ok(sql(`SELECT notes FROM partner_orders WHERE id = ${po[0]}`) === 'Gift wrap please', 'partner can change it while waiting');
   // another partner can't open it
   const r404 = await o.goto(U + 'partner/order.php?id=' + po[0]);
@@ -161,7 +163,7 @@ const IMG = __dirname + '/shots/partner-mock.png';
   const send = async (name) => { await t.goto(U + 'partner/order.php?new=1');
     await t.fill('[name=ship_name]', name); await t.fill('[name=ship_phone]', '9876543210'); await t.fill('[name=ship_address]', 'Some street, Kochi'); await t.fill('[name=ship_pincode]', '682001');
     await t.locator('.pt-step >> nth=0 >> [data-d="1"]').click();
-    await t.click('#ptSend'); await t.waitForLoadState(); return new URL(t.url()).searchParams.get('id'); };
+    await pick(t).then(() => t.click('#ptSend')); await t.waitForLoadState(); return new URL(t.url()).searchParams.get('id'); };
   const r2 = await send('Rejected Guy');
   await a.goto(U + 'partner_orders.php');
   const c2 = a.locator(`.po-card[data-po="${r2}"]`);
@@ -182,7 +184,7 @@ const IMG = __dirname + '/shots/partner-mock.png';
   ok(await t.inputValue('[name=ship_name]') === 'Test Crew' && /Warehouse/.test(await t.inputValue('[name=ship_address]')) && await t.inputValue('[name=ship_pincode]') === '682030', 'bulk: the partner’s own address is filled in');
   ok(await t.locator('.pt-seg label:has([value=cod])').isHidden() && await t.locator('.pt-paste').count() === 0, 'bulk: no COD, no “paste customer details”');
   await t.locator('.pt-step >> nth=0 >> input').fill('600');
-  await t.click('#ptSend'); await t.waitForLoadState();
+  await pick(t).then(() => t.click('#ptSend')); await t.waitForLoadState();
   const bk = sql(`SELECT CONCAT_WS('|', bulk, payment_type, ship_name, ship_pincode) FROM partner_orders WHERE partner_id = ${p1} ORDER BY id DESC LIMIT 1`);
   ok(bk === '1|prepaid|Test Crew|682030' && /600/.test(sql(`SELECT items FROM partner_orders WHERE partner_id = ${p1} ORDER BY id DESC LIMIT 1`)), 'bulk order of 600 sent, prepaid, to the partner: ' + bk);
   await a.goto(U + 'partner_orders.php');

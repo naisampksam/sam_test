@@ -21,12 +21,13 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   const pid = sql("SELECT id FROM partners WHERE code = 'PEX1'");
   php(`${PRE} save_partner_user(${pid}, null, ["username" => "exboss", "name" => "Ezra", "password" => "expass123"]);`);
   const [gsm, prod, col] = sql("SELECT CONCAT(d.gsm, '|', d.product, '|', d.color) FROM designs d JOIN design_customers dc ON dc.design_id = d.id WHERE dc.customer_code = 'PTEST1' AND d.active = 1 AND d.product <> '' ORDER BY d.id LIMIT 1").split('|');
-  sql(`INSERT INTO designs (name, code, gsm, product, color, extra, active, created_at) VALUES ('Moon Tee', '', '${gsm}', '${prod}', '${col}', '{"partner":"PEX1","print_sizes":{"front":"A3","back":""}}', 1, NOW())`);
+  sql(`INSERT INTO designs (name, code, gsm, product, color, extra, active, created_at) VALUES ('Moon Tee', '', '${gsm}', '${prod}', '${col}', '{"partner":"PEX1"}', 1, NOW())`);
+  sql(`UPDATE designs SET front_size = 'A3 (11×16)' WHERE name = 'Moon Tee'`); // usual print: front A3
   const did = sql("SELECT MAX(id) FROM designs WHERE name = 'Moon Tee'");
   sql(`INSERT INTO design_customers (design_id, customer_code, created_at) VALUES (${did}, 'PEX1', NOW())`);
 
   // 1. prices: print size, wholesale, shipping
-  const q = JSON.parse(php(`${PRE} $p = partner_by_id(${pid}); $it = ["design_id" => ${did}, "design" => "Moon Tee", "gsm" => "${gsm}", "product" => "${prod}", "color" => "${col}", "size" => "M", "src" => "new"];
+  const q = JSON.parse(php(`${PRE} $p = partner_by_id(${pid}); $it = ["design_id" => ${did}, "design" => "Moon Tee", "gsm" => "${gsm}", "product" => "${prod}", "color" => "${col}", "size" => "M", "src" => "new", "pset" => 1, "pf" => "A3", "pb" => "none", "sd" => "", "sm" => "", "ssz" => ""];
     $one = partner_price_lines($p, [$it + ["qty" => 1]], "prepaid", ["pincode" => "682001"]); $ten = partner_price_lines($p, [$it + ["qty" => 10]], "prepaid", ["pincode" => "682001"]);
     $out = partner_price_lines($p, [$it + ["qty" => 1]], "prepaid", ["pincode" => "560001"]);
     $f = fn($ls, $w) => array_values(array_filter($ls, fn($l) => str_starts_with($l["description"], $w)))[0]["rate"] ?? null;
@@ -34,6 +35,7 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
       "kl" => $f($one, "Shipping"), "out" => $f($out, "Shipping"), "a3" => print_price("A3", 1), "a310" => print_price("A3", 10)]);`));
   ok(q.p1 === q.a3 && q.p10 === q.a310 && q.p10 < q.p1, `print by size: A3 front = ₹${q.p1} for 1 piece, ₹${q.p10} each at 10+`);
   ok(q.t1 === q.c1 && q.t10 === q.c10, `T-shirt: catalog price ₹${q.t1}, ₹${q.t10} at 10+ (wholesale)`);
+  ok(php(`${PRE} echo json_encode(print_prices()["A5"] ?? null);`) === '[60,45]' && php(`${PRE} echo json_encode([print_prices()["A4"], print_prices()["A3"]]);`) === '[[95,70],[135,100]]', 'A5 added at ₹60 / ₹45 (10+); A4 ₹95 / ₹70 and A3 ₹135 / ₹100 unchanged');
   ok(q.kl === 60 && q.out === 80, `shipping one piece: ₹${q.kl} Kerala, ₹${q.out} outside (Looma default)`);
 
   const b = await chromium.launch(); const errs = [];
@@ -44,12 +46,15 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   // 2. creating a product: the price shows and follows the print size
   await t.goto(U + 'partner/designs.php?new=1');
   await t.selectOption('#pdTshirt', `${gsm}|${prod}`);
-  await t.selectOption('#pdPfront', 'A3');
+  await t.selectOption('[data-pf]', 'A3'); await t.selectOption('[data-pb]', 'none');
   const gst = 1 + (+sql("SELECT IFNULL((SELECT v FROM settings WHERE k = 'inv_default_gst'), 5)")) / 100;
   const want = n => '₹' + Math.round(n).toLocaleString('en-IN');
   let box = await t.locator('#pdPrice').innerText();
   ok(box.includes(want((q.c1 + q.a3) * gst)) && /wholesale/.test(box) && box.includes(want((q.c10 + q.a310) * gst)), `designer: A3 front → ${want((q.c1 + q.a3) * gst)} per T-shirt, ${want((q.c10 + q.a310) * gst)} at 10+`);
-  await t.selectOption('#pdPback', 'A4');
+  ok((await t.locator('[data-pf] option').allInnerTexts()).slice(1, 4).join('|').match(/^No print\|Pocket \/ Logo.*\|A5/) !== null, 'designer: No print, Pocket / Logo, A5 …');
+  await t.selectOption('[data-pb]', 'A5');
+  ok((await t.locator('#pdPrice').innerText()).includes(want((q.c1 + q.a3 + 60) * gst)), `A3 front + A5 back → ${want((q.c1 + q.a3 + 60) * gst)}`);
+  await t.selectOption('[data-pb]', 'A4');
   box = await t.locator('#pdPrice').innerText();
   ok(box.includes(want((q.c1 + q.a3 + 95) * gst)) || box.includes(want((q.c1 + q.a3 + +php(`${PRE} echo print_price("A4", 1);`)) * gst)), 'add an A4 back print → the price goes up');
   ok(/Kerala/.test(box) && /Outside Kerala/.test(box), '…with delivered price in Kerala and outside');
@@ -64,7 +69,7 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   // 4. orders for a customer
   const mk = (name, phone) => php(`${PRE} $u = q("SELECT * FROM partner_users WHERE username = ?", ["exboss"])->fetch(); $u["partner"] = partner_by_id(${pid});
     [$id, $e] = partner_order_save($u, null, ["ship_name" => "${name}", "ship_phone" => "${phone}", "ship_address" => "7 Beach Road, Kochi", "ship_pincode" => "682001", "payment_type" => "prepaid", "dup_ok" => 1,
-      "items" => [["design_id" => ${did}, "gsm" => "${gsm}", "product" => "${prod}", "color" => "${col}", "size" => "M", "qty" => 1]]]); echo $id ?: json_encode($e);`);
+      "items" => [["design_id" => ${did}, "gsm" => "${gsm}", "product" => "${prod}", "color" => "${col}", "size" => "M", "qty" => 1, "pf" => "A3", "pb" => "none"]]]); echo $id ?: json_encode($e);`);
   const po1 = mk('Ravi Menon', '9811100011'), po2 = mk('Ravi Menon', '9811100011');
   ok(+po1 > 0 && +po2 > 0, 'two orders for Ravi');
   await t.goto(U + 'partner/customers.php');
@@ -78,6 +83,7 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   for (const id of [po1, po2]) { await a.goto(U + 'partner_orders.php'); await a.locator(`.po-card[data-po="${id}"] button:has-text("✓ Accept")`).click(); await a.waitForLoadState(); }
   const oid1 = sql(`SELECT order_id FROM partner_orders WHERE id = ${po1}`), oid2 = sql(`SELECT order_id FROM partner_orders WHERE id = ${po2}`);
   ok(+oid1 > 0 && +oid2 > 0, 'Looma accepted both');
+  ok(sql(`SELECT CONCAT(front_size, '|', back_size, '|', item_type) FROM order_items WHERE order_id = ${oid1}`) === 'A3 (11×16)||print', 'accepted: the Looma order gets the partner’s print (front A3, no back)');
   sql(`UPDATE orders SET shipped = 1, shipped_at = NOW(), courier = 'Delhivery', tracking_no = 'AWBEX123' WHERE id = ${oid1}`);
   await t.goto(U + 'partner/order.php?id=' + po1);
   const wa = await t.locator('.pt-share a:has-text("on WhatsApp")').getAttribute('href');

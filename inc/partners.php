@@ -467,7 +467,8 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     if ($terr) {
         $errors[] = $terr;
     }
-    $psz = partner_print_sizes_in($in);
+    [$usual] = partner_print_clean(['pf' => $in['pf'] ?? '', 'pb' => $in['pb'] ?? '', 'sd' => $in['sd'] ?? '', 'sm' => $in['sm'] ?? '', 'ssz' => $in['ssz'] ?? ''], '');
+    $neckOn = !empty($in['neck_on']) ? 1 : 0;
     $link = partner_print_link((string)($in['print_link'] ?? ''));
     if ($link === null) {
         $errors[] = 'The print file link should start with https:// (e.g. a Google Drive share link).';
@@ -539,9 +540,12 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     [$gsm, $prod] = explode('|', $tshirt, 2);
     if ($old) {
         $x = $old['extra'];
-        $x = array_merge($x, ['partner_note' => $note, 'print_link' => $link, 'partner_edited' => now(), 'partner_by' => $by, 'print_sizes' => $psz]);
+        $x = array_merge($x, ['partner_note' => $note, 'print_link' => $link, 'partner_edited' => now(), 'partner_by' => $by]);
+        unset($x['print_sizes']);
+        $x = partner_usual_extra($x, $usual);
         q('UPDATE designs SET name = ?, gsm = ?, product = ?, color = ?, extra = ?, updated_at = ? WHERE id = ?',
             [$name, $gsm, $prod, $color, json_encode($x, JSON_UNESCAPED_UNICODE), now(), $editId]);
+        partner_usual_save($editId, $usual, $neckOn, partner_brand_name($p));
         $id = $editId;
         foreach (q('SELECT * FROM design_images WHERE design_id = ?', [$id])->fetchAll() as $img) {
             if (in_array((int)$img['id'], $removeIds, true)) {
@@ -550,10 +554,11 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
             }
         }
     } else {
-        $extra = ['partner' => $p['code'], 'partner_new' => 1, 'partner_note' => $note, 'partner_by' => $by, 'print_link' => $link, 'print_sizes' => $psz];
+        $extra = partner_usual_extra(['partner' => $p['code'], 'partner_new' => 1, 'partner_note' => $note, 'partner_by' => $by, 'print_link' => $link], $usual);
         q('INSERT INTO designs (name, code, gsm, product, color, extra, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
             [$name, '', $gsm, $prod, $color, json_encode($extra, JSON_UNESCAPED_UNICODE), now()]);
         $id = (int)db()->lastInsertId();
+        partner_usual_save($id, $usual, $neckOn, partner_brand_name($p));
         q('INSERT IGNORE INTO design_customers (design_id, customer_code, created_at) VALUES (?, ?, ?)', [$id, $p['code'], now()]);
     }
     foreach ($paths as [$path, $orig]) {
@@ -565,19 +570,151 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
 /** Print sizes a partner can pick per side (from the printing prices: A2 / A3 / A4 / Logo …, not the roll or neck label). */
 function partner_print_size_options(): array
 {
-    return array_values(array_filter(array_map('strval', array_keys(print_prices())), fn($k) => !preg_match('/^(roll|neck)/i', $k)));
+    $list = array_values(array_filter(array_map('strval', array_keys(print_prices())), fn($k) => !preg_match('/^(roll|neck)/i', $k)));
+    // smallest first: Pocket / Logo, A5, A4, A3, A2, then anything else
+    $rank = fn($k) => ['LOGO' => 1, 'POCKET' => 1, 'A5' => 2, 'A4' => 3, 'A3' => 4, 'A2' => 5][strtoupper($k)] ?? 9;
+    usort($list, fn($a, $b) => $rank($a) <=> $rank($b));
+    return $list;
 }
 
-/** ['front' => 'A3', 'back' => ''] from the product form (only sizes in the list). */
-function partner_print_sizes_in(array $in): array
+/**
+ * Print choices of one partner order line: front / back size ('none' = no print), sleeve (which, DTF or embroidery,
+ * DTF size). No size is ever assumed. Returns [clean values + 'pset' => 1, errors].
+ */
+function partner_print_clean(array $x, string $what): array
 {
     $ok = partner_print_size_options();
-    $out = [];
-    foreach (['front', 'back'] as $side) {
-        $v = (string)($in['print_' . $side] ?? '');
-        $out[$side] = in_array($v, $ok, true) ? $v : '';
+    $e = [];
+    $v = ['pset' => 1];
+    foreach (['pf' => 'front', 'pb' => 'back'] as $k => $side) {
+        $val = trim((string)($x[$k] ?? ''));
+        if ($val === 'none' || in_array($val, $ok, true)) {
+            $v[$k] = $val;
+        } else {
+            $v[$k] = '';
+            $e[] = $what . ': choose the ' . $side . ' print size (or “No print”).';
+        }
     }
-    return $out;
+    $sd = (string)($x['sd'] ?? '');
+    $v['sd'] = isset(SLEEVE_SIDES[$sd]) ? $sd : '';
+    $v['sm'] = $v['sd'] !== '' && in_array($x['sm'] ?? '', SLEEVE_METHODS, true) ? (string)$x['sm'] : ($v['sd'] !== '' ? 'dtf' : '');
+    $ssz = trim((string)($x['ssz'] ?? ''));
+    $v['ssz'] = $v['sm'] === 'dtf' && in_array($ssz, $ok, true) ? $ssz : '';
+    if ($v['sm'] === 'dtf' && $v['ssz'] === '') {
+        $e[] = $what . ': choose the sleeve print size.';
+    }
+    return [$v, $e];
+}
+
+/** The size as it appears in Looma's print size list (“A4” → “A4 (8×11)”). */
+function partner_size_full(string $key): string
+{
+    if ($key === '' || $key === 'none') {
+        return '';
+    }
+    foreach (print_sizes() as $s) {
+        if (strtoupper(trim(strtok($s . ' ', ' ('))) === strtoupper($key)) {
+            return $s;
+        }
+    }
+    return $key;
+}
+
+/**
+ * A partner order line as a Looma order item's print fields (front / back / sleeve size, print method, neck label),
+ * so it is priced and made exactly like a Looma order. $design = the saved design row (neck label, print texts).
+ */
+function partner_item_print_fields(array $it, ?array $design = null): array
+{
+    $row = ['front_size' => partner_size_full((string)($it['pf'] ?? '')), 'back_size' => partner_size_full((string)($it['pb'] ?? '')),
+        'sleeve_size' => partner_size_full((string)($it['ssz'] ?? '')), 'front_print' => '', 'back_print' => '', 'sleeve_print' => ''];
+    foreach (['front_print' => 'pf', 'back_print' => 'pb'] as $k => $f) {
+        if (($it[$f] ?? 'none') !== 'none') {
+            $row[$k] = trim((string)($design[$k] ?? '')) !== '' ? (string)$design[$k] : (string)($it['design'] ?? '');
+        }
+    }
+    $spec = [];
+    if (($it['sd'] ?? '') !== '') {
+        $row['sleeve_print'] = trim((string)($design['sleeve_print'] ?? '')) !== '' ? (string)$design['sleeve_print'] : (string)($it['design'] ?? '');
+        $spec['sleeve_print'] = ['m' => $it['sm'] ?: 'dtf', 'n' => $it['sd'] === 'B' ? 2 : 1, 'st' => 0, 'pr' => null, 'dg' => null, 'sd' => $it['sd']];
+    }
+    $row['print_spec'] = json_encode($spec);
+    $row['neck_label_on'] = (int)($design['neck_label_on'] ?? 0);
+    $row['neck_label'] = (string)($design['neck_label'] ?? '');
+    $row['plain'] = ($it['pf'] ?? '') === 'none' && ($it['pb'] ?? '') === 'none' && ($it['sd'] ?? '') === '' ? 1 : 0;
+    return $row;
+}
+
+/** “Front A4 · Back — · Left sleeve Pocket” for a partner order line ('' for old orders without print choices). */
+function partner_print_text(array $it): string
+{
+    if (empty($it['pset'])) {
+        return '';
+    }
+    $lab = fn($k) => $k === 'none' || $k === '' ? '—' : (strtoupper($k) === 'LOGO' ? 'Pocket' : $k);
+    if (($it['pf'] ?? '') === 'none' && ($it['pb'] ?? '') === 'none' && ($it['sd'] ?? '') === '') {
+        return 'Plain T-shirt (no print)';
+    }
+    $t = 'Front ' . $lab((string)$it['pf']) . ' · Back ' . $lab((string)$it['pb']);
+    if (($it['sd'] ?? '') !== '') {
+        $t .= ' · ' . SLEEVE_SIDES[$it['sd']] . ' ' . ($it['sm'] === 'emb' ? 'embroidery' : $lab((string)$it['ssz']));
+    }
+    return $t;
+}
+
+/** How a print size reads for partners: “Logo” is their pocket print. */
+function partner_print_size_label(string $size): string
+{
+    $name = strtoupper($size) === 'LOGO' ? 'Pocket / Logo' : $size;
+    $d = function_exists('print_size_label') ? print_size_label($size) : '';
+    return $name . ($d !== '' ? ' ' . $d : '');
+}
+
+/** Sleeve of a product's usual print (which sleeve, DTF / embroidery) kept in its extra. */
+function partner_usual_extra(array $x, array $usual): array
+{
+    $x['sleeve_side'] = $usual['sd'] ?? '';
+    $x['sleeve_method'] = $usual['sm'] !== '' ? $usual['sm'] : 'dtf';
+    $x['print_none'] = array_keys(array_filter(['front' => ($usual['pf'] ?? '') === 'none', 'back' => ($usual['pb'] ?? '') === 'none']));
+    return $x;
+}
+
+/** A product's usual print sizes go in the same design columns staff use (front / back / sleeve size), plus its neck label. */
+function partner_usual_save(int $designId, array $usual, int $neckOn, string $brand): void
+{
+    q('UPDATE designs SET front_size = ?, back_size = ?, sleeve_size = ?, neck_label_on = ?, neck_label = IF(? = 1 AND neck_label = \'\', ?, neck_label) WHERE id = ?',
+        [partner_size_full((string)$usual['pf']), partner_size_full((string)$usual['pb']), partner_size_full((string)$usual['ssz']), $neckOn, $neckOn, $brand, $designId]);
+}
+
+/** The partner's brand for their neck labels (label brand, else their name). */
+function partner_brand_name(array $p): string
+{
+    return trim((string)($p['slip_brand'] ?? '')) !== '' ? trim((string)$p['slip_brand']) : (string)$p['name'];
+}
+
+/** Size key (“A4”) from a size in the list (“A4 (8×11)”). */
+function partner_size_key(string $full): string
+{
+    $k = trim((string)strtok(trim($full) . ' ', ' ('));
+    foreach (partner_print_size_options() as $o) {
+        if (strtoupper($o) === strtoupper($k)) {
+            return $o;
+        }
+    }
+    return '';
+}
+
+/** A product's usual print (to fill a new order line): ['pf', 'pb', 'sd', 'sm', 'ssz'] — '' where not set. */
+function partner_design_usual(array $d): array
+{
+    $x = is_array($d['extra'] ?? null) ? $d['extra'] : (json_decode((string)($d['extra'] ?? '') ?: '{}', true) ?: []);
+    $none = (array)($x['print_none'] ?? []);
+    $pf = partner_size_key((string)($d['front_size'] ?? ''));
+    $pb = partner_size_key((string)($d['back_size'] ?? ''));
+    $sd = isset(SLEEVE_SIDES[$x['sleeve_side'] ?? '']) ? (string)$x['sleeve_side'] : '';
+    return ['pf' => $pf !== '' ? $pf : (in_array('front', $none, true) ? 'none' : ''), 'pb' => $pb !== '' ? $pb : (in_array('back', $none, true) ? 'none' : ''),
+        'sd' => $sd, 'sm' => $sd !== '' ? (in_array($x['sleeve_method'] ?? '', SLEEVE_METHODS, true) ? $x['sleeve_method'] : 'dtf') : '',
+        'ssz' => $sd !== '' ? partner_size_key((string)($d['sleeve_size'] ?? '')) : ''];
 }
 
 /**
@@ -798,7 +935,7 @@ function partner_order_clean(array $p, array $in): array
             foreach ((array)($ln['qty'] ?? []) as $sz => $n) {
                 if ((int)$n > 0) {
                     $rawItems[] = ['design_id' => $ln['design_id'] ?? 0, 'gsm' => $lg, 'product' => $lp, 'color' => $ln['color'] ?? '', 'size' => (string)$sz, 'qty' => (int)$n,
-                        'src' => (string)($ln['src'] ?? 'new')];
+                        'src' => (string)($ln['src'] ?? 'new'), 'line' => $li + 1] + array_intersect_key($ln, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz']));
                     $any = true;
                 }
             }
@@ -841,7 +978,15 @@ function partner_order_clean(array $p, array $in): array
             $e[] = "T-shirt $n: quantity 1–$maxQ.";
         }
         $src = in_array($it['src'] ?? 'new', ['new', 'return', 'blank'], true) ? (string)($it['src'] ?? 'new') : 'new';
-        $items[] = ['design_id' => $did, 'design' => $designs[$did]['name'] ?? '', 'gsm' => $gsm, 'product' => $prod, 'color' => $color, 'size' => $size, 'qty' => max(1, $qty), 'src' => $src];
+        // Print sizes are chosen on every order (front / back / sleeve) — never assumed. From returns: already printed.
+        $pv = [];
+        if ($src !== 'return') {
+            [$pv, $pe] = partner_print_clean($it, (string)($it['line_label'] ?? 'T-shirt ' . (int)($it['line'] ?? $n)));
+            foreach ($pe as $x) {
+                $e[] = $x;
+            }
+        }
+        $items[] = ['design_id' => $did, 'design' => $designs[$did]['name'] ?? '', 'gsm' => $gsm, 'product' => $prod, 'color' => $color, 'size' => $size, 'qty' => max(1, $qty), 'src' => $src] + $pv;
     }
     if (!$items) {
         $e[] = 'Add at least one T-shirt.';
@@ -855,7 +1000,7 @@ function partner_order_clean(array $p, array $in): array
         $e = partner_stock_check((int)$p['id'], $items);
     }
     $d['items'] = $items;
-    return [$d, $e];
+    return [$d, array_values(array_unique($e))];
 }
 
 /** Save a partner order (new, or a change while Looma has not accepted it yet). Returns [id, errors]. */
@@ -938,8 +1083,10 @@ function partner_lines(array $items): array
 {
     $lines = [];
     foreach ($items as $it) {
-        $k = (int)$it['design_id'] . '|' . $it['gsm'] . '|' . $it['product'] . '|' . $it['color'] . '|' . ($it['src'] ?? 'new');
-        $lines[$k] ??= ['design_id' => (int)$it['design_id'], 'tshirt' => $it['gsm'] . '|' . $it['product'], 'color' => $it['color'], 'qty' => [], 'src' => $it['src'] ?? 'new'];
+        $pk = implode('/', [$it['pf'] ?? '', $it['pb'] ?? '', $it['sd'] ?? '', $it['sm'] ?? '', $it['ssz'] ?? '']);
+        $k = (int)$it['design_id'] . '|' . $it['gsm'] . '|' . $it['product'] . '|' . $it['color'] . '|' . ($it['src'] ?? 'new') . '|' . $pk;
+        $lines[$k] ??= ['design_id' => (int)$it['design_id'], 'tshirt' => $it['gsm'] . '|' . $it['product'], 'color' => $it['color'], 'qty' => [], 'src' => $it['src'] ?? 'new',
+            'pf' => $it['pf'] ?? '', 'pb' => $it['pb'] ?? '', 'sd' => $it['sd'] ?? '', 'sm' => $it['sm'] ?? '', 'ssz' => $it['ssz'] ?? ''];
         $lines[$k]['qty'][$it['size']] = ($lines[$k]['qty'][$it['size']] ?? 0) + (int)$it['qty'];
     }
     return array_values($lines);
@@ -1131,7 +1278,20 @@ function partner_order_accept(int $id, bool $override = false): array
         $fromReturns = ($it['src'] ?? 'new') === 'return';
         $row = ['item_type' => $fromReturns ? 'plain' : 'print', 'gsm' => $it['gsm'], 'product' => $it['product'], 'color' => $it['color'], 'size' => $it['size'],
             'quantity' => (int)$it['qty'], 'design_id' => (int)$it['design_id']];
-        if ($d && !$fromReturns) {
+        if (!$fromReturns && !empty($it['pset'])) {
+            // The partner chose the print sizes on this order (front / back / sleeve; none = plain T-shirt).
+            $f = partner_item_print_fields($it, $d ?: null);
+            if ($f['plain']) {
+                $row['item_type'] = 'plain';
+            }
+            unset($f['plain']);
+            $spec = json_decode($f['print_spec'], true) ?: [];
+            unset($f['print_spec']);
+            $row += $f;
+            if ($spec) {
+                $row['spec'] = $spec;
+            }
+        } elseif ($d && !$fromReturns) {
             // Where and how big it prints comes from the saved design.
             foreach (PRINT_PLACES as $k => [, $sizeCol]) {
                 $row[$k] = (string)($d[$k] ?? '');

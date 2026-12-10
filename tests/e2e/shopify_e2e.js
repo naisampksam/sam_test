@@ -81,7 +81,16 @@ const SECRET = 'shpss_test_secret_0123456789abcdef';
   const c4 = a.locator('.po-card', { hasText: 'OC2704' });
   ok(await c4.locator('text=Pick what Shopify didn').count() === 1, 'unclear colour / size: asked on the card');
   await c4.locator('select[name$="[color]"]').selectOption(colour); await c4.locator('select[name$="[size]"]').selectOption('M'); await c4.locator('button:has-text("Save")').click(); await a.waitForLoadState();
-  ok(!(await a.locator('.po-card', { hasText: 'OC2704' }).locator('button:has-text("✓ Accept")').isDisabled()), 'filled → ready to accept');
+  const c4b = a.locator('.po-card', { hasText: 'OC2704' });
+  ok(/Waiting for .* to choose the print sizes/.test(await c4b.innerText()) && await c4b.locator('button:has-text("✓ Accept")').isDisabled(), 'filled, but print sizes not chosen yet → “waiting for the partner”, Accept disabled');
+  // the partner chooses the print sizes of their Shopify orders (here for the ones accepted before the partner logs in)
+  const setPrints = ref => execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; require "${ROOT}/inc/shopify.php"; $po = q("SELECT * FROM partner_orders WHERE ref = ? AND partner_id = ?", ["${ref}", ${pid}])->fetch();
+    $u = q("SELECT * FROM partner_users WHERE partner_id = ? LIMIT 1", [${pid}])->fetch() ?: ["id" => 0]; $u["partner"] = partner_by_id(${pid}); $p = [];
+    foreach (json_decode($po["items"], true) as $i => $x) $p[$i] = ["pf" => "A4", "pb" => "none"]; echo json_encode(partner_order_set_prints($u, (int)$po["id"], ["p" => $p]));'`).toString();
+  ok(setPrints('OC2704') === '[]' && setPrints('OC2701') === '[]' && setPrints('OC2703') === '[]', 'partner chose front A4 / no back print');
+  await a.goto(U + 'partner_orders.php');
+  if (process.env.DBG) console.log((await a.locator('.po-card', { hasText: 'OC2704' }).innerText()).slice(0, 900));
+  ok(!(await a.locator('.po-card', { hasText: 'OC2704' }).locator('button:has-text("✓ Accept")').isDisabled()) && /Front A4/i.test(await a.locator('.po-card', { hasText: 'OC2704' }).innerText()), 'print sizes chosen → ready to accept, sizes shown on the card');
 
   // 4. missing numbers + Shopify export fills the gap
   await a.goto(U + 'partner_orders.php?partner=' + pid);
@@ -119,6 +128,17 @@ const SECRET = 'shpss_test_secret_0123456789abcdef';
   const p2 = sql(`SELECT id FROM partner_orders WHERE ref = 'OC2702' AND partner_id = ${pid}`);
   await t.goto(U + 'partner/order.php?id=' + p2);
   ok(/From your Shopify/.test(await t.locator('.pt-actions').innerText()) && await t.locator('.pt-actions a:has-text("Change")').count() === 0, 'Shopify order: change or cancel it in Shopify (read-only here)');
+  // the partner picks the print sizes of OC2702 on its page
+  ok(await t.locator('#prints').count() === 1, 'Shopify order without print sizes: “Choose the print sizes” on its page');
+  for (const sel of await t.locator('#prints [data-pf]').all()) await sel.selectOption('A5');
+  for (const sel of await t.locator('#prints [data-pb]').all()) await sel.selectOption('none');
+  await t.locator('#prints [data-sd]').first().selectOption('R');
+  await Promise.all([t.waitForNavigation(), t.click('#prints button')]);
+  ok(/Front A5 · Back — · Right sleeve/.test(await t.locator('main').innerText()) === false && /choose the sleeve print size/.test(await t.locator('.pt-note').first().innerText()), 'sleeve chosen without its size → asked for it (no size is assumed)');
+  for (const sel of await t.locator('#prints [data-pf]').all()) await sel.selectOption('A5');
+  for (const sel of await t.locator('#prints [data-pb]').all()) await sel.selectOption('none');
+  await Promise.all([t.waitForNavigation(), t.click('#prints button')]);
+  ok(/Print sizes saved/.test(await t.locator('.pt-note').first().innerText()) && /Front A5/.test(await t.locator('main').innerText()), 'print sizes saved: “Front A5 · Back —” shown');
   // accept OC2702, then ask for a change from the portal
   await a.goto(U + 'partner_orders.php');
   await a.locator(`.po-card[data-po="${p2}"] button:has-text("✓ Accept")`).click(); await a.waitForLoadState();

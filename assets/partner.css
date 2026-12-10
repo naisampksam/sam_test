@@ -1092,3 +1092,18 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
   .pt-stmt { box-shadow: none; padding: 0; }
   .pt-stmt-sum div { border: 1px solid #ccc; background: #fff !important; }
 }
+.pt-dwarn { font-size: 12px; font-weight: 600; color: #b26a00; }
+
+/* print choices of an order line / product: front, back, sleeve */
+.pt-prints { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 4px 0 6px; }
+.pt-pp { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.pt-pp[hidden] { display: none; }
+.pt-pp select { font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); min-height: 44px; width: 100%; }
+.pt-prints select.pt-miss { border-color: #d14343; box-shadow: 0 0 0 3px rgba(209, 67, 67, .12); }
+.pt-ptext { color: var(--accent) !important; }
+.pt-neckopt { margin-top: 10px; }
+.pt-neckopt small { color: var(--muted); font-weight: 400; }
+.pt-setprints { padding: 14px; margin: 10px 0 16px; box-shadow: inset 3px 0 0 #e0a100, var(--pt-shadow); }
+.pt-setp-row { padding: 10px 0; border-top: .5px solid var(--border); }
+.pt-setp-row small { color: var(--muted); }
+.pt-pill.s-needs { background: #fff1d6; color: #9a5b00; }

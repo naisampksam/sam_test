@@ -18,6 +18,20 @@
   CAT.forEach(function (g) { g.products.forEach(function (p) { var k = g.gsm + '|' + p.name; byKey[k] = { key: k, gsm: g.gsm, p: p }; products.push(byKey[k]); }); });
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var seq = 0;
+  var PICK = form.dataset.pick || '';
+  /** Print choices of a line (front / back / sleeve): set them, or read them. Nothing is chosen for them unless given. */
+  function setPrints(line, v, onlyEmpty) {
+    if (!v) return;
+    var b = line.querySelector('[data-prints]'); if (!b) return;
+    ['pf', 'pb', 'sd', 'sm', 'ssz'].forEach(function (k) { var s = b.querySelector('[data-' + k + ']'); if (s && v[k] !== undefined && v[k] !== '' && (!onlyEmpty || !s.value || (k === 'sm' && !b.querySelector('[data-sd]').value))) s.value = v[k]; });
+    var sd = b.querySelector('[data-sd]').value, sm = b.querySelector('[data-sm]').value;
+    b.querySelector('[data-sleeve]').hidden = !sd; b.querySelector('[data-sleeve-size]').hidden = !sd || sm === 'emb';
+  }
+  function getPrints(line) {
+    var o = {}, b = line.querySelector('[data-prints]'); if (!b) return o;
+    ['pf', 'pb', 'sd', 'sm', 'ssz'].forEach(function (k) { var s = b.querySelector('[data-' + k + ']'); if (s) o[k] = s.value; });
+    return o;
+  }
 
   function lineHtml(n, ln) {
     var pr = byKey[ln.tshirt] || (products.length === 1 ? products[0] : null);
@@ -40,7 +54,8 @@
       + '<div class="pt-tiles" role="radiogroup">' + designs + '</div>'
       + '<div class="pt-psum" hidden><i></i><span></span><button type="button" class="pt-btn plain pt-small" data-pedit>Edit</button></div>'
       + '<label class="pt-pick"><span>T-shirt</span><select name="lines[' + n + '][tshirt]" data-tshirt>' + tsh + '</select></label>'
-      + '<div data-opts>' + optsHtml(n, pr, ln) + '</div></section>';
+      + '<div data-opts>' + optsHtml(n, pr, ln) + '</div>'
+      + (src === 'return' ? '' : '<div class="pt-sub2">Print</div>' + PICK.replace(/__N__/g, n)) + '</section>';
   }
   function optsHtml(n, pr, ln) {
     if (!pr) return '<p class="pt-hint">Choose the T-shirt to see its colours and sizes.</p>';
@@ -93,6 +108,7 @@
     var src = (line.querySelector('.pt-src input:checked') || { value: 'new' }).value;
     sel.value = d.tshirt;
     line.querySelector('[data-opts]').innerHTML = optsHtml(n, byKey[d.tshirt], { color: d.color, qty: keep, src: src, design_id: d.id });
+    setPrints(line, d.usual, true); // the product's usual print, where nothing is chosen yet
     fix(line, true);
   }
   function add(ln) {
@@ -100,6 +116,7 @@
     ln = ln || {};
     box.insertAdjacentHTML('beforeend', lineHtml(n, ln));
     var line = box.lastElementChild;
+    setPrints(line, ln, false);
     // a single design is chosen for you
     if (DES.length === 1 && !ln.design_id) { var r = line.querySelector('.pt-tile input'); if (r) { r.checked = true; ln.design_id = r.value; } }
     findProducts(line);
@@ -154,6 +171,7 @@
   });
   box.addEventListener('input', function (e) { if (e.target.matches('.pt-psq')) { findProducts(e.target.closest('[data-line]')); return; } if (e.target.matches('.pt-step input')) { e.target.closest('.pt-step').classList.toggle('on', (parseInt(e.target.value, 10) || 0) > 0); tidy(); } });
   box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('.pt-psq')) { e.preventDefault(); var f = e.target.closest('[data-line]').querySelector('.pt-tile:not([hidden]):not(.pt-chosen) input'); if (f) { f.checked = true; f.dispatchEvent(new Event('change', { bubbles: true })); } } });
+  box.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('pt-miss') && e.target.value) e.target.classList.remove('pt-miss'); });
   box.addEventListener('focusin', function (e) { if (e.target.matches('.pt-step input')) e.target.select(); });
 
   // Deliver to: my customer / me (bulk order) — bulk fills the partner's own address, is prepaid, allows big quantities
@@ -200,7 +218,8 @@
     var lines = [].map.call(box.querySelectorAll('[data-line]'), function (l) {
       var q = {}; [].forEach.call(l.querySelectorAll('.pt-step input'), function (i) { var v = parseInt(i.value, 10) || 0; if (v) q[i.name.replace(/.*\[(.+)\]$/, '$1')] = v; });
       var d = l.querySelector('.pt-tile input:checked'), c = l.querySelector('.pt-sw input:checked'), s = l.querySelector('.pt-src input:checked');
-      return { design_id: d ? d.value : '', tshirt: l.querySelector('[data-tshirt]').value, color: c ? c.value : '', qty: q, src: s ? s.value : 'new' };
+      var pv = getPrints(l);
+      return { design_id: d ? d.value : '', tshirt: l.querySelector('[data-tshirt]').value, color: c ? c.value : '', qty: q, src: s ? s.value : 'new', pf: pv.pf, pb: pv.pb, sd: pv.sd, sm: pv.sm, ssz: pv.ssz };
     });
     var f = {}; FIELDS.forEach(function (k) { if (form.elements[k]) f[k] = form.elements[k].value; });
     ['bulk', 'payment_type'].forEach(function (k) { var r = form.querySelector('[name=' + k + ']:checked'); if (r) f[k] = r.value; });
@@ -233,9 +252,15 @@
   form.addEventListener('submit', function (e) {
     var bad = null;
     [].forEach.call(box.querySelectorAll('[data-line]'), function (l) {
-      l.classList.remove('pt-bad');
+      l.classList.remove('pt-bad', 'pt-bad-print');
       var sum = 0; [].forEach.call(l.querySelectorAll('.pt-step input'), function (i) { sum += parseInt(i.value, 10) || 0; });
-      if (!l.querySelector('.pt-tile input:checked') || !l.querySelector('[data-tshirt]').value || !l.querySelector('.pt-sw input:checked') || !sum) { l.classList.add('pt-bad'); bad = bad || l; }
+      if (!l.querySelector('.pt-tile input:checked') || !l.querySelector('[data-tshirt]').value || !l.querySelector('.pt-sw input:checked') || !sum) { l.classList.add('pt-bad'); bad = bad || l; return; }
+      var pv = getPrints(l);
+      var pb = l.querySelector('[data-prints]');
+      if (pb) {
+        [['pf', !pv.pf], ['pb', !pv.pb], ['ssz', pv.sd && pv.sm !== 'emb' && !pv.ssz]].forEach(function (x) { pb.querySelector('[data-' + x[0] + ']').classList.toggle('pt-miss', !!x[1]); });
+        if (pb.querySelector('.pt-miss')) { l.classList.add('pt-bad', 'pt-bad-print'); bad = bad || l; }
+      }
     });
     ['ship_phone', 'ship_name', 'ship_address', 'ship_pincode'].forEach(function (k) {
       var f = form.elements[k]; var miss = !f.value.trim() || (k === 'ship_pincode' && !/^[1-9]\d{5}$/.test(f.value.trim()));
@@ -244,7 +269,7 @@
     if (bad) {
       e.preventDefault();
       bad.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      var msg = bad.matches('[data-line]') ? 'Pick the design, T-shirt, colour and at least one size.' : 'Fill in the marked box.';
+      var msg = bad.matches('.pt-bad-print') ? 'Choose the print: front, back (or “No print”) and the sleeve size.' : bad.matches('[data-line]') ? 'Pick the design, T-shirt, colour and at least one size.' : 'Fill in the marked box.';
       var n = document.getElementById('ptCheck'); if (!n) { n = document.createElement('p'); n.id = 'ptCheck'; n.className = 'pt-note err'; form.prepend(n); }
       n.textContent = msg;
       return;

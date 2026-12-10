@@ -23,11 +23,11 @@ const counts = () => sql("SELECT CONCAT_WS(',', (SELECT COUNT(*) FROM orders),(S
     card.querySelector('.print-details').open = true;
   });
   const place = k => p.locator('.item-card').first().locator('.print-place', { has: p.locator(`[name$="[${k}]"]`) });
-  for (const k of ['back_print', 'chest_print']) await p.locator('.item-card').first().locator(`[data-pp-toggle=${k}]`).click();
+  for (const k of ['back_print', 'sleeve_print']) await p.locator('.item-card').first().locator(`[data-pp-toggle=${k}]`).click();
   await place('back_print').locator('[data-ps]').selectOption({ index: 2 });
-  await place('chest_print').locator('[data-pm]').selectOption('emb');
-  await place('chest_print').locator('[data-pst]').fill('8000');
-  await place('chest_print').locator('input[name$="[dg]"]').fill('300');
+  await place('sleeve_print').locator('[data-psd]').selectOption('L'); await place('sleeve_print').locator('[data-pm]').selectOption('emb');
+  await place('sleeve_print').locator('[data-pst]').fill('8000');
+  await place('sleeve_print').locator('input[name$="[dg]"]').fill('300');
   await p.fill('[name="bill[shipping]"]', '80');
   await p.waitForFunction(() => /₹\s?[1-9]/.test(document.getElementById('billTotalBar').textContent), null, { timeout: 10000 });
   await p.waitForTimeout(800);

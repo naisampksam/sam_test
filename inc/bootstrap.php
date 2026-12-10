@@ -351,7 +351,7 @@ function perm(string $field, ?array $u = null): string
         return 'edit';
     }
     // Fields added later follow the permission of the field they belong with until the admin sets them.
-    $inherit = ['customer_name' => 'customer_id', 'print_processed' => 'printed', 'chest_logo' => 'neck_label',
+    $inherit = ['customer_name' => 'customer_id', 'print_processed' => 'printed', 'chest_logo' => 'neck_label', 'sleeve_print' => 'front_print',
         'ship_email' => 'ship_phone', 'payment_type' => 'ship_address', 'proof_needed' => 'notes', 'order_date' => 'due_date'];
     if (!isset($u['perms'][$field]) && in_array($field, ['item_price', 'bill'], true)) {
         return cap('billing', $u) ? 'edit' : 'none'; // until the admin sets it: people who make bills
@@ -671,7 +671,7 @@ function tier_price(float $base, string $tiers, float $qty): float
 function print_prices(): array
 {
     $p = json_decode((string)setting('print_prices', ''), true);
-    $p = is_array($p) && $p ? $p : ['A2' => [200, 175], 'A3' => [135, 100], 'A4' => [95, 70], 'Logo' => [20, 10], 'Roll' => [240, 240]];
+    $p = is_array($p) && $p ? $p : ['A2' => [200, 175], 'A3' => [135, 100], 'A4' => [95, 70], 'A5' => [60, 45], 'Logo' => [20, 10], 'Roll' => [240, 240]];
     foreach (array_keys($p) as $k) {
         if (stripos((string)$k, 'neck') === 0) {
             return $p;

@@ -152,6 +152,12 @@ if ($doneN < count($steps)): ?>
     $o = $r['order_id'] && !$r['deleted_at'] ? ['shipped' => $r['shipped'], 'packed' => $r['packed'], 'printed' => $r['printed'], 'print_processed' => $r['print_processed'],
         'courier' => $r['o_courier'], 'tracking_no' => $r['tracking_no'], 'due_date' => $r['due_date']] : null;
     [$label, $cls, $detail] = partner_order_stage($r, $o);
+    if ($r['status'] === 'new' && $r['source'] !== 'portal') {
+        require_once __DIR__ . '/../inc/shopify.php';
+        if (shop_needs_print(['source' => $r['source'], 'items' => json_decode($r['items'] ?: '[]', true) ?: []])) {
+            [$label, $cls, $detail] = ['Choose print size', 'needs', 'Tap to pick front / back / sleeve — then Looma takes it'];
+        }
+    }
     $items = json_decode($r['items'] ?: '[]', true) ?: [];
     $pcs = array_sum(array_column($items, 'qty'));
     $th = $thumbs[(int)($items[0]['design_id'] ?? 0)] ?? ''; ?>

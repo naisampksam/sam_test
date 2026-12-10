@@ -91,6 +91,9 @@ partner_head('Import from Shopify', 'designs', $pu);
     <section class="pt-card pt-imp-all">
       <label class="pt-pick"><span>Same T-shirt for all</span><select id="ptImpAll"><option value="">Choose to set all…</option>
         <?php foreach ($ts as $k => $t): ?><option value="<?= h($k) ?>"><?= h($t['label']) ?></option><?php endforeach; ?></select></label>
+      <div class="pt-psz"><label><span>Sleeve print for all</span><select data-all-sd><option value="">Choose to set all…</option><option value="-">No sleeve print</option>
+        <?php foreach (SLEEVE_SIDES as $sk => $sl): ?><option value="<?= $sk ?>"><?= h($sl) ?></option><?php endforeach; ?></select></label></div>
+      <p class="pt-hint">Print sizes (front / back) are chosen on each order — only say here if the product has a sleeve print.</p>
     </section>
     <?php foreach ($list as $sp): $hd = $sp['handle']; $g = $guess[$hd]; $pr = $posted[$hd] ?? null; $there = in_array(mb_strtolower($sp['title']), $existing, true);
         $tSel = $pr['tshirt'] ?? $g['t']; ?>
@@ -102,6 +105,10 @@ partner_head('Import from Shopify', 'designs', $pu);
           <label class="pt-pick"><span>Our T-shirt</span><select name="rows[<?= h($hd) ?>][tshirt]" data-tshirt>
             <option value="">Choose…</option>
             <?php foreach ($ts as $k => $t): ?><option value="<?= h($k) ?>" <?= $tSel === $k ? 'selected' : '' ?>><?= h($t['label']) ?></option><?php endforeach; ?></select></label>
+          <div class="pt-psz"><?php $sdSel = (string)($pr['sd'] ?? ''); ?>
+            <label><span>Sleeve print?</span><select name="rows[<?= h($hd) ?>][sd]" data-imp-sd><option value="">No sleeve print</option>
+              <?php foreach (SLEEVE_SIDES as $sk => $sl): ?><option value="<?= $sk ?>" <?= $sdSel === $sk ? 'selected' : '' ?>><?= h($sl) ?></option><?php endforeach; ?></select></label>
+            <label><span>Sleeve: how</span><select name="rows[<?= h($hd) ?>][sm]"><option value="dtf">DTF print</option><option value="emb" <?= ($pr['sm'] ?? '') === 'emb' ? 'selected' : '' ?>>Embroidery</option></select></label></div>
           <div class="pt-imp-cols">
             <?php foreach ($sp['colours'] ?: ['_'] as $sc): $cSel = $pr['colour'][$sc] ?? $g['c'][$sc] ?? ''; ?>
               <label class="pt-imp-col"><span><?= $sc === '_' ? 'Colour' : 'Your “' . h($sc) . '”' ?> →</span>
@@ -150,6 +157,7 @@ partner_head('Import from Shopify', 'designs', $pu);
     }
     f.addEventListener('change', function (e) {
       var card = e.target.closest('.pt-imp');
+      if (e.target.matches('[data-all-sd]') && e.target.value) { [].forEach.call(f.querySelectorAll('[data-imp-sd]'), function (s) { s.value = e.target.value === '-' ? '' : e.target.value; }); return; }
       if (e.target.id === 'ptImpAll' && e.target.value) { [].forEach.call(f.querySelectorAll('.pt-imp'), function (c) { c.querySelector('[data-tshirt]').value = e.target.value; fill(c); }); return; }
       if (!card) return;
       if (e.target.matches('[data-tshirt]')) fill(card); else mark(card);

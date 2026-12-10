@@ -12,7 +12,7 @@ const STAGES = ['print_processed', 'printed', 'packed', 'shipped'];
 const STAGE_LABELS = ['print_processed' => 'Print processed', 'printed' => 'Printed', 'packed' => 'Packed', 'shipped' => 'Shipped'];
 const ORDER_TEXT_FIELDS = ['customer_id', 'customer_name', 'order_ref', 'ship_name', 'ship_phone', 'ship_address', 'ship_pincode', 'ship_email', 'notes', 'courier', 'tracking_no'];
 const PROOF_TEXT = ['photo' => 'Photo needed', 'video' => 'Video needed', 'both' => 'Photo & video needed'];
-const ITEM_TEXT_FIELDS = ['sub_order_id', 'gsm', 'product', 'color', 'size', 'front_print', 'back_print', 'chest_print', 'neck_label', 'chest_logo', 'custom_print'];
+const ITEM_TEXT_FIELDS = ['sub_order_id', 'gsm', 'product', 'color', 'size', 'front_print', 'back_print', 'sleeve_print', 'chest_print', 'neck_label', 'chest_logo', 'custom_print'];
 /**
  * Extras on an item that work the same way: a switch, a name, their own images and a "done" tick.
  * field = the permission field; images are stored in order_images with kind = the key.
@@ -31,10 +31,18 @@ function images_of(array $imgs, string $kind): array
 }
 
 /** Print places and the column that holds each one's print size (A2 / A3 / A4 / Logo …). */
+/** Print places no longer offered for new prints (still shown and editable where an item already has one). */
+const PRINT_PLACES_OLD = ['chest_print'];
+
+/** Sleeve print: which sleeve(s). Both = 2 prints. Sleeve prints are DTF or embroidery only. */
+const SLEEVE_SIDES = ['L' => 'Left sleeve', 'R' => 'Right sleeve', 'B' => 'Both sleeves'];
+const SLEEVE_METHODS = ['dtf', 'emb'];
+
 const PRINT_PLACES = [
     'front_print' => ['Front print', 'front_size'],
     'back_print' => ['Back print', 'back_size'],
-    'chest_print' => ['Chest print', 'chest_size'],
+    'sleeve_print' => ['Sleeve print', 'sleeve_size'],
+    'chest_print' => ['Chest print', 'chest_size'], // no longer offered for new prints; old orders still show it
     'custom_print' => ['Custom print', 'custom_size'],
 ];
 
@@ -73,7 +81,7 @@ function neck_label_suggestions(): array
 /** Print size options (editable in Catalog → Print options). */
 function print_sizes(): array
 {
-    $raw = (string)setting('print_sizes', 'A2 (16×22), A3 (11×16), A4 (8×11), Logo (2.5×2.5), Custom');
+    $raw = (string)setting('print_sizes', 'A2 (16×22), A3 (11×16), A4 (8×11), A5 (6×8), Logo (2.5×2.5), Custom');
     return array_values(array_unique(array_filter(array_map('trim', explode(',', $raw)), 'strlen')));
 }
 
@@ -89,7 +97,14 @@ function print_spec(array $it): array
         $p = is_array($spec[$k] ?? null) ? $spec[$k] : [];
         $out[$k] = ['m' => isset(PRINT_METHODS[$p['m'] ?? '']) ? $p['m'] : 'dtf', 'n' => max(1, (int)($p['n'] ?? 1)), 'st' => max(0, (int)($p['st'] ?? 0)),
             'pr' => isset($p['pr']) && $p['pr'] !== '' && $p['pr'] !== null ? (float)$p['pr'] : null,
-            'dg' => isset($p['dg']) && $p['dg'] !== '' && $p['dg'] !== null ? (float)$p['dg'] : null];
+            'dg' => isset($p['dg']) && $p['dg'] !== '' && $p['dg'] !== null ? (float)$p['dg'] : null,
+            'sd' => isset(SLEEVE_SIDES[$p['sd'] ?? '']) ? $p['sd'] : ''];
+        if ($k === 'sleeve_print') { // the sleeve side decides how many prints; DTF or embroidery only
+            $out[$k]['n'] = $out[$k]['sd'] === 'B' ? 2 : 1;
+            if (!in_array($out[$k]['m'], SLEEVE_METHODS, true)) {
+                $out[$k]['m'] = 'dtf';
+            }
+        }
     }
     return $out;
 }
@@ -97,6 +112,9 @@ function print_spec(array $it): array
 /** Short method text for a print place, e.g. "Embroidery · 8,000 stitches" ('' for plain DTF). */
 function print_method_text(array $sp): string
 {
+    if (($sp['sd'] ?? '') !== '') {
+        return SLEEVE_SIDES[$sp['sd']] . ($sp['m'] === 'emb' ? ' · Embroidery' . ($sp['st'] ? ' · ' . number_format($sp['st']) . ' stitches' : '') : '');
+    }
     if ($sp['m'] === 'dtf') {
         return $sp['n'] > 1 ? $sp['n'] . ' prints' : '';
     }
@@ -645,9 +663,26 @@ function save_order(?int $id, array $post, array $files): array
                 }
                 $spec[$k] = ['m' => isset(PRINT_METHODS[$sp['m'] ?? '']) ? $sp['m'] : 'dtf', 'n' => max(1, min(20, (int)($sp['n'] ?? 1))),
                     'st' => max(0, (int)preg_replace('/\D/', '', (string)($sp['st'] ?? ''))),
-                    'pr' => $num($sp['pr'] ?? ''), 'dg' => $num($sp['dg'] ?? '')];
+                    'pr' => $num($sp['pr'] ?? ''), 'dg' => $num($sp['dg'] ?? ''), 'sd' => isset(SLEEVE_SIDES[$sp['sd'] ?? '']) ? $sp['sd'] : ''];
+                if ($k === 'sleeve_print') {
+                    $spec[$k]['n'] = $spec[$k]['sd'] === 'B' ? 2 : 1;
+                    if (!in_array($spec[$k]['m'], SLEEVE_METHODS, true)) {
+                        $spec[$k]['m'] = 'dtf';
+                    }
+                }
             }
             $iset['print_spec'] = json_encode($spec);
+            // Sleeve print: which sleeve, and (DTF) its size — no size is picked for them
+            if (can_edit('sleeve_print')) {
+                $ss = $spec['sleeve_print'];
+                $sSize = (string)($iset['sleeve_size'] ?? ($cur['sleeve_size'] ?? ''));
+                $sText = trim((string)($ip['sleeve_print'] ?? ($cur['sleeve_print'] ?? '')));
+                if (($sSize !== '' || $sText !== '' || $ss['st'] || $ss['pr'] !== null || $ss['m'] !== 'dtf') && $ss['sd'] === '') {
+                    $errors[] = 'Sleeve print: choose left, right or both sleeves.';
+                } elseif ($ss['sd'] !== '' && $ss['m'] === 'dtf' && $sSize === '' && $ss['pr'] === null) {
+                    $errors[] = 'Sleeve print: choose the print size (Pocket, A5 …).';
+                }
+            }
         }
         foreach (ITEM_ADDONS as $ad) {
             if (can_edit($ad['field']) && isset($ip[$ad['on']])) {
@@ -928,8 +963,8 @@ function designs_for_picker(): array
             'id' => (int)$d['id'], 'name' => $d['name'], 'code' => $d['code'],
             'gsm' => $d['gsm'], 'product' => $d['product'], 'color' => $d['color'], 'size' => (string)($d['size'] ?? ''),
             'front_size' => (string)($d['front_size'] ?? ''), 'back_size' => (string)($d['back_size'] ?? ''),
-            'chest_size' => (string)($d['chest_size'] ?? ''), 'custom_size' => (string)($d['custom_size'] ?? ''),
-            'front_print' => (string)$d['front_print'], 'back_print' => (string)$d['back_print'], 'chest_print' => (string)$d['chest_print'],
+            'chest_size' => (string)($d['chest_size'] ?? ''), 'custom_size' => (string)($d['custom_size'] ?? ''), 'sleeve_size' => (string)($d['sleeve_size'] ?? ''),
+            'front_print' => (string)$d['front_print'], 'back_print' => (string)$d['back_print'], 'chest_print' => (string)$d['chest_print'], 'sleeve_print' => (string)($d['sleeve_print'] ?? ''),
             'custom_print' => (string)$d['custom_print'], 'neck_label_on' => (int)$d['neck_label_on'], 'neck_label' => (string)$d['neck_label'],
             'extra' => json_decode($d['extra'] ?: '{}', true) ?: [],
             'thumbs' => $imgs[$d['id']] ?? [],
@@ -1507,7 +1542,7 @@ function field_label(string $key): string
     $special = ['created' => 'Order created', 'item_added' => 'Item added', 'item_removed' => 'Item removed',
         'print_hold' => 'Print list', 'chest_logo_on' => 'Chest logo', 'neck_done' => 'Neck label done', 'logo_done' => 'Chest logo done', 'plain' => 'Plain T-shirt (no print)', 'neck_label_on' => 'Neck label', 'design' => 'Saved design used', 'print_spec' => 'Print method', 'cod_amount' => 'COD amount', 'photo_sent' => 'Photo to customer', 'video_sent' => 'Video to customer', 'created_at' => 'Order date', 'rate' => 'Price', 'print_rate' => 'Printing price', 'neck_rate' => 'Neck label price',
         'design_id' => 'Saved design', 'design_name' => 'Saved design', 'front_size' => 'Front print size', 'back_size' => 'Back print size',
-        'chest_size' => 'Chest print size', 'custom_size' => 'Custom print size'];
+        'chest_size' => 'Chest print size', 'custom_size' => 'Custom print size', 'sleeve_size' => 'Sleeve print size'];
     if (isset($special[$key])) {
         return $special[$key];
     }

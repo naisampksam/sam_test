@@ -91,6 +91,12 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') [].f
 if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.tagName === 'DETAILS') t.open = true; }
 document.addEventListener('click', function (e) { var c = e.target.closest('[data-copy]'); if (!c || !navigator.clipboard) return; e.preventDefault();
   navigator.clipboard.writeText(c.dataset.copy).then(function () { var t = c.textContent; c.textContent = 'Copied ✓'; setTimeout(function () { c.textContent = t; }, 1400); }); });
+// Print pickers: the sleeve's “how” and size show only when a sleeve is chosen (size only for DTF)
+document.addEventListener('change', function (e) {
+  if (!e.target.matches || !e.target.matches('[data-sd], [data-sm]')) return;
+  var b = e.target.closest('[data-prints]'), sd = b.querySelector('[data-sd]').value, sm = b.querySelector('[data-sm]').value;
+  b.querySelector('[data-sleeve]').hidden = !sd; b.querySelector('[data-sleeve-size]').hidden = !sd || sm === 'emb';
+});
 // Share a link (phone share sheet), else copy it
 document.addEventListener('click', function (e) { var c = e.target.closest('[data-share]'); if (!c) return; e.preventDefault();
   var url = c.dataset.share, text = c.dataset.shareText || '';
@@ -229,6 +235,38 @@ function partner_img(string $file, bool $thumb = true): string
 }
 
 /** Steps of an order for the progress line: [label, done?]. */
+/**
+ * Front / back / sleeve print pickers of one order line. $prefix = field name prefix (e.g. “lines[3]”), $v = chosen values.
+ * No size is ever pre-chosen unless $v has one. Sleeve: which sleeve, DTF or embroidery, and (DTF) its size.
+ */
+function partner_print_pickers(string $prefix, array $v = []): string
+{
+    $sizes = partner_print_size_options();
+    $opt = fn($val, $label, $cur) => '<option value="' . h($val) . '"' . ((string)$cur === (string)$val ? ' selected' : '') . '>' . h($label) . '</option>';
+    $sizeOpts = function ($cur, bool $none) use ($sizes, $opt) {
+        $o = $opt('', 'Choose…', $cur) . ($none ? $opt('none', 'No print', $cur) : '');
+        foreach ($sizes as $sz) {
+            $o .= $opt($sz, partner_print_size_label($sz), $cur);
+        }
+        return $o;
+    };
+    $sd = (string)($v['sd'] ?? '');
+    $nm = fn($k) => h($prefix === '' ? $k : $prefix . '[' . $k . ']');
+    $h = '<div class="pt-prints" data-prints>'
+        . '<label class="pt-pp"><span>Front print</span><select name="' . $nm('pf') . '" data-pf>' . $sizeOpts($v['pf'] ?? '', true) . '</select></label>'
+        . '<label class="pt-pp"><span>Back print</span><select name="' . $nm('pb') . '" data-pb>' . $sizeOpts($v['pb'] ?? '', true) . '</select></label>'
+        . '<label class="pt-pp"><span>Sleeve print</span><select name="' . $nm('sd') . '" data-sd>' . $opt('', 'No sleeve print', $sd);
+    foreach (SLEEVE_SIDES as $k => $l) {
+        $h .= $opt($k, $l, $sd);
+    }
+    $h .= '</select></label>'
+        . '<label class="pt-pp" data-sleeve' . ($sd === '' ? ' hidden' : '') . '><span>Sleeve: how</span><select name="' . $nm('sm') . '" data-sm>'
+        . $opt('dtf', 'DTF print', $v['sm'] ?? 'dtf') . $opt('emb', 'Embroidery', $v['sm'] ?? 'dtf') . '</select></label>'
+        . '<label class="pt-pp" data-sleeve-size' . ($sd === '' || ($v['sm'] ?? 'dtf') === 'emb' ? ' hidden' : '') . '><span>Sleeve size</span><select name="' . $nm('ssz') . '" data-ssz>' . $sizeOpts($v['ssz'] ?? '', false) . '</select></label>'
+        . '</div>';
+    return $h;
+}
+
 function partner_steps(array $po, ?array $o): array
 {
     return [

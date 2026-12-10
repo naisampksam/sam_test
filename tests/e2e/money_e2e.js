@@ -7,6 +7,8 @@ const { execSync } = require('child_process');
 const fs = require('fs');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const sql = s => execSync(`mysql --default-character-set=utf8mb4 -N ${process.env.DB_NAME || 'looma'} -e "${s.replace(/"/g, '\\"')}"`).toString().trim();
+// print choices (front / back / sleeve) are needed on every line: fill the empty ones (front A4, back none)
+const pick = pg => pg.evaluate(() => document.querySelectorAll('[data-prints]').forEach(b => { [['[data-pf]', 'A4'], ['[data-pb]', 'none']].forEach(([s, v]) => { const e = b.querySelector(s); if (e && !e.value) { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); } }); }));
 const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/');
 const ROOT = __dirname + '/../..';
 (async () => {
@@ -63,7 +65,7 @@ const ROOT = __dirname + '/../..';
   await t.locator('.pt-step >> nth=0 >> [data-d="1"]').click(); await t.locator('.pt-step >> nth=1 >> [data-d="1"]').click();
   await t.fill('[name=ship_phone]', '9876500001'); await t.fill('[name=ship_name]', 'Money Buyer'); await t.fill('[name=ship_address]', '1 Bank Road, Kochi'); await t.fill('[name=ship_pincode]', '682011');
   await t.click('.pt-seg label:has([value=cod])'); await t.fill('[name=cod_amount]', '999');
-  await t.click('#ptSend'); await t.waitForLoadState();
+  await pick(t).then(() => t.click('#ptSend')); await t.waitForLoadState();
   const poId = new URL(t.url()).searchParams.get('id');
   const costTxt = await t.locator('.pt-cost').innerText();
   ok(/Total\s*₹930/.test(costTxt) && /Shipping/.test(costTxt) && /COD charge/.test(costTxt) && !/GST/.test(costTxt), 'partner sees the cost: ₹930 (no GST) — ' + costTxt.replace(/\s+/g, ' ').slice(0, 160));
@@ -200,7 +202,7 @@ const ROOT = __dirname + '/../..';
   let phoneN = 10;
   const send = async () => { phoneN++; await t.goto(U + 'partner/order.php?new=1'); await t.selectOption('[data-tshirt]', gsm + '|' + prod); await t.locator('.pt-sw').first().click();
     await t.locator('.pt-step >> nth=0 >> [data-d="1"]').click(); await t.fill('[name=ship_phone]', '98765000' + phoneN); await t.fill('[name=ship_name]', 'GST Buyer ' + Math.random());
-    await t.fill('[name=ship_address]', '2 Tax Street'); await t.fill('[name=ship_pincode]', '560001'); await t.click('#ptSend'); await t.waitForLoadState(); return new URL(t.url()).searchParams.get('id'); };
+    await t.fill('[name=ship_address]', '2 Tax Street'); await t.fill('[name=ship_pincode]', '560001'); await pick(t).then(() => t.click('#ptSend')); await t.waitForLoadState(); return new URL(t.url()).searchParams.get('id'); };
   const g1 = await send();
   ok(/GST/.test(await t.locator('.pt-cost').innerText()), 'with GSTIN + GST on: cost shows GST');
   await a.goto(U + 'partner_orders.php');

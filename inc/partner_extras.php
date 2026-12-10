@@ -81,11 +81,15 @@ function partner_piece_prices(array $p, int $designId = 0): array
 }
 
 /** What one T-shirt of this type (with this design's print price) costs: see partner_piece_prices(). */
-function partner_item_price(array $p, string $gsm, string $product, int $designId = 0): array
+function partner_item_price(array $p, string $gsm, string $product, int $designId = 0, ?array $usual = null): array
 {
     static $cod = [];
     $cod[$p['id']] ??= (float)partner_prices($p)['cod_fee'];
-    $it = ['design_id' => $designId, 'design' => '', 'gsm' => $gsm, 'product' => $product, 'color' => '', 'size' => '', 'qty' => 1, 'src' => 'new'];
+    // priced with the product's usual print sizes (as on an order line); a product without them: front A4 as an example
+    $d = $designId ? partner_design_row($designId) : null;
+    $u = $usual ?? ($d ? partner_design_usual($d) : []);
+    $u = ['pf' => ($u['pf'] ?? '') !== '' ? $u['pf'] : 'A4', 'pb' => ($u['pb'] ?? '') !== '' ? $u['pb'] : 'none', 'sd' => $u['sd'] ?? '', 'sm' => $u['sm'] ?? '', 'ssz' => $u['ssz'] ?? '', 'pset' => 1];
+    $it = ['design_id' => $designId, 'design' => '', 'gsm' => $gsm, 'product' => $product, 'color' => '', 'size' => '', 'qty' => 1, 'src' => 'new'] + $u;
     $row = [];
     foreach (['kl' => '682001', 'out' => '560001'] as $k => $pin) {
         [, $t] = partner_quote($p, [$it], 'prepaid', ['pincode' => $pin]);
@@ -98,6 +102,7 @@ function partner_item_price(array $p, string $gsm, string $product, int $designI
         }
     }
     $row['piece'] = round($piece, 2);
+    $row['example'] = ($usual === null && (!$d || partner_design_usual($d)['pf'] === '')); // no usual print yet: priced as a front A4
     // 10+ pieces in one order: wholesale price of one piece
     $it10 = ['qty' => PARTNER_WHOLESALE] + $it;
     $p10 = 0.0;
@@ -137,7 +142,8 @@ function partner_price_table(array $p, int $designId = 0): array
         $sizes[$sz] = [print_price($sz, 1) ?? 0, print_price($sz, PARTNER_WHOLESALE) ?? 0];
     }
     $kl = $pr['ship_first_kl'] ?? $pr['ship_first'];
-    return ['tshirt' => $ts, 'print' => $sizes, 'print_default' => $pr['print'], 'design' => $designId ? ($pr['design'][(string)$designId] ?? null) : null,
+    return ['tshirt' => $ts, 'print' => $sizes, 'print_default' => $pr['print'], 'design' => ($designId ? ($pr['design'][(string)$designId] ?? null) : null) ?? ($pr['print'] > 0 ? $pr['print'] : null),
+        'neck' => [neck_label_price(1), neck_label_price(PARTNER_WHOLESALE)],
         'gst' => 1 + $gst / 100, 'svc' => 1 + $svc / 100, 'packing' => $pr['packing'], 'ship_kl' => $kl, 'ship_out' => $pr['ship_first'], 'cod' => $pr['cod_fee'],
         'wholesale' => PARTNER_WHOLESALE];
 }

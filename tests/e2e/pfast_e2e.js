@@ -8,6 +8,8 @@ const { chromium } = require(process.env.PWPATH);
 const { execSync } = require('child_process');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const sql = s => execSync(`mysql --default-character-set=utf8mb4 -N ${process.env.DB_NAME || 'looma'} -e "${s.replace(/"/g, '\\"')}"`).toString().trim();
+// print choices (front / back / sleeve) are needed on every line: fill the empty ones (front A4, back none)
+const pick = pg => pg.evaluate(() => document.querySelectorAll('[data-prints]').forEach(b => { [['[data-pf]', 'A4'], ['[data-pb]', 'none']].forEach(([s, v]) => { const e = b.querySelector(s); if (e && !e.value) { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); } }); }));
 const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/');
 const ROOT = __dirname + '/../..';
 const LABEL = __dirname + '/shots/pfast-label.jpg', LPDF = __dirname + '/shots/pfast-label.pdf', PHOTO = __dirname + '/shots/pfast-photo.jpg', SHOT = __dirname + '/shots/pfast-pay.png';
@@ -39,8 +41,10 @@ const info = f => JSON.parse(execSync(`php -r 'require "${ROOT}/inc/bootstrap.ph
   ok(await vis() >= 1 && await line.locator(`.pt-tile:visible:has-text("${name}")`).count() === 1, `typing “${name.slice(0, 5).toLowerCase()}” finds “${name}”`);
   await line.locator('.pt-psq').fill('zzqq');
   await t.waitForFunction(() => /No product with/.test(document.querySelector('[data-line] .pt-psq-hint')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});
-  ok(await vis() === 0 && /No product with/.test(await line.locator('.pt-psq-hint').innerText()), 'a name that is not there: “No product with …”');
-  await line.locator('.pt-psq').fill(name.slice(0, 5)); await line.locator(`.pt-tile:visible:has-text("${name}")`).click();
+  // with a single product it is already chosen for them (and stays shown)
+  ok(await vis() === (nDes > 1 ? 0 : 1) && /No product with/.test(await line.locator('.pt-psq-hint').innerText()), 'a name that is not there: “No product with …”');
+  await line.locator('.pt-psq').fill(name.slice(0, 5));
+  if (nDes > 1) await line.locator(`.pt-tile:visible:has-text("${name}")`).click(); else await line.locator('.pt-psq').fill('');
   ok(await line.locator('.pt-tile input:checked').count() === 1 && await vis() === 1 && await line.locator('.pt-psq').inputValue() === '', 'tap it: chosen, the search is cleared, only the chosen one shows');
   ok(await t.locator('.pt-dest label:has-text("To me")').count() === 1 && !/bulk order/i.test(await t.locator('.pt-dest').innerText()), 'Deliver to: “My customer” / “To me”');
   await line.locator('.pt-step [data-d="1"]').first().click();
@@ -52,7 +56,7 @@ const info = f => JSON.parse(execSync(`php -r 'require "${ROOT}/inc/bootstrap.ph
   const tmp = await t.locator('#ptLabelUp input[name=tmp_label]').inputValue();
   ok(+tmp > 0 && await t.locator('.pt-labeldrop input').evaluate(i => i.files.length) === 0, 'label uploaded as soon as it is picked (not sent again with the order)');
   const t0 = Date.now();
-  await Promise.all([t.waitForNavigation(), t.click('#ptSend')]);
+  await Promise.all([t.waitForNavigation(), pick(t).then(() => t.click('#ptSend'))]);
   const ms = Date.now() - t0, poId = new URL(t.url()).searchParams.get('id');
   ok(poId && ms < 3000, `Send order is quick: ${ms} ms`);
   const lab = sql(`SELECT label_file FROM partner_orders WHERE id = ${poId}`), li = info(lab);
@@ -62,7 +66,7 @@ const info = f => JSON.parse(execSync(`php -r 'require "${ROOT}/inc/bootstrap.ph
   await t.goto(U + 'partner/order.php?id=' + poId + '&edit=1');
   await t.setInputFiles('.pt-labeldrop input', LPDF);
   await t.waitForSelector('#ptLabelUp .pt-up.done', { timeout: 20000 });
-  await Promise.all([t.waitForNavigation(), t.click('#ptSend')]);
+  await Promise.all([t.waitForNavigation(), pick(t).then(() => t.click('#ptSend'))]);
   const lab2 = sql(`SELECT label_file FROM partner_orders WHERE id = ${poId}`);
   ok(/\.pdf$/.test(lab2) && info(lab).every(x => x === 0), 'a PDF label replaces it (the old picture is deleted)');
 
