@@ -120,7 +120,7 @@ require __DIR__ . '/../inc/header.php';
 
 <section class="panel" id="partnerqr">
   <h2>Partner payment QR codes</h2>
-  <p class="hint" style="margin:0">Moved to <a href="<?= h(base_url('admin/partners.php#paysetup')) ?>">Partners (POD) → Partner payments</a> (QR codes and the Looma WhatsApp number for partners), so staff who manage partners can change them too.</p>
+  <p class="hint" style="margin:0">Moved to <a href="<?= h(base_url('admin/partners.php')) ?>">Partners → QR &amp; WhatsApp</a> (QR codes and the Looma WhatsApp number for partners), so staff who manage partners can change them too.</p>
 </section>
 
 <section class="panel">

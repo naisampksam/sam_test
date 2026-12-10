@@ -39,6 +39,7 @@ const SECRET = 'shpss_test_secret_0123456789abcdef';
   sql(`INSERT INTO design_customers (design_id, customer_code, created_at) VALUES (${did}, 'SHOPT', NOW())`);
 
   // 1. Shopify settings: key, start number → private webhook address
+  await a.goto(U + 'admin/partners.php?id=' + pid + '&t=shopify');
   await a.check('[name=shop_on]'); await a.fill('[name=shop_secret]', SECRET); await a.fill('[name=shop_from]', '2700');
   await a.click('button:has-text("Save Shopify settings")'); await a.waitForLoadState();
   const hook = await a.inputValue('#shopUrl');
@@ -120,7 +121,7 @@ const SECRET = 'shpss_test_secret_0123456789abcdef';
   ok(sql(`SELECT CONCAT(change_state, '|', change_reply) FROM partner_orders WHERE id = ${po[0]}`) === 'done|Stopped before printing', 'team answers the change: done + reply');
 
   // 6. the partner: Shopify orders in their list (read-only); change request from the portal
-  await a.goto(U + 'admin/partners.php?id=' + pid);
+  await a.goto(U + 'admin/partners.php?id=' + pid + '&t=logins');
   await a.fill('.pt-newlogin [name=username]', 'shopcrew'); await a.fill('.pt-newlogin [name=password]', 'shop12345'); await a.click('.pt-newlogin button'); await a.waitForLoadState();
   const t = await ctx();
   await t.goto(U + 'partner/'); await t.fill('[name=username]', 'shopcrew'); await t.fill('[name=password]', 'shop12345'); await t.click('.pt-login button'); await t.waitForLoadState();

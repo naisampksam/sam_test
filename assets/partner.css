@@ -1191,3 +1191,9 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-codopt span { display: grid; gap: 2px; min-width: 0; }
 .pt-codopt small { color: var(--muted); overflow-wrap: anywhere; }
 .pt-bankform[hidden], [data-bankform][hidden] { display: none; }
+
+/* Looma staff looking at this portal (read only) */
+.pt-peek { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: #7c3aed; color: #fff; font-size: 14px; }
+.pt-peek span { flex: 1; min-width: 0; }
+.pt-peek a { color: #fff; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.2); text-decoration: none; }
+.pt-peeking .pt-bar { top: 38px; }

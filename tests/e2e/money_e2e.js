@@ -35,12 +35,13 @@ const ROOT = __dirname + '/../..';
   sql(`INSERT INTO design_customers (design_id, customer_code, created_at) VALUES (${did}, 'MONEY', NOW())`);
 
   // 1. prices: T-shirt 300, print 100, packing 20, shipping 60 + 20 each extra, COD 30; no GST; wallet
-  await a.goto(U + 'admin/partners.php?id=' + pid);
+  await a.goto(U + 'admin/partners.php?id=' + pid + '&t=prices');
   await a.selectOption('[name=pay_mode]', 'wallet'); await a.uncheck('[name=gst_add]');
   await a.fill(`[name="tshirt[${gsm}|${prod}]"]`, '300'); await a.fill('[name=print]', '100'); await a.fill('[name=packing]', '20');
   await a.fill('[name=ship_first]', '60'); await a.fill('[name=ship_extra]', '20'); await a.fill('[name=cod_fee]', '30');
   await a.click('button:has-text("Save prices")'); await a.waitForLoadState();
   ok(/Prices and payment saved/.test(await a.locator('.alert').first().innerText()), 'prices and payment saved');
+  await a.goto(U + 'admin/partners.php?id=' + pid + '&t=logins');
   await a.fill('.pt-newlogin [name=username]', 'moneyco'); await a.fill('.pt-newlogin [name=password]', 'money12345'); await a.click('.pt-newlogin button'); await a.waitForLoadState();
 
   // 2. partner sends a COD order of 2 T-shirts: cost 600 + 200 + 20 + 80 + 30 = 930
@@ -92,9 +93,11 @@ const ROOT = __dirname + '/../..';
   // 3. team can't accept yet (admin may override); partner pays and sends the screenshot; team confirms
   await a.goto(U + 'partner_orders.php');
   const card = a.locator(`.po-card[data-po="${poId}"]`);
-  ok(/Needs ₹930/.test(await card.locator('.po-money').innerText()) && await card.locator('[name=override]').count() === 1, 'Accept list: “⚠ Needs ₹930 more”, admin can tick “Accept anyway”');
-  await card.locator('button:has-text("✓ Accept")').click(); await a.waitForLoadState();
-  ok(/Needs ₹930/.test(await a.locator('.alert.err').innerText()) && sql(`SELECT status FROM partner_orders WHERE id = ${poId}`) === 'new', 'Accept without money is refused');
+  ok(/Needs ₹930/.test(await card.locator('.po-money').innerText()) && await card.locator('button[name=override]:has-text("Accept anyway")').count() === 1, 'Accept list: “⚠ Needs ₹930 more”, admin gets one “✓ Accept anyway” button');
+  let asked = '';
+  a.once('dialog', d => { asked = d.message(); d.dismiss(); }); await card.locator('button:has-text("Accept anyway")').click(); await a.waitForTimeout(300);
+  ok(/Needs ₹930/.test(asked) && /Accept anyway\?/.test(asked) && sql(`SELECT status FROM partner_orders WHERE id = ${poId}`) === 'new', '“Accept anyway” asks once (shows what is short); Cancel = not accepted');
+  ok(await card.locator('.po-tick').count() === 0, 'an order short of money can’t be ticked for “Accept selected”');
   await t.click('.pt-recharge a:has-text("I already paid")'); await t.waitForLoadState();
   ok(await t.inputValue('[name=amount]') === '1000' && await t.locator('#ptPayForm img.pt-qr').count() === 1, 'pay page: amount ₹1000 (rounded up), with the QR code');
   ok(await t.locator('#ptPayForm [name=ref]').count() === 0 && /Add the payment screenshot/.test(await t.locator('#ptPayForm').innerText()), 'step 3: only the payment screenshot (no UTR box)');
@@ -171,7 +174,7 @@ const ROOT = __dirname + '/../..';
   ok(/₹170\.00/.test(await t.locator('.pt-balance b').innerText()) && /Paid out to you/.test(await t.locator('[data-panel=statement] .pt-list').innerText()) && /COD moved to wallet/.test(await t.locator('[data-panel=statement] .pt-list').innerText()), 'payout of ₹899 paid → wallet ₹70 + ₹100 moved = ₹170; statement shows both');
 
   // 7. GSTIN + credit limit 1000: GST invoice; over the limit → waits
-  await a.goto(U + 'admin/partners.php?id=' + pid);
+  await a.goto(U + 'admin/partners.php?id=' + pid + '&t=prices');
   await a.selectOption('[name=pay_mode]', 'credit'); await a.fill('[name=credit_limit]', '1000'); await a.fill('[name=gstin]', '29ABCDE1234F1Z5'); await a.check('[name=gst_add]');
   await a.click('button:has-text("Save prices")'); await a.waitForLoadState();
   sql(`UPDATE partners SET pay_mode = 'wallet' WHERE id = ${pid}`);

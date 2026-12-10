@@ -48,10 +48,10 @@ const IMG = __dirname + '/shots/pperm-mock.png';
   ok((await m.goto(U + 'admin/users.php')).status() === 403, 'but not the admin-only Staff page');
 
   // 4. partner details, prices & payment
-  await m.goto(U + 'admin/partners.php?id=' + pid);
+  await m.goto(U + 'admin/partners.php?id=' + pid + '&t=details');
   await m.fill('[name=email]', 'crew@example.com'); await Promise.all([m.waitForNavigation(), m.click('button:has-text("Save partner")')]);
   ok(sql(`SELECT email FROM partners WHERE id = ${pid}`) === 'crew@example.com', 'edits partner details');
-  await m.goto(U + 'admin/partners.php?id=' + pid);
+  await m.goto(U + 'admin/partners.php?id=' + pid + '&t=prices');
   await m.fill('[name=print]', '111'); await m.fill('[name=ship_first_kl]', '60'); await Promise.all([m.waitForNavigation(), m.click('button:has-text("Save prices")')]);
   ok(/"print":111/.test(sql(`SELECT settings FROM partners WHERE id = ${pid}`)) && /"ship_first_kl":60/.test(sql(`SELECT settings FROM partners WHERE id = ${pid}`)), 'edits prices & payment (printing ₹111, Kerala shipping ₹60)');
 

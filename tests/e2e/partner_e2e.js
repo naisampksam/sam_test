@@ -40,15 +40,15 @@ const IMG = __dirname + '/shots/partner-mock.png';
   ok(p1 && p2, 'admin adds two partners: ' + p1 + ', ' + p2);
   ok(sql("SELECT COUNT(*) FROM customers WHERE code IN ('PTEST1', 'PTEST2')") === '2', 'each partner is also a customer (orders are made under their customer ID)');
   const addLogin = async (pid, user, pass) => {
-    await a.goto(U + 'admin/partners.php?id=' + pid);
+    await a.goto(U + 'admin/partners.php?id=' + pid + '&t=logins');
     await a.fill('.pt-newlogin [name=username]', user); await a.fill('.pt-newlogin [name=password]', pass); await a.click('.pt-newlogin button'); await a.waitForLoadState();
   };
-  await a.goto(U + 'admin/partners.php?id=' + p1);
+  await a.goto(U + 'admin/partners.php?id=' + p1 + '&t=logins');
   await a.fill('.pt-newlogin [name=username]', 'tcweak'); await a.fill('.pt-newlogin [name=password]', 'short'); await a.click('.pt-newlogin button'); await a.waitForLoadState();
   ok(/at least 8 characters/.test(await a.locator('.alert.err').innerText()), 'weak password refused');
   await addLogin(p1, 'tcrew', 'crew12345'); await addLogin(p2, 'otherco', 'other12345');
   ok(sql("SELECT COUNT(*) FROM partner_users WHERE username IN ('tcrew', 'otherco')") === '2', 'logins added');
-  await a.goto(U + 'admin/partners.php?id=' + p1);
+  await a.goto(U + 'admin/partners.php?id=' + p1 + '&t=logins');
   ok(await a.locator('.pt-newlogin [name=username]').count() === 1 && /admin\/partners/.test(a.url()), 'Partners page opens for the admin');
 
   // 2. partner logs in at /partner/ — staff pages are not theirs
@@ -194,7 +194,7 @@ const IMG = __dirname + '/shots/partner-mock.png';
   ok(await a.locator('.po-card .mini-tag:has-text("Bulk")').count() >= 1, 'team sees “📦 Bulk — to the partner”');
 
   // 7. switching the partner off logs them out
-  await a.goto(U + 'admin/partners.php?id=' + p1);
+  await a.goto(U + 'admin/partners.php?id=' + p1 + '&t=details');
   await a.uncheck('form:has([name=action][value=partner]) [name=active]'); await a.click('button:has-text("Save partner")'); await a.waitForLoadState();
   await t.goto(U + 'partner/index.php');
   ok(await t.locator('[name=username]').count() === 1, 'partner switched off → logged out');

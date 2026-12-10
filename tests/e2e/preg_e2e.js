@@ -43,21 +43,21 @@ const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/');
   ok(sql("SELECT COUNT(*) FROM partners WHERE name = 'Bad Bot Co'") === '0', 'bot (hidden field filled) refused');
 
   // 2. admin: menu count, approve with a new customer ID
-  await a.goto(U + 'admin/partners.php');
+  await a.goto(U + 'partners.php');
   ok(/Partners \(POD\) \(\d+ new\)/.test(await a.locator('body').textContent()), 'menu: “Partners (POD) (n new)”');
   const row = a.locator('.pm-wait .pm-row', { hasText: 'Sign Up Tees' });
   ok(/signuptees/.test(await row.innerText()) && /200 orders/.test(await row.innerText()), 'waiting list shows login, phone, email and what they wrote');
   await row.locator('[name=code]').fill('SUT1'); await row.locator('button:has-text("Approve")').click(); await a.waitForLoadState();
   ok(sql("SELECT CONCAT_WS('|', code, active, approval) FROM partners WHERE name = 'Sign Up Tees'") === 'SUT1|1|approved' && sql("SELECT COUNT(*) FROM customers WHERE code = 'SUT1'") === '1',
     'approved with customer ID SUT1 (also in the customer book)');
-  ok(/#money/.test(a.url()), 'after approving: straight to their prices');
+  ok(/t=prices/.test(a.url()) && await a.locator('#money').isVisible(), 'after approving: straight to their prices');
   await t.goto(U + 'partner/'); await t.fill('[name=username]', 'signuptees'); await t.fill('[name=password]', 'signup1234'); await t.click('.pt-login button'); await t.waitForLoadState();
   ok(/Sign Up Tees/.test(await t.locator('.pt-brand').innerText()), 'approved partner logs in');
 
   // 3. reject
   const r = await ctx();
   await fill(r, { ...base, company: 'Nope Shirts', username: 'nopeshirts', email: 'n@n.in', phone: '9876512399' });
-  await a.goto(U + 'admin/partners.php');
+  await a.goto(U + 'partners.php');
   a.once('dialog', d => d.accept()); await a.locator('.pm-wait .pm-row', { hasText: 'Nope Shirts' }).locator('button:has-text("Reject")').click(); await a.waitForLoadState();
   await r.goto(U + 'partner/'); await r.fill('[name=username]', 'nopeshirts'); await r.fill('[name=password]', 'signup1234'); await r.click('.pt-login button'); await r.waitForLoadState();
   ok(/not approved/.test(await r.locator('.pt-note.err').innerText()), 'rejected sign-up: “not approved”');

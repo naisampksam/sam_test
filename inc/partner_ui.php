@@ -41,7 +41,11 @@ function partner_head(string $title, string $active = '', ?array $pu = null, str
 <link rel="stylesheet" href="<?= h(asset('assets/style.css')) ?>">
 <link rel="stylesheet" href="<?= h(asset('assets/partner.css')) ?>">
 </head>
-<body class="pt<?= $pu ? ' pt-in' : '' ?>">
+<body class="pt<?= $pu ? ' pt-in' : '' ?><?= !empty($pu['peek']) ? ' pt-peeking' : '' ?>">
+<?php if (!empty($pu['peek'])): ?>
+<div class="pt-peek" role="status">👀 <span><b>Looma view</b> of <?= h($pu['partner']['name']) ?>’s portal — read only, nothing can be changed.</span>
+  <a href="<?= h(base_url('partner/peek.php?end=1')) ?>">Exit</a></div>
+<?php endif; ?>
 <?php if ($pu): ?>
 <header class="pt-bar">
   <a class="pt-brand" href="<?= h(base_url('partner/index.php')) ?>">

@@ -146,6 +146,13 @@ function current_partner_user(): ?array
     }
     start_session();
     $pu = null;
+    if (($pk = partner_peek()) && ($p = partner_by_id((int)$pk['pid']))) { // the admin looking at their portal, read only
+        $u = q('SELECT * FROM partner_users WHERE partner_id = ? ORDER BY active DESC, id LIMIT 1', [$p['id']])->fetch()
+            ?: ['id' => 0, 'partner_id' => $p['id'], 'username' => '', 'name' => '', 'active' => 1, 'session_version' => 0, 'last_login' => null];
+        $u['partner'] = $p;
+        $u['peek'] = true;
+        return $pu = $u;
+    }
     if (!empty($_SESSION['pu'])) {
         $u = q('SELECT * FROM partner_users WHERE id = ? AND active = 1', [$_SESSION['pu']])->fetch();
         $p = $u ? partner_by_id((int)$u['partner_id']) : null;
@@ -164,6 +171,11 @@ function require_partner(): array
     $pu = current_partner_user();
     if (!$pu) {
         redirect('partner/index.php');
+    }
+    if (!empty($pu['peek']) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !preg_match('~/partner/quote\.php$~', (string)($_SERVER['SCRIPT_NAME'] ?? ''))) {
+        flash('Read only: you are looking at ' . $pu['partner']['name'] . '’s portal as Looma. Nothing was changed.', 'err');
+        $back = (string)($_SERVER['HTTP_REFERER'] ?? '');
+        redirect(preg_match('~/partner/([a-z_]+\.php(\?[^#]*)?)$~', parse_url($back, PHP_URL_PATH) . (parse_url($back, PHP_URL_QUERY) ? '?' . parse_url($back, PHP_URL_QUERY) : ''), $m) ? 'partner/' . $m[1] : 'partner/index.php');
     }
     ensure_schema();
     backup_kick(); // partner orders and payments are in the same daily backup as everything else
@@ -904,8 +916,8 @@ function partner_admin_counts(): array
         'signups' => $one("SELECT COUNT(*) FROM partners WHERE approval = 'pending'"),
         'orders' => $one("SELECT COUNT(*) FROM partner_orders WHERE status = 'new'"),
         'changes' => $one("SELECT COUNT(*) FROM partner_orders WHERE change_state = 'open'"),
-        'payments' => $one("SELECT COUNT(*) FROM partner_ledger WHERE status = 'pending' AND kind = 'payment'"),
-        'payouts' => $one("SELECT COUNT(*) FROM partner_ledger WHERE status = 'pending' AND kind = 'payout'"),
+        'payments' => $one("SELECT COUNT(*) FROM partner_ledger l JOIN partners p ON p.id = l.partner_id WHERE l.status = 'pending' AND l.kind = 'payment'"),
+        'payouts' => $one("SELECT COUNT(*) FROM partner_ledger l JOIN partners p ON p.id = l.partner_id WHERE l.status = 'pending' AND l.kind = 'payout'"),
         'cod' => $one("SELECT COUNT(*) FROM partner_orders po JOIN orders o ON o.id = po.order_id WHERE po.status = 'accepted' AND po.rto_at IS NULL AND o.payment_type = 'cod'
                        AND o.shipped = 1 AND o.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM partner_ledger l WHERE l.order_id = o.id AND l.kind = 'cod' AND l.status = 'ok')"),
         'partners' => $one("SELECT COUNT(*) FROM partners WHERE approval <> 'pending'"),
@@ -918,7 +930,7 @@ function partner_admin_tabs(string $on): void
     $c = partner_admin_counts();
     $tabs = [];
     if (cap('partners')) {
-        $tabs['home'] = ['Overview', 'partners.php', $c['signups'] + $c['orders'] + $c['changes'] + $c['payments'] + $c['payouts']];
+        $tabs['home'] = ['Partners', 'partners.php', $c['signups']];
     }
     if (cap('create') || cap('partners')) {
         $tabs['orders'] = ['Orders', 'partner_orders.php', $c['orders'] + $c['changes']];
@@ -930,8 +942,7 @@ function partner_admin_tabs(string $on): void
         $tabs['stock'] = ['Stock', 'partner_stock.php', 0];
     }
     if (cap('partners')) {
-        $tabs['partners'] = ['Partners & logins', 'admin/partners.php', $c['signups']];
-        $tabs['payments'] = ['QR & WhatsApp', 'admin/partners.php#paysetup', 0];
+        $tabs['payments'] = ['QR & WhatsApp', 'admin/partners.php', 0];
     }
     if (count($tabs) < 2) {
         return;
@@ -1502,4 +1513,62 @@ function partner_order_reject(int $id, string $reason): bool
     }
     return q("UPDATE partner_orders SET status = 'rejected', reason = ?, decided_by = ?, decided_at = ? WHERE id = ? AND status = 'new'",
         [$reason, current_user()['id'], now(), $id])->rowCount() > 0;
+}
+
+// ---------------------------------------------------------------- See their portal (read only)
+
+/**
+ * The admin opens a partner's portal exactly as they see it, read only. A one-time code (2 minutes) is made here and
+ * used by partner/peek.php — that works even when the portal is on another address (partners.…) with its own login.
+ */
+function partner_peek_start(int $partnerId): ?string
+{
+    $u = current_user();
+    if (!$u || !is_admin($u) || !partner_by_id($partnerId)) {
+        return null;
+    }
+    $code = bin2hex(random_bytes(16));
+    set_setting('peek_' . $code, json_encode(['pid' => $partnerId, 'by' => (int)$u['id'], 'until' => time() + 120]));
+    return $code;
+}
+
+/** Use a code from partner_peek_start(): true = this browser now sees that partner's portal, read only. */
+function partner_peek_use(string $code): bool
+{
+    if (!preg_match('/^[a-f0-9]{32}$/', $code)) {
+        return false;
+    }
+    $j = json_decode((string)q('SELECT v FROM settings WHERE k = ?', ['peek_' . $code])->fetchColumn(), true);
+    q('DELETE FROM settings WHERE k = ?', ['peek_' . $code]); // one use only
+    q("DELETE FROM settings WHERE k LIKE 'peek\\_%' AND v LIKE '%\"until\":%' AND CAST(JSON_UNQUOTE(JSON_EXTRACT(v, '$.until')) AS UNSIGNED) < ?", [time()]); // old unused codes
+    if (!is_array($j) || (int)($j['until'] ?? 0) < time() || !partner_by_id((int)$j['pid'])) {
+        return false;
+    }
+    start_session();
+    session_regenerate_id(true);
+    $_SESSION['peek'] = ['pid' => (int)$j['pid'], 'by' => (int)$j['by'], 'until' => time() + 3600];
+    return true;
+}
+
+/** Partner shown while the admin looks at their portal (or null). Ends when the staff login ends. */
+function partner_peek(): ?array
+{
+    start_session();
+    $pk = $_SESSION['peek'] ?? null;
+    if (is_array($pk) && (int)($_SESSION['uid'] ?? 0) !== (int)$pk['by']) {
+        unset($_SESSION['peek']);
+        return null;
+    }
+    $pk = $_SESSION['peek'] ?? null;
+    if (!is_array($pk) || (int)($pk['until'] ?? 0) < time()) {
+        unset($_SESSION['peek']);
+        return null;
+    }
+    return $pk;
+}
+
+function partner_peek_end(): void
+{
+    start_session();
+    unset($_SESSION['peek']);
 }

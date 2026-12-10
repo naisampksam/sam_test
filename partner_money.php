@@ -58,6 +58,37 @@ require __DIR__ . '/inc/header.php';
 </div>
 <?php partner_admin_tabs('money'); ?>
 
+<?php if ($pending): ?>
+<section class="panel" id="tocheck">
+  <h2>To check <span class="count"><?= count($pending) ?></span> <small class="muted">look at the screenshot, check your bank, then tap</small></h2>
+  <div class="pm-checks">
+  <?php foreach ($pending as $l): $lp = partner_by_id((int)$l['partner_id']); $bank = $l['kind'] === 'payout' && $lp ? partner_bank($lp) : null;
+      $forRef = $l['partner_order_id'] ? (string)q('SELECT ref FROM partner_orders WHERE id = ?', [$l['partner_order_id']])->fetchColumn() : ''; ?>
+    <article class="pm-row pm-check <?= $l['kind'] === 'payment' ? 'is-in' : 'is-out' ?>">
+      <?php if ($l['proof'] !== ''): ?><a class="pm-shot" href="image.php?f=<?= h(urlencode($l['proof'])) ?>" target="_blank" rel="noopener" title="Open the full screenshot"><img src="image.php?f=<?= h(urlencode(thumb_path($l['proof']))) ?>" alt="Payment screenshot" loading="lazy"><span>🔍 full size</span></a>
+      <?php else: ?><span class="pm-shot none"><?= $l['kind'] === 'payment' ? 'No screenshot' : '💸' ?></span><?php endif; ?>
+      <div class="pm-checkbody">
+        <div class="pm-checkwho"><?= cap('partners') ? '<a href="' . h(base_url('admin/partners.php?id=' . (int)$l['partner_id'])) . '"><b>' . h($l['name']) . '</b></a>' : '<b>' . h($l['name']) . '</b>' ?>
+          <span class="small muted"><?= $l['kind'] === 'payment' ? 'says they paid' : 'asks for a payout of' ?></span></div>
+        <div class="pm-checkamt">₹<?= h(inr_number((float)$l['amount'], 2)) ?></div>
+        <div class="small muted"><?= h(fmt_date($l['created_at'], true)) ?><?= $forRef !== '' ? ' · for order ' . h($forRef) : '' ?><?= $l['ref'] !== '' ? ' · UTR <b>' . h($l['ref']) . '</b>' : '' ?><?= $l['note'] !== '' ? ' · ' . h($l['note']) : '' ?></div>
+        <?php if ($l['kind'] === 'payout'): ?>
+          <div class="pm-paybank"><?= $bank ? '🏦 Send to <b>' . h(partner_bank_text($bank, true)) . '</b> <button type="button" class="btn small ghost" data-copy="' . h(partner_bank_text($bank, true)) . '">Copy</button>' : '<span class="err-text">No bank account saved yet</span>' ?></div>
+        <?php endif; ?>
+        <form method="post" class="inline-form pm-checkacts"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$l['id'] ?>">
+          <?php if ($l['kind'] === 'payment'): ?>
+            <button class="btn primary" name="action" value="confirm">✓ Received</button><button class="btn ghost" name="action" value="reject" onclick="return confirm('Not received? The partner is told.')">✗ Not received</button>
+          <?php else: ?>
+            <input name="ref" placeholder="UTR of your transfer" maxlength="100"><button class="btn primary" name="action" value="paid">✓ Paid</button><button class="btn ghost" name="action" value="reject_payout">Turn down</button>
+          <?php endif; ?></form>
+      </div>
+    </article>
+  <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>
+
+<h2 class="pm-h">Balances</h2>
 <div class="cards">
 <?php foreach ($partners as $p): $a = partner_account($p); ?>
   <a class="card pm-card <?= $pid === (int)$p['id'] ? 'on' : '' ?>" href="?partner=<?= (int)$p['id'] ?>">
@@ -69,26 +100,7 @@ require __DIR__ . '/inc/header.php';
 <?php endforeach; ?>
 </div>
 
-<?php if ($pending): ?>
-<section class="panel">
-  <h2>To check <span class="count"><?= count($pending) ?></span></h2>
-  <?php foreach ($pending as $l): ?>
-    <div class="pm-row">
-      <div><b><?= h($l['name']) ?></b> · <?= $l['kind'] === 'payment' ? 'says they paid' : 'asks for a payout of' ?> <b>₹<?= h(inr_number((float)$l['amount'], 2)) ?></b>
-        <span class="small muted"> · <?= h(fmt_date($l['created_at'], true)) ?><?= $l['ref'] !== '' ? ' · UTR ' . h($l['ref']) : '' ?><?= $l['note'] !== '' ? ' · ' . h($l['note']) : '' ?></span>
-        <?php if ($l['proof'] !== ''): ?><a href="image.php?f=<?= h(urlencode($l['proof'])) ?>" target="_blank" rel="noopener"><img class="pm-proof" src="image.php?f=<?= h(urlencode(thumb_path($l['proof']))) ?>" alt="Payment screenshot"></a><?php endif; ?></div>
-      <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$l['id'] ?>">
-        <?php if ($l['kind'] === 'payment'): ?>
-          <button class="btn small primary" name="action" value="confirm">✓ Received</button><button class="btn small ghost" name="action" value="reject" onclick="return confirm('Not received?')">Not received</button>
-        <?php else: ?>
-          <input name="ref" placeholder="UTR of your transfer" maxlength="100"><button class="btn small primary" name="action" value="paid">✓ Paid</button><button class="btn small ghost" name="action" value="reject_payout">Turn down</button>
-        <?php endif; ?></form>
-    </div>
-  <?php endforeach; ?>
-</section>
-<?php endif; ?>
-
-<section class="panel">
+<section class="panel" id="cod">
   <h2>COD to receive <small class="muted">shipped partner COD orders — tick when the courier pays you</small></h2>
   <?php if ($cod): ?>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="cod">
@@ -119,4 +131,5 @@ require __DIR__ . '/inc/header.php';
   </tbody></table></div>
 </section>
 <?php endif; ?>
+<script>document.addEventListener('click', function (e) { var b = e.target.closest('[data-copy]'); if (!b) return; navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied ✓'; });</script>
 <?php require __DIR__ . '/inc/footer.php'; ?>

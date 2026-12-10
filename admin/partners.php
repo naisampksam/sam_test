@@ -1,9 +1,11 @@
 <?php
-// Admin: print-on-demand partners (Outfitcrew, Mangatholi …) and their logins for the partner portal.
+// Admin: one print-on-demand partner (Outfitcrew, Mangatholi …) on its own page with tabs — Summary, Orders, Money,
+// Products, Logins, Settings (details, prices & payment, Shopify). Without a partner: the QR codes & WhatsApp page.
 require __DIR__ . '/../inc/bootstrap.php';
 require __DIR__ . '/../inc/shopify.php';
 require __DIR__ . '/../inc/partner_money.php';
 require __DIR__ . '/../inc/partner_stock.php';
+require __DIR__ . '/../inc/partner_admin.php';
 
 require_login();
 if (!cap('partners')) { // the admin, and staff the admin gave “Partners (POD)”
@@ -13,6 +15,13 @@ if (!cap('partners')) { // the admin, and staff the admin gave “Partners (POD)
 $id = (int)($_GET['id'] ?? 0);
 $p = $id ? partner_by_id($id) : null;
 $errors = [];
+// The partner's page tabs (Settings has three parts). ?t=… — old links with #money, #shop … open the right one too.
+$ptabs = ['summary' => 'Summary', 'orders' => 'Orders', 'money' => 'Money', 'products' => 'Products', 'logins' => 'Logins', 'settings' => 'Settings'];
+$psubs = ['details' => 'Details', 'prices' => 'Prices & payment', 'shopify' => 'Shopify'];
+$t = (string)($_GET['t'] ?? '');
+if (isset($_GET['product'])) {
+    $t = 'products';
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -20,44 +29,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($act === 'partner') {
         [$newId, $errors] = save_partner($p ? $id : null, $_POST);
         if (!$errors) {
-            flash($p ? 'Partner saved.' : 'Partner added. Now give them a login below.');
-            redirect('admin/partners.php?id=' . $newId);
+            flash($p ? 'Partner saved.' : 'Partner added. Now give them a login.');
+            redirect('admin/partners.php?id=' . $newId . '&t=' . ($p ? 'details' : 'logins'));
         }
     } elseif (in_array($act, ['approve', 'reject'], true)) {
         $err = partner_approve((int)($_POST['pid'] ?? 0), $act === 'approve', (string)($_POST['code'] ?? ''));
         flash($err ?? ($act === 'approve' ? 'Approved — they can log in now. Set their prices below.' : 'Sign-up rejected.'), $err ? 'err' : 'ok');
-        redirect('admin/partners.php' . ($act === 'approve' && !$err ? '?id=' . (int)$_POST['pid'] . '#money' : ''));
+        redirect($act === 'approve' && !$err ? 'admin/partners.php?id=' . (int)$_POST['pid'] . '&t=prices' : 'partners.php');
     } elseif ($act === 'money' && $p) {
         $errors = save_partner_money($id, $_POST, $_FILES['qr_own'] ?? null);
         if (!$errors) {
             flash('Prices and payment saved.');
-            redirect('admin/partners.php?id=' . $id . '#money');
+            redirect('admin/partners.php?id=' . $id . '&t=prices');
         }
     } elseif ($act === 'bank_clear' && $p) { // the partner asked to change their payout bank account
         partner_bank_clear($id);
         flash('Bank account cleared — the partner can add the new one on Get COD money.');
-        redirect('admin/partners.php?id=' . $id . '#money');
+        redirect('admin/partners.php?id=' . $id . '&t=money');
     } elseif ($act === 'shop' && $p) {
         $errors = shop_settings_save($id, $_POST);
         if (!$errors) {
             flash('Shopify settings saved.');
-            redirect('admin/partners.php?id=' . $id . '#shop');
+            redirect('admin/partners.php?id=' . $id . '&t=shopify');
         }
     } elseif ($act === 'unlink' && $p) {
         q('DELETE FROM shop_links WHERE id = ? AND partner_id = ?', [(int)($_POST['link_id'] ?? 0), $id]);
         flash('Link removed. New orders with that product will ask again.');
-        redirect('admin/partners.php?id=' . $id . '#shop');
+        redirect('admin/partners.php?id=' . $id . '&t=shopify');
     } elseif ($act === 'product' && $p) { // staff add / edit one of the partner's products
         $did = (int)($_POST['design_id'] ?? 0);
         [$newId, $errors] = partner_save_product(staff_as_partner($p), $_POST, $_FILES['photos'] ?? null, $did ?: null);
         if (!$errors) {
             flash('Product “' . trim((string)$_POST['name']) . '” saved for ' . $p['name'] . '.');
-            redirect('admin/partners.php?id=' . $id . '#products');
+            redirect('admin/partners.php?id=' . $id . '&t=products');
         }
     } elseif ($act === 'product_delete' && $p) {
         $err = partner_delete_product(staff_as_partner($p), (int)($_POST['design_id'] ?? 0));
         flash($err ?? 'Product deleted.', $err ? 'err' : 'ok');
-        redirect('admin/partners.php?id=' . $id . '#products');
+        redirect('admin/partners.php?id=' . $id . '&t=products');
     } elseif ($act === 'pay_setup') { // payment QR codes + Looma WhatsApp for partners
         foreach (['partner_qr_gst' => 'qr_gst', 'partner_qr_nogst' => 'qr_nogst'] as $k => $field) {
             [$path, $err] = partner_qr_store($_FILES[$field] ?? null);
@@ -89,15 +98,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $vid = trim((string)($_POST['partner_help_video'] ?? ''));
             set_setting('partner_help_video', preg_match('~^https?://~i', $vid) ? mb_substr($vid, 0, 500) : '');
             flash('Payment QR codes, WhatsApp number and help video saved.');
-            redirect('admin/partners.php#paysetup');
+            redirect('admin/partners.php');
         }
+    } elseif ($act === 'peek' && $p) { // the admin sees their portal, read only
+        $code = partner_peek_start($id);
+        if ($code) {
+            redirect('partner/peek.php?k=' . $code);
+        }
+        flash('Only the admin can see a partner’s portal.', 'err');
+        redirect('admin/partners.php?id=' . $id);
     } elseif ($act === 'login' && $p) {
         $errors = save_partner_user($id, ($_POST['user_id'] ?? '') !== '' ? (int)$_POST['user_id'] : null, $_POST);
         if (!$errors) {
             flash(($_POST['user_id'] ?? '') !== '' ? 'Login saved.' : 'Login added. Send the username and password to the partner.');
-            redirect('admin/partners.php?id=' . $id . '#logins');
+            redirect('admin/partners.php?id=' . $id . '&t=logins');
         }
     }
+}
+if ($errors) { // show the form that was sent again
+    $t = ['partner' => 'details', 'money' => 'prices', 'shop' => 'shopify', 'product' => 'products', 'login' => 'logins'][$_POST['action'] ?? ''] ?? $t;
+}
+if (!isset($ptabs[$t]) && !isset($psubs[$t])) {
+    $t = 'summary';
+}
+if ($t === 'settings') {
+    $t = 'details';
 }
 
 /** A QR upload with its UPI ID and name (filled by reading the picture; can be typed). */
@@ -113,23 +138,123 @@ function pm_qr_slot(string $file, string $label, string $idName, string $id, str
     </div><?php
 }
 
-$pageTitle = 'Partners';
+$pageTitle = $p ? $p['name'] . ' · Partners' : 'Partners';
 $active = 'partners';
 require __DIR__ . '/../inc/header.php';
-$portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)\./', '', strtolower(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'loomaapparels.com'))[0])) . '/' : base_url('partner/');
+$portal = partner_portal_url();
 ?>
-<div class="page-head">
-  <div><h1>Partners <small class="muted">print on demand</small></h1>
-    <p class="muted small">Companies whose customers' orders you print and ship. They log in at <b><?= h($portal) ?></b>, save designs and send orders; you accept them in <a href="<?= h(base_url('partner_orders.php')) ?>">Partner orders</a>.</p></div>
-  <div class="actions"><?php if ($p || $id === 0 && empty($_GET['new'])): ?><a class="btn primary" href="?new=1">＋ Add partner</a><?php endif; ?></div>
+<?php if ($p): $acct = partner_account($p); $pbank = partner_bank($p); $wa = partner_wa_link($p);
+  $st = q("SELECT SUM(status = 'new') waiting, SUM(change_state = 'open') changes, SUM(status = 'accepted' AND created_at >= ?) month, COUNT(*) total, MAX(created_at) last FROM partner_orders WHERE partner_id = ?", [date('Y-m-01'), $id])->fetch();
+  $codDue = count(partner_cod_waiting($id));
+  $toCheck = q("SELECT * FROM partner_ledger WHERE partner_id = ? AND status = 'pending' ORDER BY id", [$id])->fetchAll();
+  $users = partner_users($id); $lastLogin = max(array_merge([''], array_map(fn($u) => (string)$u['last_login'], $users)));
+  $nProducts = count(partner_designs($p)); ?>
+<div class="pm-phead">
+  <a class="pm-back" href="<?= h(base_url('partners.php')) ?>">‹ Partners</a>
+  <div class="pm-pid">
+    <span class="pm-avatar big" aria-hidden="true"><?= h(mb_strtoupper(mb_substr($p['name'], 0, 1))) ?></span>
+    <div><h1><?= h($p['name']) ?><?= $p['active'] ? '' : ' <span class="badge">off</span>' ?></h1>
+      <p class="small muted">Customer ID <?= h($p['code']) ?> · orders <?= h(partner_prefix($p)) ?>-… · <?= h(PARTNER_PAY_MODES[$p['pay_mode']] ?? '') ?><?= $p['phone'] !== '' ? ' · <a href="tel:' . h($p['phone']) . '">' . h($p['phone']) . '</a>' : '' ?></p></div>
+  </div>
+  <div class="pm-pheadacts">
+    <?php if ($wa): ?><a class="btn small pm-wa" href="<?= h($wa) ?>" target="_blank" rel="noopener"><?= wa_icon() ?> WhatsApp</a><?php endif; ?>
+    <?php if (is_admin()): ?><form method="post" target="_blank"><?= csrf_field() ?><input type="hidden" name="action" value="peek"><button class="btn small" title="Open their portal as they see it — read only">👀 See their portal</button></form><?php endif; ?>
+  </div>
 </div>
-<?php partner_admin_tabs('partners'); ?>
 <?php if ($errors): ?><div class="alert err"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
+<nav class="tabs pm-ptabs" aria-label="<?= h($p['name']) ?>">
+  <?php foreach ($ptabs as $k => $l): $on = $k === $t || ($k === 'settings' && isset($psubs[$t])); $n = ['orders' => (int)$st['waiting'] + (int)$st['changes'], 'money' => count($toCheck)][$k] ?? 0; ?>
+    <a href="?id=<?= $id ?>&t=<?= $k ?>" data-tab="<?= $k ?>" class="<?= $on ? 'on' : '' ?><?= $n ? ' warn' : '' ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= h($l) ?><?= $n ? ' <span class="count">' . $n . '</span>' : '' ?></a>
+  <?php endforeach; ?>
+</nav>
+<nav class="date-chips pm-subtabs" aria-label="Settings"<?= isset($psubs[$t]) ? '' : ' hidden' ?>>
+  <?php foreach ($psubs as $k => $l): ?><a href="?id=<?= $id ?>&t=<?= $k ?>" data-tab="<?= $k ?>" class="<?= $k === $t ? 'on' : '' ?>"><?= h($l) ?></a><?php endforeach; ?>
+</nav>
+
+<section class="pm-summary" id="summary" data-ptab="summary"<?= $t === 'summary' ? '' : ' hidden' ?>>
+  <div class="pm-stats">
+    <a class="pm-stat <?= $acct['balance'] < 0 ? 'neg' : 'pos' ?>" href="?id=<?= $id ?>&t=money" data-tab="money"><small>Balance with Looma</small>
+      <b><?= $acct['balance'] < 0 ? '−' : '' ?>₹<?= h(inr_number(abs($acct['balance']), 2)) ?></b>
+      <span class="small"><?= $acct['balance'] < 0 ? ($acct['overdue'] ? '<b class="err-text">overdue</b> since ' . h(fmt_date((string)$acct['due_by'])) : 'due from them' . ($acct['due_by'] ? ' by ' . h(fmt_date((string)$acct['due_by'])) : '')) : 'theirs, with Looma' ?></span></a>
+    <a class="pm-stat <?= (int)$st['waiting'] ? 'due' : '' ?>" href="<?= h(base_url('partner_orders.php?partner=' . $id)) ?>"><small>Orders waiting</small><b><?= (int)$st['waiting'] ?></b>
+      <span class="small"><?= (int)$st['changes'] ? (int)$st['changes'] . ' change request(s) · ' : '' ?><?= (int)$st['month'] ?> accepted this month</span></a>
+    <a class="pm-stat <?= $toCheck ? 'due' : '' ?>" href="?id=<?= $id ?>&t=money" data-tab="money"><small>Payments to check</small><b><?= count($toCheck) ?></b>
+      <span class="small"><?= $codDue ?> COD order<?= $codDue === 1 ? '' : 's' ?> to receive</span></a>
+    <a class="pm-stat" href="?id=<?= $id ?>&t=products" data-tab="products"><small>Products</small><b><?= $nProducts ?></b>
+      <span class="small"><?= count($users) ?> login<?= count($users) === 1 ? '' : 's' ?> · <?= $lastLogin !== '' ? 'last in ' . h(fmt_date($lastLogin, true)) : 'never logged in' ?></span></a>
+  </div>
+  <div class="panel pm-quick">
+    <h2>WhatsApp them <small class="muted">ready message — check it, then send</small></h2>
+    <?php if (!$wa): ?><p class="small muted">No phone number. Add it in <a href="?id=<?= $id ?>&t=details" data-tab="details">Settings → Details</a>.</p><?php else: ?>
+    <div class="pm-wabtns">
+      <?php foreach (partner_wa_reminders($p, $acct) as $k => [$l, $text, $now]): ?>
+        <a class="btn small <?= $now ? 'primary' : '' ?>" data-wa="<?= h($k) ?>" href="<?= h((string)partner_wa_link($p, $text)) ?>" target="_blank" rel="noopener"><?= h($l) ?></a>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+    <h2>Quick</h2>
+    <div class="pm-wabtns">
+      <a class="btn small" href="<?= h(base_url('partner_orders.php?partner=' . $id)) ?>">📦 Their orders</a>
+      <a class="btn small" href="<?= h(base_url('partner_money.php?partner=' . $id . '#statement')) ?>">🎁 Add payment / credit</a>
+      <a class="btn small" href="<?= h(base_url('partner_money.php?partner=' . $id . '#statement')) ?>">📄 Statement</a>
+      <a class="btn small" href="?id=<?= $id ?>&t=products&product=new">＋ Add product</a>
+      <a class="btn small" href="?id=<?= $id ?>&t=logins" data-tab="logins">🔑 Logins / password</a>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">Shopify: <?= $p['shop_on'] ? '✓ on' . ($p['shop_seen_at'] ? ' · last order message ' . h(fmt_date($p['shop_seen_at'], true)) : ' · no message yet') : 'off' ?> · <?= $pbank ? '🏦 COD to ' . h(partner_bank_text($pbank, true)) : 'no bank account for COD yet' ?></p>
+    <?php if (trim((string)$p['notes']) !== ''): ?><p class="small pm-note">📝 <?= nl2br(h((string)$p['notes'])) ?></p><?php endif; ?>
+  </div>
+</section>
+
+<?php $recent = q('SELECT po.*, o.shipped, o.courier AS o_courier, o.tracking_no FROM partner_orders po LEFT JOIN orders o ON o.id = po.order_id AND o.deleted_at IS NULL WHERE po.partner_id = ? ORDER BY po.id DESC LIMIT 30', [$id])->fetchAll(); ?>
+<section class="panel" id="orders" data-ptab="orders"<?= $t === 'orders' ? '' : ' hidden' ?>>
+  <div class="row-between"><h2>Orders <small class="muted">last <?= count($recent) ?> of <?= (int)$st['total'] ?></small></h2>
+    <a class="btn small primary" href="<?= h(base_url('partner_orders.php?partner=' . $id)) ?>">Open in Partner orders →</a></div>
+  <?php if (!$recent): ?><p class="muted small">No orders yet.</p><?php else: ?>
+  <div class="table-wrap"><table class="table compact pm-otable">
+    <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th class="num">Pcs</th><th>Pay</th><th>Status</th><th></th></tr></thead><tbody>
+    <?php foreach ($recent as $r): $its = json_decode($r['items'] ?: '[]', true) ?: []; $pcs = array_sum(array_map(fn($x) => (int)($x['qty'] ?? 0), $its)); ?>
+      <tr><td data-l="Order"><b><?= h($r['ref']) ?></b><?= $r['source'] !== 'portal' ? ' <span class="mini-tag">Shopify</span>' : '' ?></td>
+        <td class="small" data-l="Date"><?= h(fmt_date($r['created_at'], true)) ?></td>
+        <td data-l="Customer"><?= h($r['ship_name']) ?> <span class="small muted"><?= h($r['ship_pincode']) ?></span></td>
+        <td class="num" data-l="Pcs"><?= $pcs ?></td>
+        <td class="small" data-l="Pay"><?= $r['payment_type'] === 'cod' ? 'COD ₹' . h(inr_number((float)$r['cod_amount'])) : 'Prepaid' ?></td>
+        <td data-l="Status"><span class="badge pt-<?= h($r['status']) ?>"><?= h(PARTNER_STATUS[$r['status']] ?? $r['status']) ?></span><?= $r['change_state'] === 'open' ? ' <span class="mini-tag warn">change asked</span>' : '' ?><?= $r['rto_at'] ? ' <span class="mini-tag">↩ returned</span>' : ($r['shipped'] ? ' <span class="mini-tag">🚚 shipped</span>' : '') ?></td>
+        <td class="pm-links">
+          <?php if ($r['status'] === 'new' || $r['change_state'] === 'open'): ?><a href="<?= h(base_url('partner_orders.php?partner=' . $id . ($r['status'] === 'new' ? '' : '&tab=changes') . '#po' . (int)$r['id'])) ?>">Check →</a><?php endif; ?>
+          <?php if ($r['order_id']): ?><a href="<?= h(base_url('order.php?id=' . (int)$r['order_id'])) ?>"><?= h(order_no((int)$r['order_id'])) ?></a><?php endif; ?>
+          <?php if ($r['shipped'] && $wa): ?> · <a href="<?= h((string)partner_wa_link($p, partner_wa_shipped_text($p, $r, ['courier' => (string)$r['o_courier'], 'tracking_no' => (string)$r['tracking_no']]))) ?>" target="_blank" rel="noopener">Tell shipped</a><?php endif; ?></td></tr>
+    <?php endforeach; ?>
+  </tbody></table></div>
+  <?php endif; ?>
+</section>
+
+<section class="panel" id="moneytab" data-ptab="money"<?= $t === 'money' ? '' : ' hidden' ?>>
+  <div class="row-between"><h2>Money</h2><a class="btn small primary" href="<?= h(base_url('partner_money.php?partner=' . $id . '#statement')) ?>">Full statement · add payment / credit →</a></div>
+  <p class="pm-bigbal <?= $acct['balance'] < 0 ? 'neg' : '' ?>"><?= $acct['balance'] < 0 ? '−' : '' ?>₹<?= h(inr_number(abs($acct['balance']), 2)) ?>
+    <small><?= $acct['balance'] < 0 ? 'due from them' : 'theirs, with Looma' ?><?= $acct['overdue'] ? ' · <b class="err-text">overdue</b>' : '' ?><?= $acct['cod_available'] > 0 ? ' · COD ready ₹' . h(inr_number((float)$acct['cod_available'], 2)) : '' ?></small></p>
+  <div class="inline-form pm-bank"><span class="small">🏦 COD payouts to: <?= $pbank ? '<b>' . h(partner_bank_text($pbank, true)) . '</b>' : '<span class="muted">no bank account added yet (the partner adds it once on Get COD money)</span>' ?></span>
+    <?php if ($pbank): ?><form method="post" onsubmit="return confirm('Clear this bank account? The partner adds the new one themselves.')"><?= csrf_field() ?><input type="hidden" name="action" value="bank_clear"><button class="btn small ghost">Change (clear)</button></form><?php endif; ?></div>
+  <?php if ($toCheck): ?><div class="alert warn">💳 <?= count($toCheck) ?> payment / payout to check — <a href="<?= h(base_url('partner_money.php#tocheck')) ?>">open Partner money</a>.</div><?php endif; ?>
+  <?php $led = array_slice(partner_statement($id), 0, 12); if ($led): ?>
+  <h3>Latest</h3>
+  <div class="table-wrap"><table class="table compact"><thead><tr><th>Date</th><th>What</th><th class="num">In</th><th class="num">Out</th></tr></thead><tbody>
+  <?php foreach ($led as $l): $in = in_array($l['kind'], LEDGER_IN, true); ?>
+    <tr class="<?= $l['status'] !== 'ok' ? 'muted' : '' ?>"><td class="small"><?= h(fmt_date($l['created_at'], true)) ?></td><td><?= h(LEDGER_KINDS[$l['kind']] ?? $l['kind']) ?><?= $l['note'] !== '' ? ' · ' . h($l['note']) : '' ?><?= $l['status'] === 'pending' ? ' <span class="mini-tag warn">waiting</span>' : ($l['status'] !== 'ok' ? ' <span class="mini-tag">not done</span>' : '') ?></td>
+      <td class="num"><?= $in ? '₹' . h(inr_number((float)$l['amount'], 2)) : '' ?></td><td class="num"><?= !$in && $l['kind'] !== 'to_wallet' ? '₹' . h(inr_number((float)$l['amount'], 2)) : '' ?></td></tr>
+  <?php endforeach; ?>
+  </tbody></table></div>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 
 <?php if ($p || !empty($_GET['new'])): $v = $_POST && ($_POST['action'] ?? '') === 'partner' ? $_POST + ['active' => 0] : ($p ?: ['name' => '', 'code' => '', 'prefix' => '', 'phone' => '', 'email' => '',
     'slip_brand' => '', 'ret_phone' => '', 'ret_address' => '', 'ret_pincode' => '', 'courier' => '', 'notes' => '', 'active' => 1]); ?>
-<section class="panel">
-  <h2><?= $p ? h($p['name']) : 'New partner' ?></h2>
+<?php if (!$p): ?>
+<div class="page-head"><div><a class="pm-back" href="<?= h(base_url('partners.php')) ?>">‹ Partners</a><h1>New partner</h1></div></div>
+<?php if ($errors): ?><div class="alert err"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
+<?php endif; ?>
+<section class="panel" id="details"<?= $p ? ' data-ptab="details"' . ($t === 'details' ? '' : ' hidden') : '' ?>>
+  <h2><?= $p ? 'Details' : 'New partner' ?></h2>
   <form method="post" class="stack">
     <?= csrf_field() ?><input type="hidden" name="action" value="partner">
     <div class="grid-2">
@@ -149,14 +274,14 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
     </div>
     <label class="field"><span class="lbl">Notes (only staff see this)</span><textarea name="notes" rows="2"><?= h((string)$v['notes']) ?></textarea></label>
     <label class="check"><input type="checkbox" name="active" value="1" <?= !empty($v['active']) ? 'checked' : '' ?>> Active (untick to stop their logins and orders)</label>
-    <div class="status-btns"><button class="btn primary">Save partner</button><a class="btn ghost" href="partners.php">Back</a></div>
+    <div class="status-btns"><button class="btn primary">Save partner</button><a class="btn ghost" href="<?= h(base_url($p ? 'admin/partners.php?id=' . $id : 'partners.php')) ?>">Cancel</a></div>
   </form>
   <datalist id="dl_codes"><?php foreach (q('SELECT code FROM customers ORDER BY code LIMIT 500')->fetchAll(PDO::FETCH_COLUMN) as $c): ?><option value="<?= h($c) ?>"><?php endforeach; ?></datalist>
   <datalist id="dl_couriers"><?php foreach (couriers() as $c): ?><option value="<?= h($c) ?>"><?php endforeach; ?></datalist>
 </section>
 
-<?php if ($p): $users = partner_users($id); ?>
-<section class="panel" id="logins">
+<?php if ($p): ?>
+<section class="panel" id="logins" data-ptab="logins"<?= $t === 'logins' ? '' : ' hidden' ?>>
   <h2>Logins <small class="muted">people at <?= h($p['name']) ?> who send orders</small></h2>
   <?php if ($users): ?>
   <div class="table-wrap"><table class="table compact pt-logins">
@@ -181,14 +306,9 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
     <button class="btn primary small">＋ Add login</button></form>
   <p class="hint">A new password or switching a login off logs that person out at once.</p>
 </section>
-<?php endif; ?>
-<?php if ($p): ?>
-<section class="panel" id="money">
+<section class="panel" id="money" data-ptab="prices"<?= $t === 'prices' ? '' : ' hidden' ?>>
   <h2>Prices &amp; payment <small class="muted">before GST · charged when you accept an order</small></h2>
-  <?php $pr = partner_prices($p); $acct = partner_account($p); $pd = partner_designs($p); $pbank = partner_bank($p); ?>
-  <div class="inline-form pm-bank"><span class="small">🏦 COD payouts to: <?= $pbank ? '<b>' . h(partner_bank_text($pbank, true)) . '</b>' : '<span class="muted">no bank account added yet (the partner adds it once on Get COD money)</span>' ?></span>
-    <?php if ($pbank): ?><form method="post" onsubmit="return confirm('Clear this bank account? The partner adds the new one themselves.')"><?= csrf_field() ?><input type="hidden" name="action" value="bank_clear"><button class="btn small ghost">Change (clear)</button></form><?php endif; ?></div>
-  <p class="small">Balance with Looma: <b class="<?= $acct['balance'] < 0 ? 'err-text' : '' ?>">₹<?= h(inr_number($acct['balance'], 2)) ?></b><?= $acct['overdue'] ? ' · <b class="err-text">overdue</b>' : '' ?> · <a href="<?= h(base_url('partner_money.php?partner=' . $id)) ?>">Statement →</a></p>
+  <?php $pr = partner_prices($p); $pd = partner_designs($p); ?>
   <form method="post" class="stack" enctype="multipart/form-data">
     <?= csrf_field() ?><input type="hidden" name="action" value="money">
     <div class="pm-row-fields">
@@ -202,13 +322,13 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
     </div>
     <label class="check"><input type="checkbox" name="own_blanks" value="1" <?= partner_own_blanks($p) ? 'checked' : '' ?>> Print-only partner (sends their own blank T-shirts)</label>
     <?php $ps = json_decode((string)($p['settings'] ?? '') ?: '{}', true) ?: []; $qrNow = partner_qr_file($p); ?>
-    <h3>Payment QR code <small class="muted">shown when their wallet needs a recharge · the GST / non-GST ones are in <a href="#paysetup">Partner payments</a></small></h3>
+    <h3>Payment QR code <small class="muted">shown when their wallet needs a recharge · the GST / non-GST ones are in <a href="<?= h(base_url('admin/partners.php')) ?>">QR codes &amp; WhatsApp</a></small></h3>
     <div class="grid-2">
       <label class="field"><span class="lbl">QR code they see</span><select name="qr"><?php foreach (PARTNER_QR_CHOICES as $k => $l): ?><option value="<?= $k ?>" <?= ($ps['qr'] ?? 'auto') === $k ? 'selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select></label>
       <?php pm_qr_slot('qr_own', 'Their own QR <small class="muted">upload = use it</small>', 'own_upi', (string)($ps['own_upi'] ?? ''), 'own_upi_name', (string)($ps['own_upi_name'] ?? '')); ?>
     </div>
     <?php $upiNow = partner_upi($p); ?>
-    <p class="small"><?= $upiNow ? 'Now showing: a QR to <b>' . h($upiNow['id']) . '</b> (' . h($upiNow['name']) . ') with the amount filled in' : ($qrNow !== '' ? 'Now showing: <a href="' . h(base_url('image.php?f=' . urlencode($qrNow))) . '" target="_blank" rel="noopener">QR picture</a> (they type the amount)' : '<span class="err-text">No QR yet — they get “Recharge on WhatsApp” only.</span> Add the QR codes in Partner payments.') ?></p>
+    <p class="small"><?= $upiNow ? 'Now showing: a QR to <b>' . h($upiNow['id']) . '</b> (' . h($upiNow['name']) . ') with the amount filled in' : ($qrNow !== '' ? 'Now showing: <a href="' . h(base_url('image.php?f=' . urlencode($qrNow))) . '" target="_blank" rel="noopener">QR picture</a> (they type the amount)' : '<span class="err-text">No QR yet — they get “Recharge on WhatsApp” only.</span> Add the QR codes in QR &amp; WhatsApp.') ?></p>
     <h3>T-shirt price <small class="muted">per piece · empty = your catalog price</small></h3>
     <div class="grid-3 pm-prices">
       <?php foreach (catalog() as $g) foreach ($g['products'] as $cp): $k = $g['gsm'] . '|' . $cp['name']; ?>
@@ -245,7 +365,7 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
   </form>
   <script>(function () { var s = document.querySelector('[data-paymode]'); function t() { [].forEach.call(document.querySelectorAll('[data-credit]'), function (c) { c.hidden = s.value !== 'credit'; }); } s.addEventListener('change', t); t(); })();</script>
 </section>
-<section class="panel" id="shop">
+<section class="panel" id="shop" data-ptab="shopify"<?= $t === 'shopify' ? '' : ' hidden' ?>>
   <h2>Shopify <small class="muted">their shop sends each order here — no access to their store</small></h2>
   <form method="post" class="stack">
     <?= csrf_field() ?><input type="hidden" name="action" value="shop">
@@ -283,9 +403,9 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
 <?php $pdes = partner_designs($p); $pe = isset($_GET['product']) ? ($_GET['product'] === 'new' ? 'new' : partner_design($p, (int)$_GET['product'])) : null;
   if (($_POST['action'] ?? '') === 'product' && $errors) { $pe = (int)($_POST['design_id'] ?? 0) ? partner_design($p, (int)$_POST['design_id']) : 'new'; }
   $catTs = []; foreach (catalog() as $g) foreach ($g['products'] as $cp) $catTs[$g['gsm'] . '|' . $cp['name']] = ['label' => $cp['name'] . ' · ' . $g['gsm'], 'colours' => array_column($cp['colors'], 'name')]; ?>
-<section class="panel" id="products">
+<section class="panel" id="products" data-ptab="products"<?= $t === 'products' ? '' : ' hidden' ?>>
   <div class="row-between"><h2>Products <small class="muted">their T-shirts with their design — what they pick in an order</small></h2>
-    <?php if (!$pe): ?><a class="btn small primary" href="?id=<?= $id ?>&product=new#products">＋ Add product</a><?php endif; ?></div>
+    <?php if (!$pe): ?><a class="btn small primary" href="?id=<?= $id ?>&t=products&product=new">＋ Add product</a><?php endif; ?></div>
   <?php if ($pe): $ev = $pe === 'new' ? ['name' => '', 'gsm' => '', 'product' => '', 'color' => '', 'extra' => []] : $pe;
       $fv = ($_POST['action'] ?? '') === 'product' ? $_POST : ['name' => $ev['name'], 'tshirt' => $ev['product'] !== '' ? $ev['gsm'] . '|' . $ev['product'] : '', 'color' => $ev['color'],
           'print_link' => (string)($ev['extra']['print_link'] ?? ''), 'note' => (string)($ev['extra']['partner_note'] ?? '')];
@@ -308,7 +428,7 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
         <label class="pm-pic"><img src="<?= h(base_url('image.php?f=' . urlencode(thumb_path($im['filename'])))) ?>" alt=""><span class="check small"><input type="checkbox" name="remove_img[]" value="<?= (int)$im['id'] ?>"> Remove</span></label>
       <?php endforeach; ?></div><?php endif; ?>
       <?php if (!empty($ev['extra']['shop_colours'])): ?><p class="small muted">Their Shopify colours: <?= h(implode(', ', array_map(fn($k, $v) => $k . ' → ' . $v, array_keys($ev['extra']['shop_colours']), $ev['extra']['shop_colours']))) ?></p><?php endif; ?>
-      <div class="status-btns"><button class="btn primary">Save product</button><a class="btn ghost" href="?id=<?= $id ?>#products">Cancel</a></div>
+      <div class="status-btns"><button class="btn primary">Save product</button><a class="btn ghost" href="?id=<?= $id ?>&t=products">Cancel</a></div>
     </form>
     <script>(function () { var f = document.querySelector('.pm-product'), T = JSON.parse(f.dataset.ts), ts = f.querySelector('[data-pm-ts]'), c = f.querySelector('[data-pm-col]');
       function fill() { var t = T[ts.value], keep = c.value || c.dataset.sel; c.innerHTML = '<option value="">' + (t ? 'Choose…' : 'Choose the T-shirt first') + '</option>' + (t ? t.colours.map(function (n) { var o = document.createElement('option'); o.textContent = n; if (n === keep) o.setAttribute('selected', ''); return o.outerHTML; }).join('') : ''); }
@@ -321,7 +441,7 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
           <?php if ($d['images']): ?><img src="<?= h(base_url('image.php?f=' . urlencode(thumb_path($d['images'][0])))) ?>" alt="" loading="lazy"><?php else: ?><span class="pm-noimg">👕</span><?php endif; ?>
           <div><b><?= h($d['name']) ?></b><span class="small muted"><?= $d['product'] !== '' ? h($d['product'] . ' · ' . $d['gsm'] . ' · ' . (count((array)($d['extra']['colours'] ?? [])) > 1 ? implode(', ', $d['extra']['colours']) : $d['color'])) : 'No T-shirt set' ?></span>
             <span class="small"><?= !empty($d['extra']['print_link']) ? '<a href="' . h($d['extra']['print_link']) . '" target="_blank" rel="noopener">Print file ↗</a>' : '<span class="muted">No print file link</span>' ?></span></div>
-          <div class="pm-prod-acts"><a class="btn small" href="?id=<?= $id ?>&product=<?= (int)$d['id'] ?>#products">Edit</a>
+          <div class="pm-prod-acts"><a class="btn small" href="?id=<?= $id ?>&t=products&product=<?= (int)$d['id'] ?>">Edit</a>
             <form method="post" onsubmit="return confirm('Delete “<?= h(addslashes($d['name'])) ?>”?')"><?= csrf_field() ?><input type="hidden" name="action" value="product_delete"><input type="hidden" name="design_id" value="<?= (int)$d['id'] ?>"><button class="btn small ghost">Delete</button></form></div>
         </div>
       <?php endforeach; ?>
@@ -329,25 +449,34 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
   <?php endif; ?>
 </section>
 <?php endif; ?>
-
-<?php else: $all = partners_all(); $wait = array_filter($all, fn($x) => ($x['approval'] ?? 'approved') === 'pending'); $all = array_filter($all, fn($x) => ($x['approval'] ?? 'approved') !== 'pending'); ?>
-<?php if ($wait): ?>
-<section class="panel pm-wait">
-  <h2>Waiting for approval <span class="count"><?= count($wait) ?></span> <small class="muted">signed up themselves at <?= h($portal) ?></small></h2>
-  <?php foreach ($wait as $w): $wu = partner_users((int)$w['id'])[0] ?? null; ?>
-    <div class="pm-row">
-      <div><b><?= h($w['name']) ?></b> · <?= h($wu['name'] ?? '') ?> · <a href="tel:<?= h($w['phone']) ?>"><?= h($w['phone']) ?></a> · <?= h($w['email']) ?><?= $w['gstin'] !== '' ? ' · GSTIN ' . h($w['gstin']) : '' ?>
-        <br><span class="small muted">Login <b><?= h($wu['username'] ?? '') ?></b> · <?= h(fmt_date($w['created_at'], true)) ?><?= trim((string)$w['signup_note']) !== '' ? ' · ' . h(preg_replace('/\s*— signed up.*$/s', '', (string)$w['signup_note'])) : '' ?></span></div>
-      <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="pid" value="<?= (int)$w['id'] ?>">
-        <label class="small">Customer ID <input name="code" value="<?= h($w['code']) ?>" style="max-width:150px"></label>
-        <button class="btn small primary" name="action" value="approve">✓ Approve</button>
-        <button class="btn small ghost" name="action" value="reject" onclick="return confirm('Reject this sign-up?')">Reject</button></form>
-    </div>
-  <?php endforeach; ?>
-</section>
-<?php endif; ?>
+<script>// Partner tabs without reloading (links still work on their own). Old links: #money → Prices, #shop → Shopify …
+(function () {
+  var subs = ['details', 'prices', 'shopify'], old = { money: 'prices', shop: 'shopify', products: 'products', logins: 'logins', paysetup: 'prices' };
+  function show(k, push) {
+    if (!document.querySelector('[data-ptab="' + k + '"]')) return false;
+    [].forEach.call(document.querySelectorAll('[data-ptab]'), function (s) { s.hidden = s.dataset.ptab !== k; });
+    [].forEach.call(document.querySelectorAll('.pm-ptabs [data-tab]'), function (a) { var on = a.dataset.tab === k || (a.dataset.tab === 'settings' && subs.indexOf(k) >= 0); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    var sn = document.querySelector('.pm-subtabs'); if (sn) { sn.hidden = subs.indexOf(k) < 0; [].forEach.call(sn.querySelectorAll('[data-tab]'), function (a) { a.classList.toggle('on', a.dataset.tab === k); }); }
+    if (push) { var u = new URL(location.href); u.searchParams.set('t', k); u.searchParams.delete('product'); u.hash = ''; history.replaceState(null, '', u); }
+    return true;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-tab]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var k = a.dataset.tab === 'settings' ? 'details' : a.dataset.tab;
+    if (show(k, true)) { e.preventDefault(); window.scrollTo({ top: 0 }); }
+  });
+  var h = location.hash.slice(1); if (old[h]) show(old[h], false);
+})();</script>
+<?php else: ?>
+<div class="page-head">
+  <div><h1>Partners <small class="muted">print on demand</small></h1>
+    <p class="muted small">QR codes partners scan to pay Looma, the Looma WhatsApp for their questions and their tutorial video.</p></div>
+  <div class="actions"><a class="btn primary" href="?new=1">＋ Add partner</a></div>
+</div>
+<?php partner_admin_tabs('payments'); ?>
+<?php if ($errors): ?><div class="alert err"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
 <section class="panel" id="paysetup">
-  <h2>Partner payments <small class="muted">QR codes they scan to recharge · Looma WhatsApp for their questions</small></h2>
+  <h2>QR codes &amp; WhatsApp <small class="muted">QR codes they scan to recharge · Looma WhatsApp for their questions</small></h2>
   <form method="post" enctype="multipart/form-data" class="stack"><?= csrf_field() ?><input type="hidden" name="action" value="pay_setup">
     <div class="pm-row-fields">
       <?php foreach (['gst' => 'For partners with GST', 'nogst' => 'For partners without GST'] as $kind => $label): $cur = (string)setting('partner_qr_' . $kind, ''); ?>
@@ -363,19 +492,8 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
     <div class="status-btns"><button class="btn primary">Save</button></div>
   </form>
 </section>
-<?php if (!$all): ?><p class="empty">No partners yet. “＋ Add partner” for each print-on-demand company.</p><?php endif; ?>
-<div class="cards">
-  <?php foreach ($all as $x):
-      $n = q("SELECT SUM(status = 'new') n, COUNT(*) t FROM partner_orders WHERE partner_id = ?", [$x['id']])->fetch(); ?>
-    <article class="card">
-      <a class="card-link" href="?id=<?= (int)$x['id'] ?>" aria-label="Open <?= h($x['name']) ?>"></a>
-      <div class="row-between"><strong><?= h($x['name']) ?></strong><?= $x['active'] ? '' : '<span class="badge">off</span>' ?></div>
-      <div class="small muted">Customer ID <?= h($x['code']) ?> · orders <?= h(partner_prefix($x)) ?>-…</div>
-      <div class="small"><?= (int)$n['t'] ?> orders<?= (int)$n['n'] ? ' · <b class="err-text">' . (int)$n['n'] . ' waiting</b>' : '' ?> · <?= count(partner_users((int)$x['id'])) ?> login(s)</div>
-    </article>
-  <?php endforeach; ?>
-</div>
 <?php endif; ?>
+<script src="<?= h(base_url('assets/vendor/jsQR.js')) ?>"></script>
 <script src="<?= h(base_url('assets/vendor/jsQR.js')) ?>"></script>
 <script>// Upload a QR picture → read its UPI ID and name into the boxes next to it (so partners get the amount filled in).
 document.addEventListener('change', function (e) {

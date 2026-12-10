@@ -64,19 +64,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ok = partner_order_reject((int)$ids[0], (string)($_POST['reason'] ?? ''));
         flash($ok ? 'Marked as not accepted. The partner sees the reason.' : 'Type why it is not accepted.', $ok ? 'ok' : 'err');
     }
-    redirect('partner_orders.php' . (!empty($_POST['tab']) ? '?tab=' . urlencode((string)$_POST['tab']) : ''));
+    $keep = array_filter(['tab' => (string)($_POST['tab'] ?? ''), 'partner' => (int)($_POST['partner'] ?? 0) ?: '', 'q' => trim((string)($_POST['q'] ?? ''))], fn($v) => $v !== '');
+    redirect('partner_orders.php' . ($keep ? '?' . http_build_query($keep) : ''));
 }
 
 $tabs = ['new' => 'Waiting', 'changes' => 'Change requests', 'accepted' => 'Accepted', 'closed' => 'Not accepted / cancelled'];
 $tab = isset($tabs[$_GET['tab'] ?? '']) ? $_GET['tab'] : 'new';
 $partnerF = (int)($_GET['partner'] ?? 0);
+$search = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 80);
 $st = ['new' => "po.status = 'new'", 'changes' => "po.change_state = 'open'", 'accepted' => "po.status = 'accepted'", 'closed' => "po.status IN ('rejected', 'cancelled')"];
+// Search: order no. (theirs or Looma's), customer name, phone or pincode, partner name.
+$filter = ($partnerF ? ' AND po.partner_id = ' . $partnerF : '');
+$fArgs = [];
+if ($search !== '') {
+    $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
+    $digits = preg_replace('/\D/', '', $search);
+    $filter .= ' AND (po.ref LIKE ? OR po.ship_name LIKE ? OR po.ship_phone LIKE ? OR po.ship_pincode LIKE ? OR p.name LIKE ? OR po.order_id = ?)';
+    array_push($fArgs, $like, $like, $digits !== '' ? '%' . $digits . '%' : $like, $like, $like, (int)preg_replace('/^\D+0*/', '', $search) ?: -1);
+}
 $counts = [];
 foreach ($st as $k => $w) {
-    $counts[$k] = (int)q("SELECT COUNT(*) FROM partner_orders po WHERE $w" . ($partnerF ? ' AND po.partner_id = ' . $partnerF : ''))->fetchColumn();
+    $counts[$k] = (int)q("SELECT COUNT(*) FROM partner_orders po JOIN partners p ON p.id = po.partner_id WHERE $w" . $filter, $fArgs)->fetchColumn();
+}
+if ($search !== '' && !$counts[$tab]) { // found only in another tab: show that one
+    foreach ($counts as $k => $n) { if ($n) { $tab = $k; break; } }
 }
 $rows = q('SELECT po.*, p.name AS partner_name, p.code FROM partner_orders po JOIN partners p ON p.id = po.partner_id WHERE ' . $st[$tab]
-    . ($partnerF ? ' AND po.partner_id = ' . $partnerF : '') . ' ORDER BY ' . ($tab === 'new' ? 'po.urgent DESC, po.id ASC' : 'po.id DESC') . ' LIMIT 200')->fetchAll();
+    . $filter . ' ORDER BY ' . ($tab === 'new' ? 'po.urgent DESC, po.id ASC' : 'po.id DESC') . ' LIMIT 200', $fArgs)->fetchAll();
 // Designs (with first photo) of the listed orders.
 $dids = [];
 foreach ($rows as &$r) {
@@ -100,18 +114,21 @@ require __DIR__ . '/inc/header.php';
 ?>
 <div class="page-head">
   <div><h1>Partner orders</h1><p class="muted small">Sent by print-on-demand partners. ✓ Accept makes a normal order (customer = the partner, their brand on the label).</p></div>
-  <div class="actions"><?php if (cap('partners')): ?><a class="btn" href="<?= h(base_url('admin/partners.php')) ?>">Partners & logins</a><?php endif; ?></div>
+  <div class="actions"><?php if (cap('partners')): ?><a class="btn" href="<?= h(base_url('partners.php')) ?>">All partners</a><?php endif; ?></div>
 </div>
 <?php partner_admin_tabs('orders'); ?>
 <nav class="tabs" aria-label="Partner orders">
-  <?php foreach ($tabs as $k => $l): ?><a href="?tab=<?= $k ?><?= $partnerF ? '&partner=' . $partnerF : '' ?>" class="<?= $tab === $k ? 'on' : '' ?> <?= in_array($k, ['new', 'changes'], true) && $counts[$k] ? 'warn' : '' ?>"><?= h($l) ?> <span class="count"><?= $counts[$k] ?></span></a><?php endforeach; ?>
+  <?php foreach ($tabs as $k => $l): ?><a href="?tab=<?= $k ?><?= $partnerF ? '&partner=' . $partnerF : '' ?><?= $search !== '' ? '&q=' . urlencode($search) : '' ?>" class="<?= $tab === $k ? 'on' : '' ?> <?= in_array($k, ['new', 'changes'], true) && $counts[$k] ? 'warn' : '' ?>"><?= h($l) ?> <span class="count"><?= $counts[$k] ?></span></a><?php endforeach; ?>
 </nav>
-<?php $plist = partners_all(); if (count($plist) > 1): ?>
-<nav class="date-chips" aria-label="Partner"><span class="muted small">Partner:</span>
-  <a href="?tab=<?= $tab ?>" class="<?= !$partnerF ? 'on' : '' ?>">All</a>
-  <?php foreach ($plist as $x): ?><a href="?tab=<?= $tab ?>&partner=<?= (int)$x['id'] ?>" class="<?= $partnerF === (int)$x['id'] ? 'on' : '' ?>"><?= h($x['name']) ?></a><?php endforeach; ?>
-</nav>
-<?php endif; ?>
+<?php $plist = partners_all(); ?>
+<form method="get" class="po-find" role="search"><input type="hidden" name="tab" value="<?= h($tab) ?>">
+  <input type="search" name="q" value="<?= h($search) ?>" placeholder="🔍 Order no., customer, phone or pincode" aria-label="Search partner orders">
+  <?php if (count($plist) > 1): ?><select name="partner" aria-label="Partner" onchange="this.form.submit()"><option value="">All partners</option>
+    <?php foreach ($plist as $x): ?><option value="<?= (int)$x['id'] ?>" <?= $partnerF === (int)$x['id'] ? 'selected' : '' ?>><?= h($x['name']) ?></option><?php endforeach; ?></select><?php endif; ?>
+  <button class="btn small">Find</button>
+  <?php if ($search !== '' || $partnerF): ?><a class="btn small ghost" href="?tab=<?= h($tab) ?>">Clear</a><?php endif; ?>
+  <?php if ($partnerF && cap('partners')): ?><a class="small" href="<?= h(base_url('admin/partners.php?id=' . $partnerF)) ?>">Open partner →</a><?php endif; ?>
+</form>
 <?php foreach (array_filter($plist, fn($x) => $x['shop_on'] && (!$partnerF || (int)$x['id'] === $partnerF)) as $sp): $miss = shop_missing_numbers($sp); if ($miss): ?>
   <div class="alert warn">⚠ <?= h($sp['name']) ?>: Shopify order<?= count($miss) === 1 ? '' : 's' ?> <b><?= h(implode(', ', array_map(fn($n) => '#' . $n, array_slice($miss, 0, 12)))) ?><?= count($miss) > 12 ? ' …' : '' ?></b> did not arrive (maybe cancelled or deleted in Shopify). Missing real orders? Upload their Shopify export below.</div>
 <?php endif; endforeach; ?>
@@ -124,13 +141,18 @@ require __DIR__ . '/inc/header.php';
 <?php endif; ?>
 <?php if (!$rows): ?><p class="empty"><?= $tab === 'new' ? 'Nothing waiting. New partner orders show up here (and on your phone).' : 'No orders here.' ?></p><?php endif; ?>
 
-<?php if ($tab === 'new' && count($rows) > 1): ?>
-<form method="post" id="acceptAll" class="status-btns"><?= csrf_field() ?><input type="hidden" name="action" value="accept"><input type="hidden" name="tab" value="new">
-  <?php $readyIds = array_filter($rows, function ($x) { if (!partner_order_ready($x)) return false; $pp = partner_by_id((int)$x['partner_id']); [, $qt] = partner_quote($pp, $x['items'], (string)$x['payment_type'], partner_dest($x)); return !partner_money_block($pp, (float)$qt['total']); }); foreach ($readyIds as $r): ?><input type="hidden" name="ids[]" value="<?= (int)$r['id'] ?>"><?php endforeach; ?>
-  <button class="btn primary" <?= $readyIds ? '' : 'disabled' ?> onclick="return confirm('Accept all <?= count($readyIds) ?> ready orders?')">✓ Accept all <?= count($readyIds) ?> ready</button></form>
+<?php $readyIds = [];
+if ($tab === 'new') { // ready = Shopify product linked, sizes known and money OK: these can be ticked and accepted together
+    foreach ($rows as $x) { if (!partner_order_ready($x)) continue; $pp = partner_by_id((int)$x['partner_id']); [, $qt] = partner_quote($pp, $x['items'], (string)$x['payment_type'], partner_dest($x)); if (!partner_money_block($pp, (float)$qt['total'])) $readyIds[(int)$x['id']] = true; }
+} ?>
+<?php if ($tab === 'new' && $readyIds): ?>
+<form method="post" id="poBulk" class="po-bulk"><?= csrf_field() ?><input type="hidden" name="action" value="accept"><input type="hidden" name="tab" value="new"><input type="hidden" name="partner" value="<?= $partnerF ?: '' ?>"><input type="hidden" name="q" value="<?= h($search) ?>">
+  <label class="check"><input type="checkbox" data-po-all> Select all <?= count($readyIds) ?> ready</label>
+  <button class="btn primary" data-po-go disabled>✓ Accept selected</button>
+  <span class="small muted">or tick orders below</span></form>
 <?php endif; ?>
 
-<div class="cards po-cards">
+<div class="cards po-cards<?= $tab === 'new' ? ' is-new' : '' ?>">
 <?php $catOpts = [];
 foreach (catalog() as $g) { foreach ($g['products'] as $pr) { $catOpts[$g['gsm'] . '|' . $pr['name']] = $pr; } }
 $pdes = [];
@@ -141,11 +163,14 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
     $needPrint = $r['status'] === 'new' && shop_needs_print($r);
     $ready = !$open['link'] && !$open['fix'] && !$needPrint; ?>
   <article id="po<?= (int)$r['id'] ?>" class="card po-card <?= $r['urgent'] ? 'is-delayed' : '' ?>" data-po="<?= (int)$r['id'] ?>">
-    <div class="row-between"><strong><?= h($r['partner_name']) ?> · <?= h($r['ref']) ?><?= $isShop ? ' <span class="mini-tag">Shopify</span>' : '' ?><?= !empty($r['bulk']) ? ' <span class="mini-tag warn">📦 Bulk — to the partner</span>' : '' ?></strong>
+    <div class="po-c1">
+    <div class="row-between"><strong><?php if (isset($readyIds[(int)$r['id']])): ?><input type="checkbox" class="po-tick" name="ids[]" value="<?= (int)$r['id'] ?>" form="poBulk" aria-label="Select <?= h($r['ref']) ?>"> <?php endif; ?><?= h($r['partner_name']) ?> · <?= h($r['ref']) ?><?= $isShop ? ' <span class="mini-tag">Shopify</span>' : '' ?><?= !empty($r['bulk']) ? ' <span class="mini-tag warn">📦 Bulk — to the partner</span>' : '' ?></strong>
       <span class="badge pt-<?= h($r['status']) ?>"><?= h(PARTNER_STATUS[$r['status']]) ?></span></div>
     <div class="small muted"><?= h(fmt_date($r['created_at'], true)) ?><?= $r['urgent'] ? ' · <b class="err-text">⚡ Urgent</b>' : '' ?></div>
     <div class="po-cust"><b><?= h($r['ship_name']) ?></b> · <?= h($r['ship_phone']) ?><?= $r['ship_phone2'] !== '' ? ' / ' . h($r['ship_phone2']) : '' ?><br>
       <span class="small"><?= nl2br(h($r['ship_address'])) ?><?= $r['landmark'] !== '' ? '<br>Landmark: ' . h($r['landmark']) : '' ?> · <b><?= h($r['ship_pincode']) ?></b></span></div>
+    </div>
+    <div class="po-c2">
     <ul class="pt-lines">
       <?php foreach ($r['items'] as $it): $d = $des[(int)$it['design_id']] ?? null; ?>
         <li><?php if ($d && $d['img']): ?><img src="image.php?f=<?= h(urlencode(thumb_path($d['img']))) ?>" alt="" loading="lazy"><?php endif; ?>
@@ -159,6 +184,8 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
     <div class="meta"><b class="qty"><?= plural((int)$pcs, 'pc', 'pcs') ?></b><?= $r['payment_type'] === 'cod' ? ' <span class="badge cod">COD ₹' . h(inr_number((float)$r['cod_amount'])) . '</span>' : ' <span>Prepaid</span>' ?>
       <?= $r['courier'] !== '' ? '<span>' . h($r['courier']) . '</span>' : '' ?></div>
     <?php if ($r['notes'] !== ''): ?><p class="small">📝 <?= nl2br(h($r['notes'])) ?></p><?php endif; ?>
+    </div>
+    <div class="po-c3">
     <?php foreach ($open['link'] as $title): $pdes[$r['partner_id']] ??= partner_designs(['code' => $r['code']]); ?>
       <form method="post" class="po-link"><?= csrf_field() ?><input type="hidden" name="action" value="link"><input type="hidden" name="partner_id" value="<?= (int)$r['partner_id'] ?>"><input type="hidden" name="title" value="<?= h($title) ?>"><input type="hidden" name="tab" value="new">
         <b>🔗 Link “<?= h($title) ?>”</b> <small class="muted">once — later orders with it are automatic</small>
@@ -220,8 +247,10 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
     <?php if ($r['status'] === 'new'): ?>
       <div class="po-actions">
         <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="accept"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="tab" value="new">
-          <?php if (!empty($block) && cap('partners')): ?><label class="check small"><input type="checkbox" name="override" value="1"> Accept anyway</label><?php endif; ?>
-          <button class="btn primary" <?= $ready && (empty($block) || cap('partners')) ? '' : 'disabled title="' . ($ready ? 'Money first' : 'Link the Shopify product first') . '"' ?>>✓ Accept</button></form>
+          <?php if (!empty($block) && cap('partners')): ?>
+            <button class="btn primary" name="override" value="1" onclick="return confirm(<?= h(json_encode('⚠ ' . $block . "\n\nAccept anyway? It is charged to their account.", JSON_UNESCAPED_UNICODE)) ?>)">✓ Accept anyway</button>
+          <?php else: ?>
+          <button class="btn primary" <?= $ready && empty($block) ? '' : 'disabled title="' . ($ready ? 'Money first' : 'Link the Shopify product first') . '"' ?>>✓ Accept</button><?php endif; ?></form>
         <details><summary class="btn ghost">✗ Not accept</summary>
           <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="reject"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="tab" value="new">
             <input name="reason" required maxlength="255" placeholder="Why? The partner sees this" list="dl_po_reasons"><button class="btn small danger">Send</button></form></details>
@@ -231,8 +260,23 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
         <?php if ($r['rto_at']): ?><span class="badge pt-rejected">↩ Returned <?= h(fmt_date($r['rto_at'])) ?></span>
         <?php elseif ($shippedNow): ?><form method="post" onsubmit="return confirm('This parcel came back (RTO)? Its T-shirts go into the partner’s return stock.')"><?= csrf_field() ?><input type="hidden" name="action" value="rto"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="tab" value="accepted"><button class="btn small ghost">↩ Returned (RTO)</button></form><?php endif; ?></div>
     <?php elseif ($r['reason'] !== ''): ?><p class="small muted">Why: <?= h($r['reason']) ?></p><?php endif; ?>
+    </div>
   </article>
 <?php endforeach; ?>
 </div>
+<script>// Keep the partner and search after any button on this page; tick orders and accept them together.
+(function () {
+  var u = new URL(location.href), pf = u.searchParams.get('partner') || '', qs = u.searchParams.get('q') || '';
+  [].forEach.call(document.querySelectorAll('.po-cards form[method=post]'), function (f) {
+    if (f.getAttribute('action')) return;
+    [['partner', pf], ['q', qs]].forEach(function (kv) { if (kv[1] && !f.querySelector('[name=' + kv[0] + ']')) { var i = document.createElement('input'); i.type = 'hidden'; i.name = kv[0]; i.value = kv[1]; f.appendChild(i); } });
+  });
+  var all = document.querySelector('[data-po-all]'), go = document.querySelector('[data-po-go]'), ticks = [].slice.call(document.querySelectorAll('.po-tick'));
+  if (!go) return;
+  function upd() { var n = ticks.filter(function (t) { return t.checked; }).length; go.disabled = !n; go.textContent = n ? '✓ Accept ' + n + ' selected' : '✓ Accept selected'; if (all) all.checked = n === ticks.length; ticks.forEach(function (t) { t.closest('.po-card').classList.toggle('picked', t.checked); }); }
+  ticks.forEach(function (t) { t.addEventListener('change', upd); });
+  if (all) all.addEventListener('change', function () { ticks.forEach(function (t) { t.checked = all.checked; }); upd(); });
+  document.getElementById('poBulk').addEventListener('submit', function (e) { var n = ticks.filter(function (t) { return t.checked; }).length; if (!n || !confirm('Accept ' + n + ' order' + (n === 1 ? '' : 's') + '?')) e.preventDefault(); });
+})();</script>
 <datalist id="dl_po_reasons"><option value="Design not clear — send a better mock-up"><option value="Address incomplete"><option value="Pincode not serviceable"><option value="Size / colour out of stock"><option value="Duplicate order"></datalist>
 <?php require __DIR__ . '/inc/footer.php'; ?>

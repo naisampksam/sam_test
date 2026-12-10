@@ -31,8 +31,10 @@ const IMG = __dirname + '/shots/pstock-mock.png';
   await a.goto(U + 'admin/partners.php?new=1');
   await a.fill('[name=name]', 'Print Only Co'); await a.fill('[name=code]', 'PSTK'); await a.click('button:has-text("Save partner")'); await a.waitForLoadState();
   const pid = new URL(a.url()).searchParams.get('id');
+  await a.goto(U + 'admin/partners.php?id=' + pid + '&t=prices');
   await a.fill(`[name="tshirt[${gsm}|${prod}]"]`, '300'); await a.fill('[name=print]', '100'); await a.fill('[name=packing]', '20'); await a.fill('[name=ship_first]', '60'); await a.fill('[name=ship_extra]', '20');
   await a.uncheck('[name=gst_add]'); await a.check('[name=own_blanks]'); await a.click('button:has-text("Save prices")'); await a.waitForLoadState();
+  await a.goto(U + 'admin/partners.php?id=' + pid + '&t=logins');
   await a.fill('.pt-newlogin [name=username]', 'printonly'); await a.fill('.pt-newlogin [name=password]', 'print12345'); await a.click('.pt-newlogin button'); await a.waitForLoadState();
 
   // 1. partner saves a design with a print file link
