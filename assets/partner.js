@@ -164,11 +164,38 @@
       new FormData(form).forEach(function (v, k) { if (typeof v === 'string') fd.append(k, v); }); // the courier label file is not sent
       fetch(form.dataset.quote, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (q) {
         if (my !== qSeq) return;
-        totalEl.textContent = q.total > 0 ? 'Order total ₹' + q.total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
-        totalEl.title = q.total > 0 && !q.pincode ? 'Shipping counted outside Kerala until the pincode is typed' : '';
+        lastQ = q;
+        totalEl.textContent = q.total > 0 ? 'Order total ' + inr(q.total) : '';
+        totalEl.classList.toggle('has', q.total > 0);
+        if (billDlg && billDlg.open) fillBill();
       }).catch(function () {});
     }, 350);
   }
+  // tap the order total → the full bill, line by line (same as the bill Looma makes when the order is accepted)
+  var lastQ = null, billDlg = null;
+  function inr(n) { return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function fillBill() {
+    var q = lastQ; if (!q || !billDlg) return;
+    var rows = (q.lines || []).map(function (l) {
+      return '<tr><td>' + esc(l.d) + (l.q !== 1 ? '<small>' + l.q + ' × ' + inr(l.r) + '</small>' : '') + '</td><td>' + inr(l.a) + '</td></tr>'; }).join('');
+    var after = q.wallet !== null && q.wallet !== undefined ? q.wallet - q.total : null;
+    billDlg.querySelector('.pt-bill-body').innerHTML = '<table class="pt-bill"><tbody>' + rows + '</tbody><tfoot>'
+      + (q.gst_on ? '<tr><td>Before GST</td><td>' + inr(q.subtotal) + '</td></tr><tr><td>GST</td><td>' + inr(q.gst) + '</td></tr>' : '')
+      + (Math.abs(q.round) >= 0.01 ? '<tr><td>Round off</td><td>' + (q.round > 0 ? '+' : '−') + inr(Math.abs(q.round)) + '</td></tr>' : '')
+      + '<tr class="pt-bill-total"><td>Order total</td><td>' + inr(q.total) + '</td></tr></tfoot></table>'
+      + (!q.pincode ? '<p class="pt-hint">Shipping is counted as outside Kerala until the customer’s pincode is typed.</p>' : '')
+      + (after !== null ? '<p class="pt-bill-wallet">Wallet ' + inr(q.wallet) + ' → after this order <b class="' + (after < 0 ? 'neg' : '') + '">' + (after < 0 ? '−' : '') + inr(Math.abs(after)) + '</b>' + (after < 0 ? '<br><small>Recharge ' + inr(-after) + ' so Looma can accept it.</small>' : '') + '</p>' : '');
+  }
+  if (totalEl) totalEl.addEventListener('click', function () {
+    if (!lastQ || !(lastQ.total > 0)) return;
+    if (!billDlg) {
+      billDlg = document.createElement('dialog'); billDlg.className = 'pt-allp pt-billdlg'; billDlg.setAttribute('aria-label', 'Bill');
+      billDlg.innerHTML = '<div class="pt-allp-h"><b>Bill for this order</b><button type="button" class="pt-btn plain pt-small" data-bill-x aria-label="Close">✕</button></div><div class="pt-bill-body"></div>';
+      document.body.appendChild(billDlg);
+      billDlg.addEventListener('click', function (e) { if (e.target === billDlg || e.target.closest('[data-bill-x]')) billDlg.close(); });
+    }
+    fillBill(); billDlg.showModal();
+  });
   form.addEventListener('change', quote); form.addEventListener('input', function (e) { if (e.target.matches('[name=ship_pincode], [name=cod_amount], .pt-step input')) quote(); });
   box.addEventListener('click', function (e) { if (e.target.closest('[data-d], [data-rm]')) quote(); });
   document.getElementById('ptAddLine').addEventListener('click', quote);

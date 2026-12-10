@@ -51,7 +51,7 @@ $guide = [
         ['＋ New order → search your product or tap “▦ All” to pick from all; choose colour, size and quantity. Another print = “＋ Add another product”.', '＋ New order → പ്രോഡക്റ്റ് സെർച്ച് ചെയ്യുക, അല്ലെങ്കിൽ “▦ All” അമർത്തി എല്ലാത്തിൽ നിന്നും എടുക്കുക; കളർ, സൈസ്, എണ്ണം. വേറെ പ്രിന്റ് = “＋ Add another product”.'],
         ['Print: front and back size (Pocket, A5, A4, A3, A2 or No print) and the sleeve if any. All “No print” = plain T-shirt.', 'Print: front, back സൈസ് (Pocket, A5, A4, A3, A2 അല്ലെങ്കിൽ No print), sleeve ഉണ്ടെങ്കിൽ അതും. എല്ലാം “No print” = പ്ലെയിൻ ടീ-ഷർട്ട്.'],
         ['Deliver to: “My customer” (name, phone, address, pincode) or “To me”.', 'Deliver to: “My customer” (പേര്, ഫോൺ, അഡ്രസ്, പിൻകോഡ്) അല്ലെങ്കിൽ “To me”.'],
-        ['Prepaid or COD (type the COD amount). Check the price and tap Send order.', 'Prepaid അല്ലെങ്കിൽ COD (COD തുക ടൈപ്പ് ചെയ്യുക). വില നോക്കി Send order അമർത്തുക.'],
+        ['Prepaid or COD (type the COD amount). Tap “Order total ›” to see the full bill, then Send order.', 'Prepaid അല്ലെങ്കിൽ COD (COD തുക ടൈപ്പ് ചെയ്യുക). “Order total ›” ടാപ്പ് ചെയ്താൽ മുഴുവൻ ബിൽ കാണാം, പിന്നെ Send order.'],
         ['Not finished? It is kept as a draft on this phone — come back later.', 'പൂർത്തിയായില്ലേ? ഈ ഫോണിൽ ഡ്രാഫ്റ്റ് ആയി സൂക്ഷിക്കും — പിന്നീട് തുടരാം.'],
     ], 'partner/order.php?new=1', 'New order'],
     ['Many orders at once (Excel)', 'ഒരുമിച്ച് ഒരുപാട് ഓർഡറുകൾ (Excel)', [

@@ -34,5 +34,11 @@ if (!$items) {
     echo json_encode(['total' => 0, 'pcs' => 0]);
     exit;
 }
-[, $t] = partner_quote($p, $items, (string)$d['payment_type'], partner_dest($d));
-echo json_encode(['total' => round((float)$t['total'], 2), 'pcs' => array_sum(array_column($items, 'qty')), 'pincode' => (bool)preg_match('/^[1-9]\d{5}$/', $pin)]);
+[$lines, $t] = partner_quote($p, $items, (string)$d['payment_type'], partner_dest($d));
+// the full bill, shown when they tap the order total: each line, GST, round off, total (and the wallet after it)
+$bill = array_map(fn($l) => ['d' => (string)$l['description'], 'q' => (float)$l['qty'], 'r' => round((float)$l['rate'], 2), 'a' => round((float)$l['amount'], 2)], $lines);
+$tax = round((float)$t['tax_total'] + (float)($t['ship_tax'] ?? 0), 2);
+$acct = partner_account($p);
+echo json_encode(['total' => round((float)$t['total'], 2), 'pcs' => array_sum(array_column($items, 'qty')), 'pincode' => (bool)preg_match('/^[1-9]\d{5}$/', $pin),
+    'lines' => $bill, 'subtotal' => round((float)$t['subtotal'], 2), 'gst' => $tax, 'gst_on' => (bool)$p['gst_add'], 'round' => round((float)$t['round_off'], 2),
+    'wallet' => $p['pay_mode'] === 'wallet' ? round((float)$acct['balance'], 2) : null], JSON_UNESCAPED_UNICODE);

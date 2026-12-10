@@ -293,7 +293,7 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
 
   </div></div>
   <div class="pt-dock">
-    <span class="pt-dock-sum"><span id="ptCount">0 T-shirts</span><b id="ptTotal" aria-live="polite"></b></span>
+    <span class="pt-dock-sum"><span id="ptCount">0 T-shirts</span><button type="button" id="ptTotal" class="pt-totalbtn" aria-live="polite" aria-haspopup="dialog" title="See the full bill"></button></span>
     <button class="pt-btn filled" id="ptSend"><?= $po ? 'Save changes' : 'Send order' ?></button>
   </div>
 </form>
