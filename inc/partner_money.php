@@ -9,7 +9,7 @@ require_once __DIR__ . '/partners.php';
 require_once __DIR__ . '/billing.php';
 
 const PARTNER_PAY_MODES = ['wallet' => 'Wallet — pays in advance', 'per_order' => 'Pay per order', 'daily' => 'Daily bill', 'credit' => 'Credit — limit and days'];
-const LEDGER_KINDS = ['charge' => 'Order', 'payment' => 'Payment', 'cod' => 'COD received', 'payout' => 'Paid out to you', 'credit' => 'Credit', 'debit' => 'Charge'];
+const LEDGER_KINDS = ['charge' => 'Order', 'payment' => 'Payment', 'cod' => 'COD received', 'payout' => 'Paid out to you', 'credit' => 'Credit', 'debit' => 'Charge', 'to_wallet' => 'COD moved to wallet'];
 const LEDGER_IN = ['payment', 'cod', 'credit'];
 const PARTNER_SHIP_KL = 60.0;   // one piece, Kerala (when the partner has no shipping price of their own)
 const PARTNER_SHIP_OUT = 80.0;  // one piece, outside Kerala
@@ -376,7 +376,7 @@ function partner_account(array $p): array
               IFNULL(SUM(CASE WHEN status = 'pending' AND kind = 'payment' THEN amount END), 0) pin,
               IFNULL(SUM(CASE WHEN status = 'pending' AND kind = 'payout' THEN amount END), 0) pout,
               IFNULL(SUM(CASE WHEN status = 'ok' AND kind = 'cod' THEN amount END), 0) codin,
-              IFNULL(SUM(CASE WHEN status IN ('ok', 'pending') AND kind = 'payout' THEN amount END), 0) paidout
+              IFNULL(SUM(CASE WHEN status IN ('ok', 'pending') AND kind IN ('payout', 'to_wallet') THEN amount END), 0) paidout
             FROM partner_ledger WHERE partner_id = ?", [$p['id']])->fetch();
     $bal = round((float)$r['cin'] - (float)$r['cout'], 2);
     $unpaid = q("SELECT MIN(b.bill_date) d, IFNULL(SUM(b.total - b.paid), 0) due FROM partner_orders po JOIN bills b ON b.id = po.bill_id
@@ -647,8 +647,78 @@ function partner_payment_send(array $pu, array $in, ?array $file, ?int $poId = n
     return null;
 }
 
-/** Partner: pay out ₹X of their money with Looma (COD received etc.) to their bank. */
-function partner_payout_request(array $pu, float $amount, string $note): ?string
+/** The partner's bank account for COD payouts (added once by them; Looma can clear it), or null. */
+function partner_bank(array $p): ?array
+{
+    $s = json_decode((string)($p['settings'] ?? '') ?: '{}', true) ?: [];
+    return !empty($s['bank']['account']) ? $s['bank'] : null;
+}
+
+/** “A/c ••••4321 · IFSC FDRL0001234 · Name” for showing / the payout note. */
+function partner_bank_text(array $b, bool $full = false): string
+{
+    $acc = (string)$b['account'];
+    return trim(($b['name'] ?? '') . ' · A/c ' . ($full ? $acc : '••••' . substr($acc, -4)) . ' · IFSC ' . ($b['ifsc'] ?? '') . (($b['bank'] ?? '') !== '' ? ' · ' . $b['bank'] : ''), ' ·');
+}
+
+/** Partner: add their bank account once (name, account number twice, IFSC). Returns an error or null. */
+function partner_bank_save(array $pu, array $in): ?string
+{
+    $p = partner_by_id((int)$pu['partner']['id']);
+    if (partner_bank($p)) {
+        return 'Your bank account is already added. To change it, message Looma.';
+    }
+    $name = mb_substr(trim((string)($in['bank_name'] ?? '')), 0, 120);
+    $acc = preg_replace('/\s+/', '', (string)($in['bank_account'] ?? ''));
+    $acc2 = preg_replace('/\s+/', '', (string)($in['bank_account2'] ?? ''));
+    $ifsc = strtoupper(preg_replace('/\s+/', '', (string)($in['bank_ifsc'] ?? '')));
+    if ($name === '') {
+        return 'Type the account holder’s name.';
+    }
+    if (!preg_match('/^\d{9,18}$/', $acc)) {
+        return 'Account number: 9 to 18 digits.';
+    }
+    if ($acc !== $acc2) {
+        return 'The two account numbers are not the same.';
+    }
+    if (!preg_match('/^[A-Z]{4}0[A-Z0-9]{6}$/', $ifsc)) {
+        return 'IFSC looks wrong — 11 letters and numbers, e.g. FDRL0001234.';
+    }
+    $s = json_decode((string)($p['settings'] ?? '') ?: '{}', true) ?: [];
+    $s['bank'] = ['name' => $name, 'account' => $acc, 'ifsc' => $ifsc, 'bank' => mb_substr(trim((string)($in['bank_bank'] ?? '')), 0, 80),
+        'added_at' => now(), 'added_by' => $pu['id']];
+    q('UPDATE partners SET settings = ?, updated_at = ? WHERE id = ?', [json_encode($s, JSON_UNESCAPED_UNICODE), now(), $p['id']]);
+    partner_notify($p, 'added their bank account for COD payouts', 'partner_money.php');
+    return null;
+}
+
+/** Team: clear a partner's bank account so they can add a new one. */
+function partner_bank_clear(int $partnerId): void
+{
+    $p = partner_by_id($partnerId);
+    $s = json_decode((string)($p['settings'] ?? '') ?: '{}', true) ?: [];
+    unset($s['bank']);
+    q('UPDATE partners SET settings = ? WHERE id = ?', [json_encode($s, JSON_UNESCAPED_UNICODE), $partnerId]);
+}
+
+/** Partner: move ₹X of their COD money into the wallet (for their next orders) — at once, nothing to confirm. */
+function partner_cod_to_wallet(array $pu, float $amount): ?string
+{
+    $a = partner_account($pu['partner']);
+    $amount = round($amount, 2);
+    if ($amount <= 0) {
+        return 'Type the amount.';
+    }
+    if ($amount > $a['cod_available'] + 0.004) {
+        return 'You have ₹' . inr_number($a['cod_available'], 2) . ' of COD money.';
+    }
+    q("INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_by_partner, created_at) VALUES (?, 'to_wallet', ?, 'ok', ?, ?, ?)",
+        [$pu['partner']['id'], $amount, 'COD money moved to the wallet', $pu['id'], now()]);
+    return null;
+}
+
+/** Partner: pay out ₹X of their COD money to their bank account (added once). */
+function partner_payout_request(array $pu, float $amount, string $note = ''): ?string
 {
     $a = partner_account($pu['partner']);
     $amount = round($amount, 2);
@@ -658,6 +728,11 @@ function partner_payout_request(array $pu, float $amount, string $note): ?string
     if ($amount > $a['cod_available'] + 0.004) {
         return $a['cod_available'] > 0 ? 'You can ask for up to ₹' . inr_number($a['cod_available'], 2) . ' (your COD money).' : 'Only cash-on-delivery money can be paid out. Wallet money is for your orders.';
     }
+    $bank = partner_bank(partner_by_id((int)$pu['partner']['id']));
+    if (!$bank) {
+        return 'Add your bank account first.';
+    }
+    $note = 'To ' . partner_bank_text($bank, true);
     q("INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_by_partner, created_at) VALUES (?, 'payout', ?, 'pending', ?, ?, ?)",
         [$pu['partner']['id'], $amount, mb_substr(trim($note), 0, 255), $pu['id'], now()]);
     partner_notify($pu['partner'], 'asks for a payout of ₹' . inr_number($amount), 'partner_money.php');

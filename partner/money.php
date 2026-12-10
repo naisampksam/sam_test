@@ -26,9 +26,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $errors[] = $err;
     } elseif (($_POST['action'] ?? '') === 'payout') {
-        $err = partner_payout_request($pu, (float)str_replace([',', '₹', ' '], '', (string)($_POST['amount'] ?? '')), (string)($_POST['note'] ?? ''));
+        $err = partner_payout_request($pu, (float)str_replace([',', '₹', ' '], '', (string)($_POST['amount'] ?? '')));
         if (!$err) {
-            flash('Payout asked. Looma will transfer it and it shows below.');
+            flash('✓ Payout asked. Looma transfers it to your bank account and it shows in your statement.');
+            redirect('partner/money.php?v=payout');
+        }
+        $errors[] = $err;
+    } elseif (($_POST['action'] ?? '') === 'to_wallet') {
+        $err = partner_cod_to_wallet($pu, (float)str_replace([',', '₹', ' '], '', (string)($_POST['amount'] ?? '')));
+        if (!$err) {
+            flash('✓ COD money moved to your wallet — it pays for your next orders.');
+            redirect('partner/money.php?v=payout');
+        }
+        $errors[] = $err;
+    } elseif (($_POST['action'] ?? '') === 'bank') {
+        $err = partner_bank_save($pu, $_POST);
+        if (!$err) {
+            flash('✓ Bank account saved. Your COD payouts go here.');
             redirect('partner/money.php?v=payout');
         }
         $errors[] = $err;
@@ -36,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 // Recharge on the Money page; Get COD money and Statement each on their own page (money.php?v=…)
 $view = in_array($_GET['v'] ?? '', ['payout', 'statement'], true) ? $_GET['v'] : 'recharge';
-if ($view === 'recharge' && ($_POST['action'] ?? '') === 'payout') {
+if ($view === 'recharge' && in_array($_POST['action'] ?? '', ['payout', 'to_wallet', 'bank'], true)) {
     $view = 'payout';
 }
 $a = partner_account($p);
@@ -166,18 +180,46 @@ partner_head($vTitle, 'money', $pu);
 
 </section><section class="pt-mpanel" data-panel="payout"<?= $view !== 'payout' ? ' hidden' : '' ?>>
 <?php if ($view !== 'payout'): ?><h2 class="pt-h2" id="payout">Get your COD money</h2><?php endif; ?>
-<?php if ($a['cod_available'] > 0): ?>
-  <form method="post" class="pt-form-block"><?= csrf_field() ?><input type="hidden" name="action" value="payout">
-    <p class="pt-sub">₹<?= h(inr_number($a['cod_available'], 2)) ?> of cash-on-delivery money is ready. Looma transfers it to you — or keep it here for your next orders.</p>
-    <div class="pt-fields">
-      <label><span>Amount ₹</span><input name="amount" inputmode="decimal" required value="<?= h((string)$a['cod_available']) ?>"></label>
-      <label><span>Send it to</span><input name="note" maxlength="255" placeholder="UPI ID or bank account"></label>
-    </div>
-    <button class="pt-btn tinted wide">Ask for payout</button></form>
-<?php else: ?>
-  <p class="pt-sub">When your customers pay cash on delivery, the money comes here. Then you can ask Looma to transfer it, or use it for your next orders.</p>
-  <?php if ($a['available'] > 0): ?><p class="pt-sub">The ₹<?= h(inr_number($a['available'], 2)) ?> in your wallet is for your orders. Need it back? Message Looma on WhatsApp.</p><?php endif; ?>
-<?php endif; ?>
+<?php $bank = partner_bank(partner_by_id((int)$p['id'])); $codFmt = h((string)$a['cod_available']); ?>
+<section class="pt-card pt-codready"><small>COD money ready</small><b>₹<?= h(inr_number($a['cod_available'], 2)) ?></b>
+  <span class="pt-sub">Cash your customers paid on delivery, sent to Looma by the courier.</span></section>
+<div class="pt-codopts">
+  <section class="pt-card pt-codopt" aria-labelledby="codBank">
+    <h3 id="codBank">🏦 To my bank account</h3>
+    <?php if (!$bank): ?>
+      <p class="pt-sub">Add your bank account once — every COD payout goes there.</p>
+      <form method="post" class="pt-form-block" autocomplete="off"><?= csrf_field() ?><input type="hidden" name="action" value="bank">
+        <div class="pt-fields">
+          <label><span>Account holder name</span><input name="bank_name" maxlength="120" required value="<?= h((string)($_POST['bank_name'] ?? '')) ?>"></label>
+          <label><span>Account number</span><input name="bank_account" inputmode="numeric" maxlength="18" required value="<?= h((string)($_POST['bank_account'] ?? '')) ?>"></label>
+          <label><span>Account number again</span><input name="bank_account2" inputmode="numeric" maxlength="18" required autocomplete="off"></label>
+          <label><span>IFSC</span><input name="bank_ifsc" maxlength="11" required autocapitalize="characters" placeholder="e.g. FDRL0001234" value="<?= h((string)($_POST['bank_ifsc'] ?? '')) ?>"></label>
+          <label><span>Bank (optional)</span><input name="bank_bank" maxlength="80" value="<?= h((string)($_POST['bank_bank'] ?? '')) ?>"></label>
+        </div>
+        <button class="pt-btn tinted wide">Save bank account</button>
+      </form>
+    <?php else: ?>
+      <p class="pt-bankline">✓ <?= h(partner_bank_text($bank)) ?></p>
+      <p class="pt-hint">To change it, message Looma.</p>
+      <?php if ($a['cod_available'] > 0): ?>
+      <form method="post" class="pt-form-block"><?= csrf_field() ?><input type="hidden" name="action" value="payout">
+        <div class="pt-fields"><label><span>Amount ₹</span><input name="amount" inputmode="decimal" required value="<?= $codFmt ?>"></label></div>
+        <button class="pt-btn filled wide">Send to my bank</button></form>
+      <?php endif; ?>
+    <?php endif; ?>
+  </section>
+  <section class="pt-card pt-codopt" aria-labelledby="codWal">
+    <h3 id="codWal">👛 Move to my wallet</h3>
+    <p class="pt-sub">Use it for your next orders — at once, nothing to wait for.</p>
+    <?php if ($a['cod_available'] > 0): ?>
+    <form method="post" class="pt-form-block"><?= csrf_field() ?><input type="hidden" name="action" value="to_wallet">
+      <div class="pt-fields"><label><span>Amount ₹</span><input name="amount" inputmode="decimal" required value="<?= $codFmt ?>"></label></div>
+      <button class="pt-btn tinted wide">Move to wallet</button></form>
+    <?php endif; ?>
+  </section>
+</div>
+<?php if ($a['cod_available'] <= 0): ?><p class="pt-sub">No COD money yet. When your customers pay cash on delivery, it comes here — then send it to your bank or move it to your wallet.</p><?php endif; ?>
+<?php if ($a['available'] > 0 && $a['cod_available'] <= 0): ?><p class="pt-sub">The ₹<?= h(inr_number($a['available'], 2)) ?> in your wallet is for your orders. Need it back? Message Looma on WhatsApp.</p><?php endif; ?>
 
 </section><section class="pt-mpanel" data-panel="statement"<?= $view !== 'statement' ? ' hidden' : '' ?>>
 <div class="pt-head"><h2 class="pt-h2" id="statement"><?= $view === 'statement' ? 'Every order and payment' : 'Statement' ?></h2><a class="pt-btn tinted pt-small" href="<?= h(base_url('partner/statement.php')) ?>">🧾 Monthly · PDF</a></div>
@@ -187,7 +229,7 @@ partner_head($vTitle, 'money', $pu);
     <div class="pt-row pt-led <?= $l['status'] !== 'ok' ? 'pending' : '' ?>">
       <span class="pt-row-main"><b><?= h(LEDGER_KINDS[$l['kind']] ?? $l['kind']) ?><?= $l['po_ref'] ? ' · ' . h($l['po_ref']) : '' ?></b>
         <small><?= h(fmt_date($l['created_at'], true)) ?><?= $l['ref'] !== '' ? ' · ' . h($l['ref']) : '' ?><?= $l['status'] === 'pending' ? ' · waiting for Looma' : ($l['status'] === 'rejected' ? ($l['kind'] === 'charge' ? ' · order cancelled — not charged' : ' · not received') : '') ?><?= in_array($l['kind'], ['credit', 'debit'], true) && trim((string)$l['note']) !== '' ? ' · ' . h($l['note']) : '' ?></small></span>
-      <span class="pt-row-end"><b class="<?= $in ? 'pt-in' : '' ?><?= $l['status'] === 'rejected' ? ' pt-struck' : '' ?>"><?= $in ? '+' : '−' ?> ₹<?= h(inr_number((float)$l['amount'], 2)) ?></b></span>
+      <span class="pt-row-end"><b class="<?= $in ? 'pt-in' : '' ?><?= $l['status'] === 'rejected' ? ' pt-struck' : '' ?>"><?= $l['kind'] === 'to_wallet' ? '↔' : ($in ? '+' : '−') ?> ₹<?= h(inr_number((float)$l['amount'], 2)) ?></b></span>
     </div>
   <?php endforeach; ?>
 </section>

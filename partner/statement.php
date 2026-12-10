@@ -26,7 +26,7 @@ partner_head('Statement ' . date('M Y', strtotime($ym . '-01')), 'money', $pu);
   <div class="pt-stmt-sum">
     <div><small>Opening balance</small><b><?= h($money($st['open'])) ?></b></div>
     <?php foreach (LEDGER_KINDS as $k => $l): if (empty($st['kinds'][$k])) continue; ?>
-      <div><small><?= h($l) ?></small><b><?= in_array($k, LEDGER_IN, true) ? '+' : '−' ?>₹<?= h(inr_number($st['kinds'][$k], 2)) ?></b></div>
+      <div><small><?= h($l) ?></small><b><?= $k === 'to_wallet' ? '↔' : (in_array($k, LEDGER_IN, true) ? '+' : '−') ?>₹<?= h(inr_number($st['kinds'][$k], 2)) ?></b></div>
     <?php endforeach; ?>
     <div class="tot"><small>Closing balance</small><b><?= h($money($st['close'])) ?></b></div>
   </div>
@@ -37,7 +37,7 @@ partner_head('Statement ' . date('M Y', strtotime($ym . '-01')), 'money', $pu);
     <?php foreach ($st['rows'] as $l): $in = in_array($l['kind'], LEDGER_IN, true); ?>
       <tr><td><?= h(fmt_date($l['created_at'])) ?></td>
         <td><?= h(LEDGER_KINDS[$l['kind']] ?? $l['kind']) ?><?= $l['po_ref'] ? ' · ' . h($l['po_ref']) : '' ?><?= $l['ship_name'] ? ' · ' . h($l['ship_name']) : '' ?><?= in_array($l['kind'], ['credit', 'debit', 'payout'], true) && trim((string)$l['note']) !== '' ? '<small>' . h($l['note']) . '</small>' : '' ?><?= $l['ref'] !== '' && $l['kind'] !== 'charge' ? '<small>' . h($l['ref']) . '</small>' : '' ?></td>
-        <td class="n"><?= $in ? '₹' . h(inr_number((float)$l['amount'], 2)) : '' ?></td><td class="n"><?= !$in ? '₹' . h(inr_number((float)$l['amount'], 2)) : '' ?></td>
+        <td class="n"><?= $in ? '₹' . h(inr_number((float)$l['amount'], 2)) : '' ?></td><td class="n"><?= !$in && $l['kind'] !== 'to_wallet' ? '₹' . h(inr_number((float)$l['amount'], 2)) : '' ?></td>
         <td class="n"><?= h($money((float)$l['balance'])) ?></td></tr>
     <?php endforeach; ?>
     </tbody></table></div>

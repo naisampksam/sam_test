@@ -75,7 +75,7 @@ $guide = [
     ], 'partner/index.php', 'Orders'],
     ['COD money', 'COD പണം', [
         ['When the courier pays Looma for your COD orders, it shows in Money.', 'COD ഓർഡറുകളുടെ പണം കൊറിയർ Looma-ക്ക് തരുമ്പോൾ അത് Money-ൽ കാണാം.'],
-        ['Get COD money → type your UPI ID → Ask for payout. Or keep it for your next orders.', 'Get COD money → UPI ID ടൈപ്പ് ചെയ്യുക → Ask for payout. അല്ലെങ്കിൽ അടുത്ത ഓർഡറുകൾക്ക് വെക്കാം.'],
+        ['Money → Get COD money: add your bank account once, then “Send to my bank”. Or “Move to wallet” to use it for your next orders.', 'Money → Get COD money: ബാങ്ക് അക്കൗണ്ട് ഒരിക്കൽ ചേർക്കുക, പിന്നെ “Send to my bank”. അല്ലെങ്കിൽ “Move to wallet” — അടുത്ത ഓർഡറുകൾക്ക്.'],
     ], 'partner/money.php?v=payout', 'Get COD money'],
     ['Customers, report, statement', 'കസ്റ്റമർ, റിപ്പോർട്ട്, സ്റ്റേറ്റ്മെന്റ്', [
         ['Customers: everyone you sent to — tap ＋ New order and the address is filled in.', 'Customers: നിങ്ങൾ അയച്ച എല്ലാവരും — ＋ New order അമർത്തിയാൽ അഡ്രസ് തനിയെ വരും.'],

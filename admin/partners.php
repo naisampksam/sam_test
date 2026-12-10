@@ -33,6 +33,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Prices and payment saved.');
             redirect('admin/partners.php?id=' . $id . '#money');
         }
+    } elseif ($act === 'bank_clear' && $p) { // the partner asked to change their payout bank account
+        partner_bank_clear($id);
+        flash('Bank account cleared — the partner can add the new one on Get COD money.');
+        redirect('admin/partners.php?id=' . $id . '#money');
     } elseif ($act === 'shop' && $p) {
         $errors = shop_settings_save($id, $_POST);
         if (!$errors) {
@@ -181,7 +185,9 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
 <?php if ($p): ?>
 <section class="panel" id="money">
   <h2>Prices &amp; payment <small class="muted">before GST · charged when you accept an order</small></h2>
-  <?php $pr = partner_prices($p); $acct = partner_account($p); $pd = partner_designs($p); ?>
+  <?php $pr = partner_prices($p); $acct = partner_account($p); $pd = partner_designs($p); $pbank = partner_bank($p); ?>
+  <div class="inline-form pm-bank"><span class="small">🏦 COD payouts to: <?= $pbank ? '<b>' . h(partner_bank_text($pbank, true)) . '</b>' : '<span class="muted">no bank account added yet (the partner adds it once on Get COD money)</span>' ?></span>
+    <?php if ($pbank): ?><form method="post" onsubmit="return confirm('Clear this bank account? The partner adds the new one themselves.')"><?= csrf_field() ?><input type="hidden" name="action" value="bank_clear"><button class="btn small ghost">Change (clear)</button></form><?php endif; ?></div>
   <p class="small">Balance with Looma: <b class="<?= $acct['balance'] < 0 ? 'err-text' : '' ?>">₹<?= h(inr_number($acct['balance'], 2)) ?></b><?= $acct['overdue'] ? ' · <b class="err-text">overdue</b>' : '' ?> · <a href="<?= h(base_url('partner_money.php?partner=' . $id)) ?>">Statement →</a></p>
   <form method="post" class="stack" enctype="multipart/form-data">
     <?= csrf_field() ?><input type="hidden" name="action" value="money">

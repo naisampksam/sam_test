@@ -113,7 +113,7 @@ require __DIR__ . '/inc/header.php';
   <?php foreach (partner_statement($pid) as $l): $in = in_array($l['kind'], LEDGER_IN, true); ?>
     <tr class="<?= $l['status'] !== 'ok' ? 'muted' : '' ?>"><td class="small"><?= h(fmt_date($l['created_at'], true)) ?></td><td><?= h(LEDGER_KINDS[$l['kind']] ?? $l['kind']) ?><?= $l['note'] !== '' ? ' · ' . h($l['note']) : '' ?></td>
       <td class="small"><?= h($l['ref']) ?><?= $l['order_id'] ? ' <a href="order.php?id=' . (int)$l['order_id'] . '">' . h(order_no($l['order_id'])) . '</a>' : '' ?><?= $l['bill_id'] ? ' <a href="bill.php?id=' . (int)$l['bill_id'] . '">bill</a>' : '' ?></td>
-      <td class="num"><?= $in ? '₹' . h(inr_number((float)$l['amount'], 2)) : '' ?></td><td class="num"><?= !$in ? '₹' . h(inr_number((float)$l['amount'], 2)) : '' ?></td>
+      <td class="num"><?= $in ? '₹' . h(inr_number((float)$l['amount'], 2)) : '' ?></td><td class="num"><?= !$in && $l['kind'] !== 'to_wallet' ? '₹' . h(inr_number((float)$l['amount'], 2)) : '' ?></td>
       <td class="small"><?= $l['status'] === 'ok' ? '' : h($l['status'] === 'pending' ? 'waiting' : 'not done') ?></td></tr>
   <?php endforeach; ?>
   </tbody></table></div>

@@ -1175,3 +1175,12 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-xdates { grid-template-columns: 1fr 1fr; }
 .pt-xpage .pt-btn.wide { margin-top: 12px; }
 .pt-mpanels { margin-top: 14px; }
+
+/* Get COD money: ready amount, two choices */
+.pt-codready { display: grid; gap: 2px; padding: 16px; margin-bottom: 12px; }
+.pt-codready small { color: var(--muted); }
+.pt-codready b { font-size: 1.8rem; color: var(--text); }
+.pt-codopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.pt-codopt { padding: 14px; display: grid; gap: 8px; align-content: start; }
+.pt-codopt h3 { margin: 0; font-size: 1.05rem; color: var(--text); }
+.pt-bankline { margin: 0; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
