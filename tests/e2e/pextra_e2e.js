@@ -58,8 +58,8 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   box = await t.locator('#pdPrice').innerText();
   ok(box.includes(want(q.c1 + q.a3 + +php(`${PRE} echo print_price("A4", 1);`))), 'add an A4 back print → the price goes up');
   ok(/Kerala/.test(box) && /Outside Kerala/.test(box), '…with delivered price in Kerala and outside');
-  const srvTot = php(`${PRE} $p = partner_by_id(${pid}); [, $t] = partner_quote($p, [["design_id" => 0, "design" => "", "gsm" => "${gsm}", "product" => "${prod}", "color" => "", "size" => "", "qty" => 1, "src" => "new", "pset" => 1, "pf" => "A3", "pb" => "A4", "sd" => "", "sm" => "", "ssz" => ""]], "prepaid", ["pincode" => "682001"]); echo $t["total"];`);
-  ok(box.includes(want(+srvTot)), `total for 1 T-shirt in Kerala = the order's total (${want(+srvTot)})`);
+  const srvTot = php(`${PRE} $p = partner_by_id(${pid}); $s = 0; foreach (partner_price_lines($p, [["design_id" => 0, "design" => "", "gsm" => "${gsm}", "product" => "${prod}", "color" => "", "size" => "", "qty" => 1, "src" => "new", "pset" => 1, "pf" => "A3", "pb" => "A4", "sd" => "", "sm" => "", "ssz" => ""]], "prepaid", ["pincode" => "682001"]) as $l) $s += $l["rate"] * $l["qty"]; echo $s;`);
+  ok(box.includes(want(+srvTot)) && !/% on/.test(box) && /GST is added on the order/.test(box), `total for 1 T-shirt in Kerala before GST (${want(+srvTot)}); no GST amounts on the product — GST is added on the order`);
   // the print size follows the design put on the T-shirt (measured by the designer)
   await t.selectOption('#pdTshirt', `${gsm}|${prod}`); await t.locator('#pdColors .pt-sw').first().click();
   await t.setInputFiles('.ds-studio input[type=file]', __dirname + '/shots/pfast-photo.jpg');

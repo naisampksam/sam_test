@@ -93,31 +93,28 @@ function partner_item_price(array $p, string $gsm, string $product, int $designI
         $u = ['pset' => 1, 'fixed' => 1]; // made by Looma: its saved print (DTF sizes, embroidery stitches)
     }
     $it = ['design_id' => $designId, 'design' => '', 'gsm' => $gsm, 'product' => $product, 'color' => '', 'size' => '', 'qty' => 1, 'src' => 'new'] + $u;
+    // product prices are shown before GST (GST is added on the order)
+    $sum = function (array $lines, bool $pieceOnly) {
+        $t = 0.0;
+        foreach ($lines as $l) {
+            if (!$pieceOnly || str_starts_with($l['description'], 'T-shirt') || str_starts_with($l['description'], 'Printing')) {
+                $t += $l['rate'] * $l['qty'];
+            }
+        }
+        return round($t, 2);
+    };
     $row = [];
     foreach (['kl' => '682001', 'out' => '560001'] as $k => $pin) {
-        [, $t] = partner_quote($p, [$it], 'prepaid', ['pincode' => $pin]);
-        $row['total_' . $k] = round((float)$t['total'], 2);
+        $row['total_' . $k] = $sum(partner_price_lines($p, [$it], 'prepaid', ['pincode' => $pin]), false);
     }
-    $piece = 0.0;
-    foreach (partner_price_lines($p, [$it], 'prepaid', ['pincode' => '560001']) as $l) {
-        if (str_starts_with($l['description'], 'T-shirt') || str_starts_with($l['description'], 'Printing')) {
-            $piece += $l['rate'] * $l['qty'] * (1 + $l['gst_rate'] / 100);
-        }
-    }
-    $row['piece'] = round($piece, 2);
+    $row['piece'] = $sum(partner_price_lines($p, [$it], 'prepaid', ['pincode' => '560001']), true);
     $row['example'] = ($usual === null && (!$d || (!partner_design_fixed($d) && partner_design_usual($d)['pf'] === ''))); // no usual print yet: priced as a front A4
     // 10+ pieces in one order: wholesale price of one piece
-    $it10 = ['qty' => PARTNER_WHOLESALE] + $it;
-    $p10 = 0.0;
-    foreach (partner_price_lines($p, [$it10], 'prepaid', ['pincode' => '560001']) as $l) {
-        if (str_starts_with($l['description'], 'T-shirt') || str_starts_with($l['description'], 'Printing')) {
-            $p10 += $l['rate'] * (1 + $l['gst_rate'] / 100);
-        }
-    }
-    $row['piece10'] = round($p10, 2);
-    $row['extra_kl'] = round($row['total_kl'] - $piece, 2);
-    $row['extra_out'] = round($row['total_out'] - $piece, 2);
-    $row['cod'] = round($cod[$p['id']] * (1 + ((bool)$p['gst_add'] ? ship_gst_rate() : 0) / 100), 2);
+    $row['piece10'] = round($sum(partner_price_lines($p, [['qty' => PARTNER_WHOLESALE] + $it], 'prepaid', ['pincode' => '560001']), true) / PARTNER_WHOLESALE, 2);
+    $row['extra_kl'] = round($row['total_kl'] - $row['piece'], 2);
+    $row['extra_out'] = round($row['total_out'] - $row['piece'], 2);
+    $row['cod'] = round($cod[$p['id']], 2);
+    $row['gst'] = (bool)$p['gst_add'];
     return $row;
 }
 

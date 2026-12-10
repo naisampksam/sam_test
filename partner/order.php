@@ -232,7 +232,7 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
       data-designs="<?= h(json_encode(array_map(fn($d) => ['id' => (int)$d['id'], 'name' => $d['name'], 'thumb' => $d['images'] ? partner_img($d['images'][0]) : '', 'tshirt' => $d['product'] !== '' ? $d['gsm'] . '|' . $d['product'] : '', 'color' => $d['color'], 'usual' => partner_design_usual($d), 'opts' => (object)partner_design_options($d), 'fixed' => partner_design_fixed($d) ? design_print_text($d) : ''], $designs), JSON_UNESCAPED_UNICODE)) ?>"
       data-pick="<?= h(partner_print_pickers('lines[__N__]')) ?>"
       data-me="<?= h(json_encode(['ship_name' => $p['name'], 'ship_phone' => $p['phone'], 'ship_address' => (string)$p['ret_address'], 'ship_pincode' => $p['ret_pincode'], 'ship_email' => $p['email']], JSON_UNESCAPED_UNICODE)) ?>"
-      data-lines="<?= h(json_encode($lines, JSON_UNESCAPED_UNICODE)) ?>" data-stock="<?= h(json_encode(array_merge(partner_stock_map((int)$p['id']), partner_own_blanks($p) ? [] : ['blank' => (object)[]]), JSON_UNESCAPED_UNICODE)) ?>" data-lookup="<?= h(base_url('partner/customer.php')) ?>" data-newdesign="<?= h(base_url('partner/designs.php?new=1')) ?>">
+      data-lines="<?= h(json_encode($lines, JSON_UNESCAPED_UNICODE)) ?>" data-stock="<?= h(json_encode(array_merge(partner_stock_map((int)$p['id']), partner_own_blanks($p) ? [] : ['blank' => (object)[]]), JSON_UNESCAPED_UNICODE)) ?>" data-lookup="<?= h(base_url('partner/customer.php')) ?>" data-newdesign="<?= h(base_url('partner/designs.php?new=1')) ?>" data-quote="<?= h(base_url('partner/quote.php')) ?>">
   <?= csrf_field() ?>
 
   <div class="pt-cols"><div class="pt-col">
@@ -293,7 +293,7 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
 
   </div></div>
   <div class="pt-dock">
-    <span id="ptCount">0 T-shirts</span>
+    <span class="pt-dock-sum"><span id="ptCount">0 T-shirts</span><b id="ptTotal" aria-live="polite"></b></span>
     <button class="pt-btn filled" id="ptSend"><?= $po ? 'Save changes' : 'Send order' ?></button>
   </div>
 </form>

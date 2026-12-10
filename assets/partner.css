@@ -1164,3 +1164,6 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-prow.sub b { font-size: 1.15rem; }
 .pt-prow.tot b { font-size: 1.05rem; color: var(--accent); }
 .pt-psec { margin-top: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.pt-dock-sum { display: grid; gap: 1px; }
+.pt-dock-sum b { font-size: 15px; color: var(--text); }
+.pt-dock-sum b:empty { display: none; }

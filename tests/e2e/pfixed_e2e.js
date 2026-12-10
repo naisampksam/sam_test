@@ -82,6 +82,16 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   await line.locator('[data-pedit]').click().catch(() => {});
   const cols = await line.locator('.pt-sw input').evaluateAll(i => i.map(x => x.value));
   ok(cols.length === 3 && cols.includes(main.c[2]) && !cols.includes(main.c[3] || '##'), `colours: only ${cols.join(', ')}`);
+  // the live order total (with GST) — the same as the order is charged
+  await line.locator('.pt-sw').first().click().catch(() => {});
+  await line.locator('.pt-step [data-d="1"]').first().click();
+  await t.fill('[name=ship_pincode]', '682001');
+  await t.waitForFunction(() => /Order total ₹/.test(document.getElementById('ptTotal').textContent), null, { timeout: 8000 }).catch(() => {});
+  const liveTot = (await t.locator('#ptTotal').innerText()).replace(/[^\d.]/g, '');
+  const colNow = await line.locator('.pt-sw input:checked').inputValue().catch(() => main.c[0]);
+  const sz0 = await line.locator('.pt-step b').first().evaluate(e => e.firstChild.textContent.trim());
+  const srv = php(`${PRE} [, $t] = partner_quote(partner_by_id(${pid}), [["design_id" => ${did}, "design" => "Looma Emb Tee", "gsm" => "${main.gsm}", "product" => "${main.p}", "color" => "${colNow}", "size" => "${sz0}", "qty" => 1, "src" => "new", "pset" => 1, "fixed" => 1]], "prepaid", ["pincode" => "682001"]); echo number_format($t["total"], 2, ".", "");`);
+  ok(liveTot !== '' && Math.abs(+liveTot - +srv) < 0.01, `New order shows the order total live: ₹${liveTot} (order charge ₹${srv}, with GST)`);
   // server check: a colour it is not made in is refused
   const bad = main.c.find(c => !cols.includes(c));
   if (bad) {

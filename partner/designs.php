@@ -70,9 +70,9 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <div><span class="pt-badge-looma">Made by Looma</span>
       <p class="pt-sub">The design and print stay as Looma made them. To change them, message Looma. You choose the T-shirts and colours it comes in.</p>
       <p><b>🖨 <?= h(design_print_text($ed)) ?></b></p>
-      <div class="pt-price"><div class="pt-price-main"><small>Your price per T-shirt (fixed)</small><b>₹<?= h(number_format($fx['piece'])) ?></b>
+      <div class="pt-price"><div class="pt-price-main"><small>Your price per T-shirt (fixed<?= $fx['gst'] ? ', before GST' : '' ?>)</small><b>₹<?= h(number_format($fx['piece'])) ?></b>
         <?php if ($fx['piece10'] < $fx['piece'] - 0.5): ?><small><?= PARTNER_WHOLESALE ?>+ pieces in one order: <b>₹<?= h(number_format($fx['piece10'])) ?></b> each</small><?php endif; ?></div>
-        <div class="pt-price-rows"><span>1 T-shirt delivered in Kerala <b>₹<?= h(number_format($fx['total_kl'])) ?></b></span><span>Outside Kerala <b>₹<?= h(number_format($fx['total_out'])) ?></b></span></div></div>
+        <div class="pt-price-rows"><span>1 T-shirt delivered in Kerala <b>₹<?= h(number_format($fx['total_kl'])) ?></b></span><span>Outside Kerala <b>₹<?= h(number_format($fx['total_out'])) ?></b></span><?php if ($fx['gst']): ?><span class="pt-hint">Before GST — GST is added on the order.</span><?php endif; ?></div></div>
     </div>
   </section>
   <h2 class="pt-h2">T-shirts &amp; colours</h2>
@@ -167,7 +167,6 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     // every part on its own line, before GST; GST and the total after
     var plain = pf === 'none' && pb === 'none' && !sd, base = ts[0] + p1, base10 = ts[1] + p10;
     var shipKl = T.packing + T.ship_kl, shipOut = T.packing + T.ship_out, rr = function (n) { return '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 }); };
-    var gOne = base * (T.gst - 1), gKl = shipKl * (T.svc - 1), gOut = shipOut * (T.svc - 1);
     var row = function (l, v, cls) { return '<div class="pt-prow' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b>' + v + '</b></div>'; };
     box.innerHTML = '<div class="pt-ptable">'
       + row('T-shirt', rr(ts[0])) + (plain ? '' : row('Printing', rr(p1)))
@@ -176,10 +175,10 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
       + '<div class="pt-psec">Shipping (1 T-shirt' + (T.packing > 0 ? ', with packing' : '') + ')</div>'
       + row('In Kerala', rr(shipKl) + (T.extra_kl > 0 ? ' <small>+ ' + rr(T.extra_kl) + ' each extra</small>' : ''))
       + row('Outside Kerala', rr(shipOut) + (T.extra_out > 0 ? ' <small>+ ' + rr(T.extra_out) + ' each extra</small>' : ''))
-      + (T.gst > 1 ? '<div class="pt-psec">GST</div>' + row(T.gst_pct + '% on T-shirt + printing', rr(gOne)) + row(T.svc_pct + '% on shipping', rr(gKl) + ' / ' + rr(gOut)) : '<div class="pt-psec">No GST added</div>')
-      + '<div class="pt-psec">Total for 1 T-shirt delivered</div>'
-      + row('In Kerala', r(base + gOne + shipKl + gKl), 'tot') + row('Outside Kerala', r(base + gOne + shipOut + gOut), 'tot')
-      + (T.cod > 0 ? row('COD orders add', rr(T.cod) + (T.svc > 1 ? ' + GST' : '')) : '')
+      + '<div class="pt-psec">Total for 1 T-shirt delivered' + (T.gst > 1 ? ' <small>(before GST)</small>' : '') + '</div>'
+      + row('In Kerala', r(base + shipKl), 'tot') + row('Outside Kerala', r(base + shipOut), 'tot')
+      + (T.cod > 0 ? row('COD orders add', rr(T.cod)) : '')
+      + (T.gst > 1 ? '<p class="pt-hint">GST is added on the order.</p>' : '')
       + '</div><div class="pt-price-rows">'
       + (emb ? '<span class="pt-hint">Sleeve embroidery: Looma adds its price (by stitches).</span>' : '')
       + (unset ? '<span class="pt-hint">Pick the print sizes for the exact price.</span>' : '') + '</div>';
@@ -227,7 +226,7 @@ if ($dPrice): ?>
     var x = P[g('d').value]; if (!x) return;
     var cost = x['total_' + g('to').value] + (g('pay').value === 'cod' ? x.cod : 0), sell = parseFloat((g('sell').value || '').replace(/[^\d.]/g, ''));
     out.innerHTML = '<span>T-shirt + printing <b>' + r(x.piece) + '</b></span><span>Packing + shipping' + (g('pay').value === 'cod' ? ' + COD' : '') + ' <b>' + r(cost - x.piece) + '</b></span>'
-      + '<span class="tot">You pay Looma <b>' + r(cost) + '</b></span>'
+      + '<span class="tot">You pay Looma <b>' + r(cost) + '</b>' + (x.gst ? ' <small>+ GST</small>' : '') + '</span>'
       + (x.piece10 < x.piece - 0.5 ? '<span>10+ pieces in one order: T-shirt + printing <b>' + r(x.piece10) + '</b> each (wholesale)</span>' : '')
       + (sell > 0 ? '<span class="tot ' + (sell - cost >= 0 ? 'ok' : 'bad') + '">Your profit <b>' + r(sell - cost) + '</b> <small>(' + Math.round((sell - cost) / sell * 100) + '%)</small></span>' : '<span class="hint">Type your selling price to see the profit.</span>');
   }

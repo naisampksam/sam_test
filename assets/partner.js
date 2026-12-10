@@ -154,6 +154,26 @@
     [].forEach.call(box.querySelectorAll('.pt-step input'), function (i) { n += Math.max(0, parseInt(i.value, 10) || 0); });
     document.getElementById('ptCount').textContent = n + ' T-shirt' + (n === 1 ? '' : 's');
   }
+  // ---------------------------------------------------------------- live order total (the same price the order is charged, with GST)
+  var qTimer = null, qSeq = 0, totalEl = document.getElementById('ptTotal');
+  function quote() {
+    clearTimeout(qTimer);
+    qTimer = setTimeout(function () {
+      if (!totalEl || !form.dataset.quote) return;
+      var fd = new FormData(), my = ++qSeq;
+      new FormData(form).forEach(function (v, k) { if (typeof v === 'string') fd.append(k, v); }); // the courier label file is not sent
+      fetch(form.dataset.quote, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (q) {
+        if (my !== qSeq) return;
+        totalEl.textContent = q.total > 0 ? 'Order total ₹' + q.total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+        totalEl.title = q.total > 0 && !q.pincode ? 'Shipping counted outside Kerala until the pincode is typed' : '';
+      }).catch(function () {});
+    }, 350);
+  }
+  form.addEventListener('change', quote); form.addEventListener('input', function (e) { if (e.target.matches('[name=ship_pincode], [name=cod_amount], .pt-step input')) quote(); });
+  box.addEventListener('click', function (e) { if (e.target.closest('[data-d], [data-rm]')) quote(); });
+  document.getElementById('ptAddLine').addEventListener('click', quote);
+  setTimeout(quote, 0);
+
   // ---------------------------------------------------------------- all products in a pop-up: tap one for this line
   // (one product per line — its sizes come next; another print = “Another product or colour”)
   var dlg = null, dlgLine = null;
