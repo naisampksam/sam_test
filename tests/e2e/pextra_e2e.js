@@ -58,6 +58,14 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   box = await t.locator('#pdPrice').innerText();
   ok(box.includes(want((q.c1 + q.a3 + 95) * gst)) || box.includes(want((q.c1 + q.a3 + +php(`${PRE} echo print_price("A4", 1);`)) * gst)), 'add an A4 back print → the price goes up');
   ok(/Kerala/.test(box) && /Outside Kerala/.test(box), '…with delivered price in Kerala and outside');
+  // the print size follows the design put on the T-shirt (measured by the designer)
+  await t.selectOption('#pdTshirt', `${gsm}|${prod}`); await t.locator('#pdColors .pt-sw').first().click();
+  await t.setInputFiles('.ds-studio input[type=file]', __dirname + '/shots/pfast-photo.jpg');
+  await t.waitForFunction(() => !document.querySelector('.pt-autosize')?.hidden, null, { timeout: 8000 }).catch(() => {});
+  const auto = await t.locator('.pt-autosize').innerText().catch(() => '');
+  const ms = await t.evaluate(() => window.ptStudio.printSizes().front);
+  ok(ms && /Your design: Front [\d.]+ × [\d.]+ in → /.test(auto) && await t.inputValue('[data-pf]') === ms.size && await t.inputValue('[data-pb]') === 'A4', `design ${ms && ms.w} × ${ms && ms.h} in → front print set to ${ms && ms.size} by itself; back (no design) left as chosen`);
+  ok(await t.locator('.ds-studio button:has-text("A6")').count() === 0, 'no A6 size in the designer');
 
   // 3. products page: price on the card + profit calculator
   await t.goto(U + 'partner/designs.php');

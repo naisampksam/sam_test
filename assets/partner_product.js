@@ -32,6 +32,26 @@
   sel.addEventListener('change', drawColors);
   cols.addEventListener('change', function (e) { if (e.target.name === 'color') { cols.dataset.color = e.target.value; sync(); } });
 
+  // The print size follows the design: the studio measures it, the Front / Back print boxes are set to match
+  // (they can still be changed). A side with no design is left as chosen.
+  var hint = document.createElement('p'); hint.className = 'pt-hint pt-autosize'; hint.hidden = true;
+  var prints = form.querySelector('[data-prints]'); if (prints) prints.after(hint);
+  function autoSize() {
+    if (!S() || !S().printSizes || !prints || upload()) return;
+    var sz = S().printSizes(), parts = [], changed = false;
+    [['front', '[data-pf]', 'Front'], ['back', '[data-pb]', 'Back']].forEach(function (x) {
+      var m = sz[x[0]], s = prints.querySelector(x[1]);
+      if (!m || !s) return;
+      parts.push(x[2] + ' ' + m.w + ' × ' + m.h + ' in → ' + (m.size === 'Logo' ? 'Pocket' : m.size));
+      if (s.value !== m.size) { s.value = m.size; changed = true; s.classList.remove('pt-flash'); void s.offsetWidth; s.classList.add('pt-flash'); }
+    });
+    if (sz.front && !sz.back) { var b = prints.querySelector('[data-pb]'); if (b && !b.value) { b.value = 'none'; changed = true; } }
+    hint.textContent = parts.length ? 'Your design: ' + parts.join(' · ') + '. Print size set from it.' : '';
+    hint.hidden = !parts.length;
+    if (changed) prints.querySelector('[data-pf]').dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  if (S()) S().onChange = autoSize; else window.addEventListener('load', function () { if (S()) S().onChange = autoSize; });
+
   // Make it here / Upload photos
   var make = document.getElementById('pdMake'), drop = document.getElementById('ptDrop');
   function upload() { return form.querySelector('[name=mk_mode]:checked').value === 'upload'; }

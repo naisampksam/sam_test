@@ -1107,3 +1107,18 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-setp-row { padding: 10px 0; border-top: .5px solid var(--border); }
 .pt-setp-row small { color: var(--muted); }
 .pt-pill.s-needs { background: #fff1d6; color: #9a5b00; }
+.pt-neckopt { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0; }
+.pt-neckopt > span { display: grid; gap: 2px; color: var(--text); font-weight: 500; }
+.pt-neckopt > span small { font-size: 13px; }
+.pt-autosize { color: var(--accent); margin: 2px 0 6px; }
+.pt-prints select.pt-flash { animation: pt-flash 1s ease; }
+@keyframes pt-flash { 0% { box-shadow: 0 0 0 4px var(--accent-soft); border-color: var(--accent); } 100% { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .pt-prints select.pt-flash { animation: none; } }
+
+/* Design studio inside the partner product form: the panel is under the preview, so the preview must scroll with
+   the page (pinned, it floated over “Add your design” and the Front / Back pictures) */
+.pt .ds-studio .ds-stage-col { position: static; top: auto; }
+
+/* New order: “Upload Excel” sits beside the title, the wallet bar below it (it was pulled up under the button) */
+.pt .pt-head + .pt-wallet { margin-top: 10px; }
+.pt .pt-head > .pt-btn.pt-small { align-self: center; }

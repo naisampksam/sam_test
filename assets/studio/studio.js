@@ -28,8 +28,8 @@
 	var TEXT_COLOURS = [ '#111111', '#ffffff', '#c8322a', '#e8542b', '#f2b705', '#1f8a4c', '#0a3e8c', '#684ba2', '#8a8f98', '#d4af37' ];
 	var PRESETS = {
 		// [ label, dx, top gap (in), width (in), optional print box W × H (in) the artwork is fitted inside ]
-		front: [ [ 'Left chest', 4.2, 1.6, 0, [ 3, 3 ] ], [ 'Centre chest', 0, 1.5, 0, [ 8.2, 8.2 ] ], [ 'A6', 0, 1.5, 0, [ 4.1, 5.8 ] ], [ 'A5', 0, 1.5, 0, [ 5.8, 8.2 ] ], [ 'A4', 0, 1.5, 0, [ 8.2, 11.6 ] ], [ 'Full front · A3', 0, 1.0, 0, [ 11.6, 16.4 ] ], [ 'Max · A2', 0, 0.3, 0, [ 16.4, 23.3 ] ] ],
-		back: [ [ 'Below collar', 0, 0.5, 0, [ 2.5, 2.5 ] ], [ 'Upper back', 0, 1.2, 0, [ 11.6, 8.2 ] ], [ 'A6', 0, 1.2, 0, [ 4.1, 5.8 ] ], [ 'A5', 0, 1.2, 0, [ 5.8, 8.2 ] ], [ 'A4', 0, 1.2, 0, [ 8.2, 11.6 ] ], [ 'Full back · A3', 0, 1.0, 0, [ 11.6, 16.4 ] ], [ 'Max · A2', 0, 0.3, 0, [ 16.4, 23.3 ] ] ],
+		front: [ [ 'Left chest', 4.2, 1.6, 0, [ 3, 3 ] ], [ 'Centre chest', 0, 1.5, 0, [ 8.2, 8.2 ] ], [ 'A5', 0, 1.5, 0, [ 5.8, 8.2 ] ], [ 'A4', 0, 1.5, 0, [ 8.2, 11.6 ] ], [ 'Full front · A3', 0, 1.0, 0, [ 11.6, 16.4 ] ], [ 'Max · A2', 0, 0.3, 0, [ 16.4, 23.3 ] ] ],
+		back: [ [ 'Below collar', 0, 0.5, 0, [ 2.5, 2.5 ] ], [ 'Upper back', 0, 1.2, 0, [ 11.6, 8.2 ] ], [ 'A5', 0, 1.2, 0, [ 5.8, 8.2 ] ], [ 'A4', 0, 1.2, 0, [ 8.2, 11.6 ] ], [ 'Full back · A3', 0, 1.0, 0, [ 11.6, 16.4 ] ], [ 'Max · A2', 0, 0.3, 0, [ 16.4, 23.3 ] ] ],
 		left: [ [ 'Centre', 0, null, 3 ], [ 'Fill sleeve', 0, null, 99 ] ],
 		right: [ [ 'Centre', 0, null, 3 ], [ 'Fill sleeve', 0, null, 99 ] ]
 	};
@@ -1224,7 +1224,7 @@
 		if ( fits( b, 16.5, 23.4 ) ) { return 'a2'; }
 		return 'xl';
 	}
-	var DTF_NAME = { logo: 'Logo', a6: 'A6', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'Over A2' };
+	var DTF_NAME = { logo: 'Pocket', a6: 'Pocket', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'Over A2' };
 	function printName( pos ) {
 		var g = pieces( pos ); if ( ! g.length ) { return ''; }
 		return g.map( function ( b ) { return DTF_NAME[ sizeClass( b ) ]; } ).join( ' + ' );
@@ -1366,6 +1366,18 @@
 			keepTextVisible(); last = snapshot(); update();
 		},
 		layers: function () { return state.layers.length; },
+		// Print size of each side from the design's real size, as Looma's price list names it (Logo = pocket, A5, A4, A3, A2):
+		// bigger than A4 → A3, bigger than A3 → A2; smaller than A5 → Pocket. { front: { size, w, h } | null, back: … }
+		printSizes: function () {
+			var out = {};
+			POS.forEach( function ( pos ) {
+				var b = bbox( pos );
+				if ( ! b || state.method[ pos ] === 'emb' ) { out[ pos ] = null; return; }
+				var big = pieces( pos ).reduce( function ( m, pc ) { var c = sizeClass( pc ); return [ 'logo', 'a6', 'a5', 'a4', 'a3', 'a2', 'xl' ].indexOf( c ) > [ 'logo', 'a6', 'a5', 'a4', 'a3', 'a2', 'xl' ].indexOf( m ) ? c : m; }, 'logo' );
+				out[ pos ] = { size: { logo: 'Logo', a6: 'Logo', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'A2' }[ big ], w: inch( b.w ), h: inch( b.h ) };
+			} );
+			return out;
+		},
 		sides: function () { return usedViews(); },
 		// Finished mock-ups of the sides with a design (front only when plain): data: URLs, 1200 px wide, WebP.
 		mockups: function () {

@@ -83,7 +83,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <div class="pt-sub2">Usual print <small>— filled in on new orders; you can change it on each order</small></div>
     <?php $uNow = $_POST ? array_intersect_key($_POST, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz'])) : ($ed ? partner_design_usual($ed) : []); ?>
     <?= partner_print_pickers('', $uNow) ?>
-    <label class="pt-switch pt-neckopt"><span>Neck label with my brand <small>— free with an A4 / A3 / A2 print</small></span><input type="checkbox" name="neck_on" value="1" role="switch" id="pdNeck" <?= ($_POST ? !empty($_POST['neck_on']) : !empty($ed['neck_label_on'])) ? 'checked' : '' ?>><i></i></label>
+    <label class="pt-switch pt-neckopt"><span>Neck label with my brand<small>Free with an A4 / A3 / A2 print</small></span><input type="checkbox" name="neck_on" value="1" role="switch" id="pdNeck" <?= ($_POST ? !empty($_POST['neck_on']) : !empty($ed['neck_label_on'])) ? 'checked' : '' ?>><i></i></label>
     <p class="pt-hint">Print size: bigger than A4 = A3 · bigger than A3 = A2 · smaller than A4 = A5 · smaller than A5 = Pocket.</p>
     <div class="pt-price" id="pdPrice" data-t="<?= h(json_encode(partner_price_table($p, $ed ? (int)$ed['id'] : 0))) ?>" hidden></div>
   </section>
