@@ -221,7 +221,7 @@ a.pt-row:active { background: var(--surface-2); }
 .pt-step > div { display: flex; align-items: center; }
 .pt-step button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); font-size: 22px; line-height: 1; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.08); transition: transform .08s; }
 .pt-step button:active { transform: scale(.88); }
-.pt-step input { width: 36px; border: 0; background: none; text-align: center; font: inherit; font-size: 17px; font-weight: 600; color: var(--muted); outline: none; }
+.pt-step input { flex: none; width: 46px; min-width: 0; padding: 0; margin: 0; border: 0; border-radius: 0; -webkit-appearance: none; appearance: none; background: none; text-align: center; font: inherit; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); outline: none; }
 .pt-step.on { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .pt-step.on input { color: var(--accent); }
 
@@ -1197,3 +1197,5 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-peek span { flex: 1; min-width: 0; }
 .pt-peek a { color: #fff; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.2); text-decoration: none; }
 .pt-peeking .pt-bar { top: 38px; }
+/* size steppers on small phones: room for 2–3 digit counts (10, 120 …) */
+@media (max-width: 420px) { .pt-step { gap: 2px; padding-left: 10px; } .pt-step button { width: 34px; height: 34px; } }
