@@ -260,5 +260,12 @@ t('sheet headings: “Order No.”, “Customer Name”, “Mobile”, “PIN co
     && partner_bulk_field('COD Amount') === 'cod' && partner_bulk_field('Payment mode') === 'payment' && partner_bulk_field('Alternate phone') === 'phone2' && partner_bulk_field('xyz') === '');
 t('sheet without Product / Size columns: says which are missing', str_contains(partner_bulk_orders(['id' => 0, 'code' => '-'], [['Customer name', 'Phone', 'Address', 'Pincode', 'Qty'], ['A', '9876543210', 'x', '682016', '1']])[1][0] ?? '', 'Product, Size'));
 
+// Partner shipping + packing: boxes of 3 pieces (Kerala ₹60 + ₹20, outside ₹80 + ₹20)
+require_once $root . '/inc/partner_money.php';
+$kl = array_map(fn($n) => partner_ship_cost(60, 20, $n), range(1, 10));
+$out = array_map(fn($n) => partner_ship_cost(80, 20, $n), range(1, 10));
+t('shipping Kerala 1–10 pcs: 60 80 100 120 140 160 180 200 220 240', $kl === [60.0, 80.0, 100.0, 120.0, 140.0, 160.0, 180.0, 200.0, 220.0, 240.0]);
+t('shipping outside Kerala 1–10 pcs: 80 100 120 160 180 200 240 260 280 320', $out === [80.0, 100.0, 120.0, 160.0, 180.0, 200.0, 240.0, 260.0, 280.0, 320.0]);
+
 echo "---\n" . ($fails ? "$fails of $count FAILED\n" : "ALL PASSED ($count checks)\n");
 exit($fails ? 1 : 0);

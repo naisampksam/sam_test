@@ -14,6 +14,21 @@ const LEDGER_IN = ['payment', 'cod', 'credit'];
 const PARTNER_SHIP_KL = 60.0;   // one piece, Kerala (when the partner has no shipping price of their own)
 const PARTNER_SHIP_OUT = 80.0;  // one piece, outside Kerala
 const PARTNER_WHOLESALE = 10;   // pieces in one order from which wholesale prices apply
+const PARTNER_SHIP_EXTRA = 20.0; // each further piece in a box (when the partner has no price of their own)
+const PARTNER_SHIP_BOX = 3;      // pieces per box: every 3 pieces start a new box at the first-piece price
+
+/**
+ * Shipping + packing of one order: pieces go in boxes of 3; each box costs the first-piece price, each further piece
+ * in it adds the extra price. Kerala ₹60 / ₹20: 1 → 60, 2 → 80, 3 → 100, 4 → 120, 7 → 180, 10 → 240;
+ * outside ₹80 / ₹20: 4 → 160, 7 → 240, 10 → 320.
+ */
+function partner_ship_cost(float $first, float $extra, int $pcs): float
+{
+    if ($pcs < 1) {
+        return 0.0;
+    }
+    return $first * (int)ceil($pcs / PARTNER_SHIP_BOX) + $extra * (($pcs - 1) % PARTNER_SHIP_BOX);
+}
 
 // ---------------------------------------------------------------- prices
 
@@ -24,7 +39,7 @@ function partner_prices(array $p): array
     $pr = (array)($s['prices'] ?? []);
     return ['tshirt' => (array)($pr['tshirt'] ?? []), 'print' => (float)($pr['print'] ?? 0), 'design' => (array)($pr['design'] ?? []),
         // shipping of one piece when Looma has not typed their own: ₹60 in Kerala, ₹80 outside
-        'packing' => (float)($pr['packing'] ?? 0), 'ship_first' => (float)($pr['ship_first'] ?? PARTNER_SHIP_OUT), 'ship_extra' => (float)($pr['ship_extra'] ?? 0),
+        'packing' => (float)($pr['packing'] ?? 0), 'ship_first' => (float)($pr['ship_first'] ?? PARTNER_SHIP_OUT), 'ship_extra' => (float)($pr['ship_extra'] ?? PARTNER_SHIP_EXTRA),
         'bulk_grams' => (float)($pr['bulk_grams'] ?? 300), 'bulk_kg' => (float)($pr['bulk_kg'] ?? 60),
         'ship_first_kl' => isset($pr['ship_first_kl']) ? (float)$pr['ship_first_kl'] : (isset($pr['ship_first']) ? null : PARTNER_SHIP_KL), 'ship_extra_kl' => isset($pr['ship_extra_kl']) ? (float)$pr['ship_extra_kl'] : null,
         'cod_fee' => (float)($pr['cod_fee'] ?? 0)];
@@ -204,7 +219,8 @@ function partner_price_lines(array $p, array $items, string $paymentType, array 
         $ship = $pcs ? ($typed ?? $kg * $pr['bulk_kg']) : 0;
         $what = 'Shipping by weight' . ($typed === null ? ' (' . $kg . ' kg)' : '');
     } else {
-        $ship = $pcs ? ($kl ? $pr['ship_first_kl'] + max(0, $pcs - 1) * (float)($pr['ship_extra_kl'] ?? $pr['ship_extra']) : $pr['ship_first'] + max(0, $pcs - 1) * $pr['ship_extra']) : 0;
+        $ship = $kl ? partner_ship_cost((float)$pr['ship_first_kl'], (float)($pr['ship_extra_kl'] ?? $pr['ship_extra']), $pcs)
+            : partner_ship_cost((float)$pr['ship_first'], (float)$pr['ship_extra'], $pcs);
         $what = 'Shipping' . ($kl ? ' (Kerala)' : (($dest['pincode'] ?? '') !== '' && $pr['ship_first_kl'] !== null ? ' (outside Kerala)' : ''));
     }
     if ($ship > 0) {

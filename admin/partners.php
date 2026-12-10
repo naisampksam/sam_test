@@ -217,7 +217,7 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
     </div>
     <h3>Shipping <small class="muted">per order · Kerala = pincodes 67…, 68…, 69…</small></h3>
     <div class="pm-ship">
-      <b></b><b>First piece ₹</b><b>Each extra piece ₹</b>
+      <b></b><b>First piece ₹</b><b>Each further piece in the box ₹</b>
       <span>Kerala</span>
       <input name="ship_first_kl" inputmode="decimal" aria-label="Kerala: first piece" value="<?= $pr['ship_first_kl'] !== null ? h((string)$pr['ship_first_kl']) : '' ?>" placeholder="same as outside">
       <input name="ship_extra_kl" inputmode="decimal" aria-label="Kerala: each extra piece" value="<?= $pr['ship_extra_kl'] !== null ? h((string)$pr['ship_extra_kl']) : '' ?>" placeholder="same as outside">
@@ -225,6 +225,7 @@ $portal = is_erp_site() ? 'https://partners.' . preg_replace('/^(erp|www|orders)
       <input name="ship_first" inputmode="decimal" aria-label="Outside Kerala: first piece" value="<?= h((string)$pr['ship_first']) ?>">
       <input name="ship_extra" inputmode="decimal" aria-label="Outside Kerala: each extra piece" value="<?= h((string)$pr['ship_extra']) ?>">
     </div>
+    <p class="small muted" style="margin:4px 0 8px">Shipping and packing go in boxes of 3 pieces: every new box costs the first-piece price again, each further piece in it the extra price. Kerala ₹60 + ₹20: 1 pc 60 · 2 pcs 80 · 3 pcs 100 · 4 pcs 120 · 7 pcs 180 · 10 pcs 240. Outside ₹80 + ₹20: 4 pcs 160 · 7 pcs 240 · 10 pcs 320.</p>
     <div class="pm-row-fields">
       <label class="field"><span class="lbl">Bulk: weight of one T-shirt (g)</span><input name="bulk_grams" inputmode="decimal" value="<?= h((string)$pr['bulk_grams']) ?>"></label>
       <label class="field"><span class="lbl">Bulk: shipping per kg ₹</span><input name="bulk_kg" inputmode="decimal" value="<?= h((string)$pr['bulk_kg']) ?>"></label>

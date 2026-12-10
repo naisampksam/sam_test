@@ -167,14 +167,16 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     // every part on its own line, before GST; GST and the total after
     var plain = pf === 'none' && pb === 'none' && !sd, base = ts[0] + p1, base10 = ts[1] + p10;
     var shipKl = T.packing + T.ship_kl, shipOut = T.packing + T.ship_out, rr = function (n) { return '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 }); };
+    var ship = function (first, extra, n) { return first * Math.ceil(n / 3) + extra * ((n - 1) % 3); }; // boxes of 3 (as the order)
     var row = function (l, v, cls) { return '<div class="pt-prow' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b>' + v + '</b></div>'; };
     box.innerHTML = '<div class="pt-ptable">'
       + row('T-shirt', rr(ts[0])) + (plain ? '' : row('Printing', rr(p1)))
       + row('Price per T-shirt <small>(before GST)</small>', rr(base), 'sub')
       + (base10 < base - 0.5 ? row(T.wholesale + '+ pieces in one order <small>(wholesale)</small>', rr(base10) + ' each') : '')
-      + '<div class="pt-psec">Shipping (1 T-shirt' + (T.packing > 0 ? ', with packing' : '') + ')</div>'
-      + row('In Kerala', rr(shipKl) + (T.extra_kl > 0 ? ' <small>+ ' + rr(T.extra_kl) + ' each extra</small>' : ''))
-      + row('Outside Kerala', rr(shipOut) + (T.extra_out > 0 ? ' <small>+ ' + rr(T.extra_out) + ' each extra</small>' : ''))
+      + '<div class="pt-psec">Shipping &amp; packing (1 T-shirt)</div>'
+      + row('In Kerala', rr(shipKl)) + row('Outside Kerala', rr(shipOut))
+      + '<p class="pt-hint">More T-shirts in one order, boxes of 3: Kerala ' + [2, 3, 4, 7].map(function (n) { return n + ' pcs ' + rr(T.packing + ship(T.ship_kl, T.extra_kl, n)); }).join(' · ')
+      + ' — outside ' + [2, 3, 4, 7].map(function (n) { return n + ' pcs ' + rr(T.packing + ship(T.ship_out, T.extra_out, n)); }).join(' · ') + '</p>'
       + '<div class="pt-psec">Total for 1 T-shirt delivered' + (T.gst > 1 ? ' <small>(before GST)</small>' : '') + '</div>'
       + row('In Kerala', r(base + shipKl), 'tot') + row('Outside Kerala', r(base + shipOut), 'tot')
       + (T.cod > 0 ? row('COD orders add', rr(T.cod)) : '')
