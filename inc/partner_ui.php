@@ -260,9 +260,8 @@ function partner_print_pickers(string $prefix, array $v = []): string
         $h .= $opt($k, $l, $sd);
     }
     $h .= '</select></label>'
-        . '<label class="pt-pp" data-sleeve' . ($sd === '' ? ' hidden' : '') . '><span>Sleeve: how</span><select name="' . $nm('sm') . '" data-sm>'
-        . $opt('dtf', 'DTF print', $v['sm'] ?? 'dtf') . $opt('emb', 'Embroidery', $v['sm'] ?? 'dtf') . '</select></label>'
-        . '<label class="pt-pp" data-sleeve-size' . ($sd === '' || ($v['sm'] ?? 'dtf') === 'emb' ? ' hidden' : '') . '><span>Sleeve size</span><select name="' . $nm('ssz') . '" data-ssz>' . $sizeOpts($v['ssz'] ?? '', false) . '</select></label>'
+        . '<input type="hidden" name="' . $nm('sm') . '" value="dtf" data-sm><span data-sleeve hidden></span>' // sleeve: DTF (embroidery products are made by Looma)
+        . '<label class="pt-pp" data-sleeve-size' . ($sd === '' ? ' hidden' : '') . '><span>Sleeve size (DTF)</span><select name="' . $nm('ssz') . '" data-ssz>' . $sizeOpts($v['ssz'] ?? '', false) . '</select></label>'
         . '</div>';
     return $h;
 }

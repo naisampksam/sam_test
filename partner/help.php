@@ -38,13 +38,17 @@ $guide = [
         ['Pick the T-shirt type and colour. Its usual print (front / back / sleeve) is optional — your price shows at once.', 'T-shirt type, കളർ തിരഞ്ഞെടുക്കുക. സാധാരണ പ്രിന്റ് (front / back / sleeve) വേണമെങ്കിൽ മാത്രം — വില ഉടനെ കാണാം.'],
         ['Neck label with your brand: free with an A4 / A3 / A2 print. 10+ T-shirts in one order get the wholesale price.', 'നിങ്ങളുടെ ബ്രാൻഡ് നെക്ക് ലേബൽ: A4 / A3 / A2 പ്രിന്റിനൊപ്പം ഫ്രീ. ഒരു ഓർഡറിൽ 10+ ടീ-ഷർട്ട് = ഹോൾസെയിൽ വില.'],
     ], 'partner/designs.php?new=1', 'Create a product'],
+    ['Products made by Looma', 'Looma ഉണ്ടാക്കിയ പ്രോഡക്റ്റുകൾ', [
+        ['Embroidery and special prints: Looma makes the product for you. It shows “Made by Looma” with its fixed price.', 'എംബ്രോയ്ഡറി, പ്രത്യേക പ്രിന്റുകൾ: Looma നിങ്ങൾക്കായി പ്രോഡക്റ്റ് ഉണ്ടാക്കും. “Made by Looma”, ഉറപ്പിച്ച വിലയോടെ കാണാം.'],
+        ['You choose its T-shirts and colours (tap “Colours”). The design and print stay — message Looma to change them.', 'അതിന്റെ ടീ-ഷർട്ടും കളറുകളും നിങ്ങൾ തിരഞ്ഞെടുക്കാം (“Colours”). ഡിസൈനും പ്രിന്റും മാറില്ല — മാറ്റാൻ Looma-യെ അറിയിക്കുക.'],
+    ], 'partner/designs.php', 'Products'],
     ['Recharge your wallet', 'വാലറ്റ് റീചാർജ്', [
         ['Money → Recharge. Type the amount — the QR fills it in.', 'Money → Recharge. തുക ടൈപ്പ് ചെയ്യുക — QR-ൽ തുക തനിയെ വരും.'],
         ['Scan with GPay / PhonePe / Paytm, or tap the app button on the phone.', 'GPay / PhonePe / Paytm കൊണ്ട് സ്കാൻ ചെയ്യുക, അല്ലെങ്കിൽ ഫോണിൽ ആപ്പ് ബട്ടൺ അമർത്തുക.'],
         ['Add the payment screenshot and tap Send. Looma checks it and adds it to your wallet.', 'പേയ്‌മെന്റ് സ്ക്രീൻഷോട്ട് ചേർത്ത് Send അമർത്തുക. Looma ചെക്ക് ചെയ്ത് വാലറ്റിൽ ചേർക്കും.'],
     ], 'partner/money.php#recharge', 'Recharge'],
     ['Send an order', 'ഓർഡർ അയക്കുക', [
-        ['＋ New order → search your product, choose colour, size and quantity.', '＋ New order → പ്രോഡക്റ്റ് സെർച്ച് ചെയ്ത്, കളർ, സൈസ്, എണ്ണം തിരഞ്ഞെടുക്കുക.'],
+        ['＋ New order → search your product or tap “▦ All” to pick from all; choose colour, size and quantity. Another print = “Another product or colour”.', '＋ New order → പ്രോഡക്റ്റ് സെർച്ച് ചെയ്യുക, അല്ലെങ്കിൽ “▦ All” അമർത്തി എല്ലാത്തിൽ നിന്നും എടുക്കുക; കളർ, സൈസ്, എണ്ണം. വേറെ പ്രിന്റ് = “Another product or colour”.'],
         ['Print: front and back size (Pocket, A5, A4, A3, A2 or No print) and the sleeve if any. All “No print” = plain T-shirt.', 'Print: front, back സൈസ് (Pocket, A5, A4, A3, A2 അല്ലെങ്കിൽ No print), sleeve ഉണ്ടെങ്കിൽ അതും. എല്ലാം “No print” = പ്ലെയിൻ ടീ-ഷർട്ട്.'],
         ['Deliver to: “My customer” (name, phone, address, pincode) or “To me”.', 'Deliver to: “My customer” (പേര്, ഫോൺ, അഡ്രസ്, പിൻകോഡ്) അല്ലെങ്കിൽ “To me”.'],
         ['Prepaid or COD (type the COD amount). Check the price and tap Send order.', 'Prepaid അല്ലെങ്കിൽ COD (COD തുക ടൈപ്പ് ചെയ്യുക). വില നോക്കി Send order അമർത്തുക.'],

@@ -1122,3 +1122,36 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 /* New order: “Upload Excel” sits beside the title, the wallet bar below it (it was pulled up under the button) */
 .pt .pt-head + .pt-wallet { margin-top: 10px; }
 .pt .pt-head > .pt-btn.pt-small { align-self: center; }
+.pt-psz input { font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); min-height: 44px; width: 100%; }
+
+/* product T-shirts & colours; products made by Looma */
+.pt-optsed { margin-top: 12px; display: grid; gap: 8px; }
+.pt-optcols { display: flex; flex-wrap: wrap; gap: 6px; }
+.pt-optcol { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); cursor: pointer; font-size: 14px; min-height: 36px; color: var(--text); }
+.pt-optcol input { position: absolute; opacity: 0; pointer-events: none; }
+.pt-optcol i { width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.pt-optcol:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.pt-optcol:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pt-optcol.lock { opacity: .8; cursor: default; }
+.pt-optrow { border-top: .5px solid var(--border); padding-top: 8px; display: grid; gap: 6px; }
+.pt-optrow-h { display: flex; gap: 8px; align-items: center; }
+.pt-optrow-h select { flex: 1; font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); min-height: 44px; }
+.pt-badge-looma { display: inline-block; font-size: 12px; font-weight: 700; color: #6b3fa0; background: #f1e9fb; border-radius: 999px; padding: 3px 10px; }
+.pt-fixed-card { display: flex; gap: 14px; padding: 14px; align-items: flex-start; flex-wrap: wrap; }
+.pt-fixed-img { width: 140px; border-radius: 12px; }
+.pt-fixed-card > div { flex: 1; min-width: 220px; display: grid; gap: 8px; }
+.pt-fixed-text { color: var(--accent); font-weight: 600; }
+.pt-fixedprint { margin: 4px 0 8px; color: var(--text-2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* all products pop-up (New order) */
+.pt-allp { border: 0; padding: 0; border-radius: 20px; width: min(720px, calc(100vw - 24px)); max-height: min(80vh, 760px); background: var(--surface); color: var(--text); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); }
+.pt-allp::backdrop { background: rgba(10, 16, 32, .45); }
+.pt-allp-h { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.pt-allp-q { display: block; width: calc(100% - 32px); margin: 0 16px 10px; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); min-height: 44px; }
+.pt-allp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; padding: 0 16px 16px; }
+.pt-allp-item { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 8px; border-radius: 14px; border: 2px solid transparent; background: var(--surface-2); cursor: pointer; font: inherit; font-size: 14px; color: var(--text); }
+.pt-allp-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.pt-allp-item.on { border-color: var(--accent); }
+.pt-allp-item:hover { border-color: var(--border-strong); }
+.pt-allp-item[hidden] { display: none; }
+.pt-allp-none { padding: 0 16px 16px; }

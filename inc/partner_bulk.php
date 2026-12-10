@@ -193,7 +193,7 @@ function partner_bulk_prints(array $r): array
     $out['sd'] = match (true) { in_array($sd, ['left', 'l', 'left sleeve'], true) => 'L', in_array($sd, ['right', 'r', 'right sleeve'], true) => 'R',
         in_array($sd, ['both', 'b', 'both sleeves', 'left and right', 'left & right'], true) => 'B', default => '' };
     $how = strtolower(trim((string)($r['ssz'] ?? '')));
-    $out['sm'] = $out['sd'] === '' ? '' : (str_contains($how, 'emb') ? 'emb' : 'dtf');
+    $out['sm'] = $out['sd'] === '' ? '' : 'dtf'; // sleeve prints are DTF (embroidery products are made by Looma)
     $out['ssz'] = $out['sm'] === 'dtf' ? $size($how) : '';
     if ($out['ssz'] === 'none') {
         $out['ssz'] = '';

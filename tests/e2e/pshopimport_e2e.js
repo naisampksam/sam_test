@@ -68,6 +68,7 @@ const DIR = __dirname + '/shots/shopimg', CSV = __dirname + '/shots/shopify-prod
   await t.selectOption('[data-all-sd]', 'L');
   ok(await k.locator('[data-imp-sd]').inputValue() === 'L' && await s.locator('[data-imp-sd]').inputValue() === 'L', '“Sleeve print for all” → left sleeve on every product');
   await s.locator('[data-imp-sd]').selectOption('');
+  await k.locator('[name$="[print_link]"]').fill('https://drive.google.com/file/d/kanyeprint123/view');
   await t.click('#ptImpGo'); await t.waitForLoadState();
   ok(/2 products imported from Shopify/.test(await t.locator('.pt-note').first().innerText()), 'imported: “2 products imported from Shopify”');
 
@@ -76,6 +77,7 @@ const DIR = __dirname + '/shots/shopimg', CSV = __dirname + '/shots/shopify-prod
   ok(kd[0] && kd[1] + '|' + kd[2] === terry.key && kd[3] === 'Brown' && kd[4] === 'Brown', 'product “Kanye Heavy Tee”: ' + terry.name + ', Brown, remembers chocolate → Brown');
   ok(sql("SELECT COUNT(*) FROM designs WHERE name = 'Gift Card' AND active = 1") === '0', 'unticked Gift Card not imported');
   ok(sql(`SELECT CONCAT(IFNULL(JSON_UNQUOTE(JSON_EXTRACT(extra, '$.sleeve_side')), ''), '|', IFNULL(JSON_UNQUOTE(JSON_EXTRACT(extra, '$.sleeve_method')), '')) FROM designs WHERE id = ${kd[0]}`) === 'L|dtf', 'Kanye Heavy Tee saved with a left-sleeve DTF print');
+  ok(sql(`SELECT JSON_UNQUOTE(JSON_EXTRACT(extra, '$.print_link')) FROM designs WHERE id = ${kd[0]}`) === 'https://drive.google.com/file/d/kanyeprint123/view', 'its print file link (Google Drive) saved from the import');
   await t.waitForFunction(() => /Pictures added|Done/.test((document.getElementById('ptFetch') || {}).textContent || ''), null, { timeout: 30000 }).catch(() => {});
   await t.waitForLoadState(); await t.waitForTimeout(1500);
   const f = sql(`SELECT filename FROM design_images WHERE design_id = ${kd[0]} LIMIT 1`);

@@ -229,7 +229,7 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
 <?php $draftOk = !$po && $in === null && empty($_GET['again']) && empty($_GET['stock']) && empty($_GET['design']) && empty($_GET['cust']); ?>
 <form method="post" class="pt-form" id="ptForm" novalidate data-draft-key="looma_pt_draft_<?= (int)$p['id'] ?>_<?= (int)$pu['id'] ?>"<?= $draftOk ? ' data-draft="1"' : (!$po ? ' data-draft="save"' : '') ?>
       data-catalog="<?= h(json_encode(catalog(), JSON_UNESCAPED_UNICODE)) ?>"
-      data-designs="<?= h(json_encode(array_map(fn($d) => ['id' => (int)$d['id'], 'name' => $d['name'], 'thumb' => $d['images'] ? partner_img($d['images'][0]) : '', 'tshirt' => $d['product'] !== '' ? $d['gsm'] . '|' . $d['product'] : '', 'color' => $d['color'], 'usual' => partner_design_usual($d)], $designs), JSON_UNESCAPED_UNICODE)) ?>"
+      data-designs="<?= h(json_encode(array_map(fn($d) => ['id' => (int)$d['id'], 'name' => $d['name'], 'thumb' => $d['images'] ? partner_img($d['images'][0]) : '', 'tshirt' => $d['product'] !== '' ? $d['gsm'] . '|' . $d['product'] : '', 'color' => $d['color'], 'usual' => partner_design_usual($d), 'opts' => (object)partner_design_options($d), 'fixed' => partner_design_fixed($d) ? design_print_text($d) : ''], $designs), JSON_UNESCAPED_UNICODE)) ?>"
       data-pick="<?= h(partner_print_pickers('lines[__N__]')) ?>"
       data-me="<?= h(json_encode(['ship_name' => $p['name'], 'ship_phone' => $p['phone'], 'ship_address' => (string)$p['ret_address'], 'ship_pincode' => $p['ret_pincode'], 'ship_email' => $p['email']], JSON_UNESCAPED_UNICODE)) ?>"
       data-lines="<?= h(json_encode($lines, JSON_UNESCAPED_UNICODE)) ?>" data-stock="<?= h(json_encode(array_merge(partner_stock_map((int)$p['id']), partner_own_blanks($p) ? [] : ['blank' => (object)[]]), JSON_UNESCAPED_UNICODE)) ?>" data-lookup="<?= h(base_url('partner/customer.php')) ?>" data-newdesign="<?= h(base_url('partner/designs.php?new=1')) ?>">
@@ -268,9 +268,6 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
   </div>
   <section class="pt-card pt-fields pt-cod" <?= ($v['payment_type'] ?? '') === 'cod' ? '' : 'hidden' ?>>
     <label><span>Collect ₹</span><input name="cod_amount" inputmode="decimal" value="<?= h((string)($v['cod_amount'] ?? '')) ?>" placeholder="Amount the courier collects"></label>
-  </section>
-  <section class="pt-card pt-fields">
-    <label class="pt-switch"><span>⚡ Urgent</span><input type="checkbox" name="urgent" value="1" role="switch" <?= !empty($v['urgent']) ? 'checked' : '' ?>><i></i></label>
   </section>
   <details class="pt-more" <?= $v['courier'] !== '' || $v['notes'] !== '' ? 'open' : '' ?>><summary>Courier, note for Looma</summary>
     <section class="pt-card pt-fields">

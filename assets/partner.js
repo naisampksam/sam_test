@@ -49,6 +49,7 @@
       + srcs
       + '<div class="pt-line-top"><b>Product</b><button type="button" class="pt-x" data-rm aria-label="Remove">Remove</button></div>'
       + '<div class="pt-psearch"><input type="search" class="pt-psq" placeholder="Search product name" aria-label="Search your products" autocomplete="off" enterkeyhint="search">'
+      + (DES.length > 1 ? '<button type="button" class="pt-btn tinted pt-small" data-allp>▦ All</button>' : '')
       + '<a class="pt-btn tinted pt-small" href="' + esc(form.dataset.newdesign) + '">＋ New</a></div>'
       + '<p class="pt-hint pt-psq-hint"></p>'
       + '<div class="pt-tiles" role="radiogroup">' + designs + '</div>'
@@ -57,9 +58,28 @@
       + '<div data-opts>' + optsHtml(n, pr, ln) + '</div>'
       + (src === 'return' ? '' : '<div class="pt-sub2">Print</div>' + PICK.replace(/__N__/g, n)) + '</section>';
   }
+  /** Colours of a T-shirt the chosen product is made in (null = any). */
+  function allowedCols(designId, key) {
+    var d = desOf(designId); if (!d || !d.opts || !Object.keys(d.opts).length) return null;
+    return d.opts[key] && d.opts[key].length ? d.opts[key] : (d.opts[key] ? null : []);
+  }
+  /** The product limits the T-shirts (others greyed out) and, made by Looma, shows its fixed print instead of size pickers. */
+  function applyDesign(line) {
+    var did = (line.querySelector('.pt-tile input:checked') || {}).value, d = desOf(did), sel = line.querySelector('[data-tshirt]');
+    var keys = d && d.opts ? Object.keys(d.opts) : [];
+    [].forEach.call(sel.options, function (o) { if (o.value) { o.disabled = keys.length > 0 && keys.indexOf(o.value) < 0; o.hidden = o.disabled; } });
+    var pb = line.querySelector('[data-prints]'), fx = line.querySelector('.pt-fixedprint');
+    if (pb) {
+      var fixed = !!(d && d.fixed);
+      pb.hidden = fixed; [].forEach.call(pb.querySelectorAll('select, input'), function (i) { i.disabled = fixed; });
+      if (fixed && !fx) { fx = document.createElement('p'); fx.className = 'pt-fixedprint'; pb.before(fx); }
+      if (fx) { fx.hidden = !fixed; fx.innerHTML = fixed ? '<span class="pt-badge-looma">Made by Looma</span> 🖨 ' + esc(d.fixed) : ''; }
+    }
+  }
   function optsHtml(n, pr, ln) {
     if (!pr) return '<p class="pt-hint">Choose the T-shirt to see its colours and sizes.</p>';
-    var cols = pr.p.colors.map(function (c) {
+    var only = allowedCols(ln.design_id, pr.key);
+    var cols = pr.p.colors.filter(function (c) { return !only || only.indexOf(c.name) >= 0; }).map(function (c) {
       return '<label class="pt-sw" title="' + esc(c.name) + '"><input type="radio" name="lines[' + n + '][color]" value="' + esc(c.name) + '"' + (ln.color === c.name ? ' checked' : '') + '>'
         + '<i style="--c:' + esc(c.hex || '#ccc') + '"></i><span>' + esc(c.name) + '</span></label>'; }).join('');
     var q = ln.qty || {};
@@ -109,6 +129,7 @@
     sel.value = d.tshirt;
     line.querySelector('[data-opts]').innerHTML = optsHtml(n, byKey[d.tshirt], { color: d.color, qty: keep, src: src, design_id: d.id });
     setPrints(line, d.usual, true); // the product's usual print, where nothing is chosen yet
+    applyDesign(line);
     fix(line, true);
   }
   function add(ln) {
@@ -120,6 +141,7 @@
     // a single design is chosen for you
     if (DES.length === 1 && !ln.design_id) { var r = line.querySelector('.pt-tile input'); if (r) { r.checked = true; ln.design_id = r.value; } }
     findProducts(line);
+    applyDesign(line);
     var d = desOf(ln.design_id);
     if (d && d.tshirt && (!ln.tshirt || (ln.tshirt === d.tshirt && (!ln.color || ln.color === d.color)))) useProduct(line, d);
     tidy();
@@ -132,6 +154,41 @@
     [].forEach.call(box.querySelectorAll('.pt-step input'), function (i) { n += Math.max(0, parseInt(i.value, 10) || 0); });
     document.getElementById('ptCount').textContent = n + ' T-shirt' + (n === 1 ? '' : 's');
   }
+  // ---------------------------------------------------------------- all products in a pop-up: tap one for this line
+  // (one product per line — its sizes come next; another print = “Another product or colour”)
+  var dlg = null, dlgLine = null;
+  function openAll(line) {
+    dlgLine = line;
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.className = 'pt-allp'; dlg.setAttribute('aria-label', 'Your products');
+      dlg.innerHTML = '<div class="pt-allp-h"><b>Your products</b><button type="button" class="pt-btn plain pt-small" data-allp-x aria-label="Close">✕</button></div>'
+        + '<input type="search" class="pt-allp-q" placeholder="Search" aria-label="Search your products" autocomplete="off">'
+        + '<div class="pt-allp-grid">' + DES.map(function (d) {
+          return '<button type="button" class="pt-allp-item" data-pick-des="' + d.id + '" data-n="' + esc(String(d.name).toLowerCase()) + '">'
+            + (d.thumb ? '<img src="' + esc(d.thumb) + '" alt="" loading="lazy">' : '<span class="pt-tile-ph">👕</span>') + '<span>' + esc(d.name) + '</span>'
+            + (d.fixed ? '<small class="pt-badge-looma">Made by Looma</small>' : '') + '</button>'; }).join('') + '</div>'
+        + '<p class="pt-hint pt-allp-none" hidden>No product with that name.</p>';
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', function (e) {
+        if (e.target === dlg || e.target.closest('[data-allp-x]')) { dlg.close(); return; }
+        var b = e.target.closest('[data-pick-des]'); if (!b || !dlgLine) return;
+        var r = dlgLine.querySelector('.pt-tile input[value="' + b.dataset.pickDes + '"]');
+        if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+        dlg.close();
+        dlgLine.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      });
+      dlg.querySelector('.pt-allp-q').addEventListener('input', function () {
+        var w = this.value.toLowerCase().trim().split(/\s+/).filter(Boolean), n = 0;
+        [].forEach.call(dlg.querySelectorAll('[data-pick-des]'), function (b) { var ok = w.every(function (x) { return b.dataset.n.indexOf(x) >= 0; }); b.hidden = !ok; if (ok) n++; });
+        dlg.querySelector('.pt-allp-none').hidden = n > 0;
+      });
+    }
+    var cur = (line.querySelector('.pt-tile input:checked') || {}).value;
+    [].forEach.call(dlg.querySelectorAll('[data-pick-des]'), function (b) { b.classList.toggle('on', b.dataset.pickDes === cur); });
+    var q = dlg.querySelector('.pt-allp-q'); q.value = ''; q.dispatchEvent(new Event('input'));
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+
   // ---------------------------------------------------------------- unsent order kept on this phone (draft)
   var DKEY = form.dataset.draftKey, draft = null;
   function store(fn) { try { return fn(window.localStorage); } catch (e) { return null; } }
@@ -155,13 +212,14 @@
       return;
     }
     if (e.target.closest('[data-pedit]')) { fix(e.target.closest('[data-line]'), false); return; }
+    if (e.target.closest('[data-allp]')) { openAll(e.target.closest('[data-line]')); return; }
     if (e.target.closest('[data-rm]') && box.children.length > 1) { e.target.closest('[data-line]').remove(); tidy(); }
   });
   // T-shirt, colour, design or "which T-shirt" changed: redraw colours / sizes (with what is left), keeping the numbers.
   box.addEventListener('change', function (e) {
     if (!e.target.matches('[data-tshirt], .pt-sw input, .pt-tile input, .pt-src input')) return;
     var line = e.target.closest('[data-line]'), n = line.dataset.line;
-    if (e.target.matches('.pt-tile input')) { line.querySelector('.pt-psq').value = ''; findProducts(line); var dd = desOf(e.target.value); if (dd && dd.tshirt && byKey[dd.tshirt]) { useProduct(line, dd); tidy(); return; } fix(line, false); }
+    if (e.target.matches('.pt-tile input')) { line.querySelector('.pt-psq').value = ''; findProducts(line); applyDesign(line); var dd = desOf(e.target.value); if (dd && dd.tshirt && byKey[dd.tshirt]) { useProduct(line, dd); tidy(); return; } fix(line, false); }
     var src = (line.querySelector('.pt-src input:checked') || { value: 'new' }).value;
     if (e.target.matches('.pt-sw input') && src === 'new') return; // nothing depends on the colour
     var keep = {}; [].forEach.call(line.querySelectorAll('.pt-step input'), function (i) { keep[i.name.replace(/.*\[(.+)\]$/, '$1')] = i.value; });
@@ -257,7 +315,7 @@
       if (!l.querySelector('.pt-tile input:checked') || !l.querySelector('[data-tshirt]').value || !l.querySelector('.pt-sw input:checked') || !sum) { l.classList.add('pt-bad'); bad = bad || l; return; }
       var pv = getPrints(l);
       var pb = l.querySelector('[data-prints]');
-      if (pb) {
+      if (pb && !pb.hidden) { // a product made by Looma prints as it is: nothing to choose
         [['pf', !pv.pf], ['pb', !pv.pb], ['ssz', pv.sd && pv.sm !== 'emb' && !pv.ssz]].forEach(function (x) { pb.querySelector('[data-' + x[0] + ']').classList.toggle('pt-miss', !!x[1]); });
         if (pb.querySelector('.pt-miss')) { l.classList.add('pt-bad', 'pt-bad-print'); bad = bad || l; }
       }

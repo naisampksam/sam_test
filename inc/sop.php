@@ -432,17 +432,19 @@ function sop_topics(): array
             ], '']],
 
         // ------------------------------------------------------------ designs
-        ['saved-design', 'designs', 'orders', 'saved design new design create design mockup template reuse product print',
+        ['saved-design', 'designs', 'orders', 'saved design new design create design mockup template reuse product print partner product made by looma embroidery stitches colours other t-shirt fixed price',
             ['Make a saved design', [
                 '“Saved designs” → “+ New design”. :: In More.',
-                'Name, photos, print details. :: The T-shirt and neck label are optional.',
-                '“Made for customers”: C101, C205. :: Customers who order it are added by themselves.',
+                'Name, photos, print details. :: Each place: DTF (size) or Embroidery (type the stitches — it fixes the price).',
+                '“Made for customers”: C101, C205. :: For a partner (their customer ID): they order it as it is — they can’t change the print.',
+                'Colours it comes in + “Also on another T-shirt”. :: Partners can order it only on these (any size).',
                 '“Save design”. :: Now anyone can add it to an order in one tap.',
             ], ''],
             ['ഡിസൈൻ സേവ് ചെയ്യാൻ', [
                 '“Saved designs” → “+ New design”. :: More-ൽ.',
-                'പേര്, ഫോട്ടോ, പ്രിന്റ് വിവരം. :: ടീ-ഷർട്ടും നെക്ക് ലേബലും ഓപ്ഷണൽ.',
-                '“Made for customers”: C101, C205. :: ഓർഡർ ചെയ്യുന്ന കസ്റ്റമർമാർ തനിയെ ചേരും.',
+                'പേര്, ഫോട്ടോ, പ്രിന്റ് വിവരം. :: ഓരോ സ്ഥലവും: DTF (സൈസ്) അല്ലെങ്കിൽ Embroidery (സ്റ്റിച്ച് എണ്ണം — അത് വില ഉറപ്പിക്കും).',
+                '“Made for customers”: C101, C205. :: പാർട്ണർക്ക് (അവരുടെ കസ്റ്റമർ ID): അവർ അതേ പോലെ ഓർഡർ ചെയ്യും — പ്രിന്റ് മാറ്റാൻ പറ്റില്ല.',
+                'വരുന്ന കളറുകൾ + “Also on another T-shirt”. :: പാർട്ണർക്ക് ഇവയിൽ മാത്രം ഓർഡർ ചെയ്യാം (ഏത് സൈസും).',
                 '“Save design”. :: ഇനി ആർക്കും ഒറ്റ ടാപ്പിൽ ഓർഡറിൽ ചേർക്കാം.',
             ], '']],
         ['order-from-design', 'designs', 'orders', 'order from design design customer link map customer order this design quick order',

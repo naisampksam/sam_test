@@ -158,16 +158,23 @@ function partner_price_lines(array $p, array $items, string $paymentType, array 
         $did = (int)($it['design_id'] ?? 0);
         $name = (string)($it['design'] ?? $it['design_name'] ?? '');
         // a price Looma typed for this partner wins: for this product, else their printing price per piece
-        $own = $pr['design'][(string)$did] ?? ($pr['print'] > 0 ? $pr['print'] : null);
+        // (a product Looma made prints as saved: only its own typed price replaces the size / stitch price)
+        $isFixedItem = !empty($it['fixed']) || (empty($it['pset']) && !empty($dest['sized']) && ($dr1 = partner_design_row($did)) && partner_design_fixed($dr1));
+        $own = $pr['design'][(string)$did] ?? (!$isFixedItem && $pr['print'] > 0 ? $pr['print'] : null);
         $what = '';
         $asItem = !empty($it['pset']) ? partner_item_print_fields($it, partner_design_row($did))
             : (!empty($dest['sized']) && array_key_exists('print_spec', $it) ? $it : null);
         if ($asItem !== null) {
             // Print sizes chosen on the order: priced exactly like a Looma order (size list, 10+ prices, neck label free from A4)
-            if (!empty($asItem['plain']) && empty($asItem['neck_label_on'])) {
-                continue; // plain T-shirt: no printing
+            if (!empty($asItem['plain']) && empty($asItem['neck_label_on']) && empty($it['fixed']) && !(empty($it['pset']) && ($dr0 = partner_design_row($did)) && partner_design_fixed($dr0))) {
+                continue; // plain T-shirt chosen on the order: no printing
             }
-            [$auto, $what] = print_charge($asItem, $orderPcs);
+            [$auto, $what, $missing] = print_charge($asItem, $orderPcs);
+            $fixed = !empty($it['fixed']) || (empty($it['pset']) && ($dr = partner_design_row($did)) && partner_design_fixed($dr));
+            if ($fixed && ($auto <= 0 || $missing) && $pr['print'] > 0) {
+                $auto = $pr['print']; // an older product Looma made without print sizes / stitches: their printing price, as before
+                $what = '';
+            }
             $rate = $own ?? $auto;
             if ($wholesale && $own !== null && $auto > 0) {
                 $rate = min($own, $auto);
@@ -207,19 +214,6 @@ function partner_price_lines(array $p, array $items, string $paymentType, array 
         $lines[] = ['stock_id' => null, 'description' => 'COD charge', 'hsn' => '9968', 'qty' => 1, 'unit' => 'order', 'rate' => $pr['cod_fee'], 'gst_rate' => $svc];
     }
     return $lines;
-}
-
-/** A saved design row (cached for one request), or null. */
-function partner_design_row(int $id): ?array
-{
-    static $c = [];
-    if (!$id) {
-        return null;
-    }
-    if (!array_key_exists($id, $c)) {
-        $c[$id] = q('SELECT * FROM designs WHERE id = ?', [$id])->fetch() ?: null;
-    }
-    return $c[$id];
 }
 
 /** What an order costs the partner: [lines, totals] (same sums as its bill). */

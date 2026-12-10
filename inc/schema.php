@@ -757,6 +757,21 @@ function migrate(PDO $pdo): void
         }
         $pdo->prepare('INSERT IGNORE INTO settings (k, v) VALUES (?, ?)')->execute(['print_a5_added', date('Y-m-d H:i:s')]);
     }
+    // Once: partner orders whose Looma order was deleted before this was handled — the partner sees them
+    // “Cancelled by Looma” and gets back what they were charged (kept when the order had shipped).
+    if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'partner_deleted_fixed'")->fetchColumn()) {
+        try {
+            if ($pdo->query("SHOW TABLES LIKE 'partner_orders'")->fetchColumn()) {
+                require_once __DIR__ . '/partner_money.php';
+                foreach ($pdo->query("SELECT o.id, o.shipped FROM partner_orders po JOIN orders o ON o.id = po.order_id WHERE po.status = 'accepted' AND o.deleted_at IS NOT NULL")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                    partner_order_deleted((int)$r['id'], (bool)$r['shipped']);
+                }
+            }
+            $pdo->prepare('INSERT IGNORE INTO settings (k, v) VALUES (?, ?)')->execute(['partner_deleted_fixed', date('Y-m-d H:i:s')]);
+        } catch (Throwable $e) {
+            error_log('Looma: deleted partner orders not fixed: ' . $e->getMessage());
+        }
+    }
     // Orders made before automatic bills were switched on: their bills never take stock again (it was already counted).
     $pdo->prepare('INSERT IGNORE INTO settings (k, v) VALUES (?, ?)')->execute(['auto_bill_since', date('Y-m-d H:i:s')]);
     // Once: saved designs belong to the customers who already ordered them (more can be linked on the design).

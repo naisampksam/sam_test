@@ -93,7 +93,7 @@ partner_head('Import from Shopify', 'designs', $pu);
         <?php foreach ($ts as $k => $t): ?><option value="<?= h($k) ?>"><?= h($t['label']) ?></option><?php endforeach; ?></select></label>
       <div class="pt-psz"><label><span>Sleeve print for all</span><select data-all-sd><option value="">Choose to set all…</option><option value="-">No sleeve print</option>
         <?php foreach (SLEEVE_SIDES as $sk => $sl): ?><option value="<?= $sk ?>"><?= h($sl) ?></option><?php endforeach; ?></select></label></div>
-      <p class="pt-hint">Print sizes (front / back) are chosen on each order — only say here if the product has a sleeve print.</p>
+      <p class="pt-hint">Print sizes (front / back) are chosen on each order — only say here if the product has a sleeve print (DTF). Add each design's print file as a Google Drive link (sharing: “Anyone with the link”). Embroidery products: ask Looma to make them for you.</p>
     </section>
     <?php foreach ($list as $sp): $hd = $sp['handle']; $g = $guess[$hd]; $pr = $posted[$hd] ?? null; $there = in_array(mb_strtolower($sp['title']), $existing, true);
         $tSel = $pr['tshirt'] ?? $g['t']; ?>
@@ -108,7 +108,7 @@ partner_head('Import from Shopify', 'designs', $pu);
           <div class="pt-psz"><?php $sdSel = (string)($pr['sd'] ?? ''); ?>
             <label><span>Sleeve print?</span><select name="rows[<?= h($hd) ?>][sd]" data-imp-sd><option value="">No sleeve print</option>
               <?php foreach (SLEEVE_SIDES as $sk => $sl): ?><option value="<?= $sk ?>" <?= $sdSel === $sk ? 'selected' : '' ?>><?= h($sl) ?></option><?php endforeach; ?></select></label>
-            <label><span>Sleeve: how</span><select name="rows[<?= h($hd) ?>][sm]"><option value="dtf">DTF print</option><option value="emb" <?= ($pr['sm'] ?? '') === 'emb' ? 'selected' : '' ?>>Embroidery</option></select></label></div>
+            <label><span>Print file (Google Drive link)</span><input type="url" inputmode="url" name="rows[<?= h($hd) ?>][print_link]" value="<?= h((string)($pr['print_link'] ?? '')) ?>" placeholder="https://drive.google.com/…"></label></div>
           <div class="pt-imp-cols">
             <?php foreach ($sp['colours'] ?: ['_'] as $sc): $cSel = $pr['colour'][$sc] ?? $g['c'][$sc] ?? ''; ?>
               <label class="pt-imp-col"><span><?= $sc === '_' ? 'Colour' : 'Your “' . h($sc) . '”' ?> →</span>

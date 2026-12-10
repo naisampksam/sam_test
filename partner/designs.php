@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     [$newId, $errors] = partner_save_product($pu, $_POST, $_FILES['photos'] ?? null, $ed ? $editId : null);
     if ($newId && !$errors) {
-        flash('Product “' . trim((string)$_POST['name']) . '” saved.' . ($ed ? '' : ' Add it to a new order in one tap.'));
+        flash('Product “' . trim((string)($_POST['name'] ?? ($ed['name'] ?? ''))) . '” saved.' . ($ed ? '' : ' Add it to a new order in one tap.'));
         redirect('partner/designs.php');
     }
 }
@@ -63,7 +63,28 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
 <?php if ($showForm && !$ed): ?>
 <a class="pt-imp-cta" href="<?= h(base_url('partner/shop_import.php')) ?>"><span aria-hidden="true">🛍</span><span><b>Have a Shopify store?</b><small>Import all your products in one go instead</small></span><span aria-hidden="true">›</span></a>
 <?php endif; ?>
-<?php if ($showForm): ?>
+<?php if ($ed && partner_design_fixed($ed)): $fx = partner_item_price($p, (string)$ed['gsm'], (string)$ed['product'], (int)$ed['id']); ?>
+<form method="post" class="pt-form-block pt-fixed" id="fixedProduct"><?= csrf_field() ?>
+  <section class="pt-card pt-fixed-card">
+    <?php if ($ed['images']): ?><img src="<?= h(partner_img($ed['images'][0])) ?>" alt="" class="pt-fixed-img"><?php endif; ?>
+    <div><span class="pt-badge-looma">Made by Looma</span>
+      <p class="pt-sub">The design and print stay as Looma made them. To change them, message Looma. You choose the T-shirts and colours it comes in.</p>
+      <p><b>🖨 <?= h(design_print_text($ed)) ?></b></p>
+      <div class="pt-price"><div class="pt-price-main"><small>Your price per T-shirt (fixed)</small><b>₹<?= h(number_format($fx['piece'])) ?></b>
+        <?php if ($fx['piece10'] < $fx['piece'] - 0.5): ?><small><?= PARTNER_WHOLESALE ?>+ pieces in one order: <b>₹<?= h(number_format($fx['piece10'])) ?></b> each</small><?php endif; ?></div>
+        <div class="pt-price-rows"><span>1 T-shirt delivered in Kerala <b>₹<?= h(number_format($fx['total_kl'])) ?></b></span><span>Outside Kerala <b>₹<?= h(number_format($fx['total_out'])) ?></b></span></div></div>
+    </div>
+  </section>
+  <h2 class="pt-h2">T-shirts &amp; colours</h2>
+  <section class="pt-card pt-line">
+    <p><b><?= h($ed['product'] . ' · ' . $ed['gsm']) ?></b></p>
+    <div class="pt-optsed" data-optsed data-cat="<?= h(json_encode($cat, JSON_UNESCAPED_UNICODE)) ?>" data-main-key="<?= h($ed['gsm'] . '|' . $ed['product']) ?>" data-main-col="<?= h((string)$ed['color']) ?>"
+      data-sel="<?= h(json_encode(['colours' => (array)(design_extra($ed)['colours'] ?? []), 'more' => (array)(design_extra($ed)['options_more'] ?? [])], JSON_UNESCAPED_UNICODE)) ?>"></div>
+  </section>
+  <div class="pt-actions"><button class="pt-btn filled">Save</button><a class="pt-btn plain" href="designs.php">Cancel</a></div>
+</form>
+<script src="<?= h(asset('assets/partner_opts.js')) ?>"></script>
+<?php elseif ($showForm): ?>
 <form method="post" enctype="multipart/form-data" class="pt-newdesign pt-form-block" id="newDesign" data-catalog="<?= h(json_encode($cat, JSON_UNESCAPED_UNICODE)) ?>">
   <?= csrf_field() ?>
   <?php if ($errors): ?><div class="pt-note err" role="alert"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
@@ -80,6 +101,9 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <div class="pt-sub2">Colour</div>
     <div class="pt-sws" role="radiogroup" id="pdColors" data-color="<?= h($v['color']) ?>"><p class="pt-hint">Choose the T-shirt to see its colours.</p></div>
     <p class="pt-hint" id="pdSizes" hidden></p>
+    <?php $edOpts = $ed ? design_extra($ed) : []; ?>
+    <div class="pt-optsed" data-optsed data-cat="<?= h(json_encode($cat, JSON_UNESCAPED_UNICODE)) ?>" data-main-select="#pdTshirt" data-main-colour="[name=color]"
+      data-sel="<?= h(json_encode(['colours' => $_POST ? (array)($_POST['colours'] ?? []) : (array)($edOpts['colours'] ?? []), 'more' => $_POST ? array_values((array)($_POST['more'] ?? [])) : (array)($edOpts['options_more'] ?? [])], JSON_UNESCAPED_UNICODE)) ?>"></div>
     <div class="pt-sub2">Usual print <small>— filled in on new orders; you can change it on each order</small></div>
     <?php $uNow = $_POST ? array_intersect_key($_POST, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz'])) : ($ed ? partner_design_usual($ed) : []); ?>
     <?= partner_print_pickers('', $uNow) ?>
@@ -165,6 +189,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
 <script src="<?= h(asset('assets/studio/studio.js')) ?>"></script>
 <script src="<?= h(asset('assets/partner_upload.js')) ?>"></script>
 <script src="<?= h(asset('assets/partner_product.js')) ?>"></script>
+<script src="<?= h(asset('assets/partner_opts.js')) ?>"></script>
 <?php endif; ?>
 <?php if ($designs && !$ed): ?>
 <?php if ($showForm): ?><h2 class="pt-h2">Your products</h2><?php endif; ?>
@@ -212,10 +237,12 @@ if ($dPrice): ?>
       <?php if (isset($dPrice[(int)$d['id']])): $dp = $dPrice[(int)$d['id']]; ?><span class="pt-dprice">₹<?= h(number_format($dp['piece'])) ?> / T-shirt<?= !empty($dp['example']) ? ' (front A4)' : '' ?><?= $dp['piece10'] < $dp['piece'] - 0.5 ? ' · ₹' . h(number_format($dp['piece10'])) . ' at ' . PARTNER_WHOLESALE . '+' : '' ?></span><?php endif; ?>
       <span class="pt-dcard-go">Order ›</span>
     </a>
-    <div class="pt-dacts"><a class="pt-btn tinted pt-small" href="?edit=<?= (int)$d['id'] ?>">Edit</a>
+    <?php $dFixed = partner_design_fixed($d); ?>
+    <div class="pt-dacts"><a class="pt-btn tinted pt-small" href="?edit=<?= (int)$d['id'] ?>"><?= $dFixed ? 'Colours' : 'Edit' ?></a>
+    <?php if ($dFixed): ?><span class="pt-badge-looma">Made by Looma</span><?php else: ?>
     <form method="post" class="pt-del-mini" onsubmit="return confirm('Delete “' + <?= h(json_encode($d['name'])) ?> + '”? It goes from your products. Orders already sent are not changed.')">
       <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="design_id" value="<?= (int)$d['id'] ?>">
-      <button class="pt-btn plain pt-small pt-danger" aria-label="Delete <?= h($d['name']) ?>">Delete</button></form>
+      <button class="pt-btn plain pt-small pt-danger" aria-label="Delete <?= h($d['name']) ?>">Delete</button></form><?php endif; ?>
     <details class="pt-dlink"><summary><?= !empty($d['extra']['print_link']) ? '✓ Print file link' : '＋ Print file link' ?></summary>
       <form method="post" class="pt-dlink-f"><?= csrf_field() ?><input type="hidden" name="action" value="link"><input type="hidden" name="design_id" value="<?= (int)$d['id'] ?>">
         <input name="print_link" type="url" value="<?= h((string)($d['extra']['print_link'] ?? '')) ?>" placeholder="https://drive.google.com/…"><button class="pt-btn tinted pt-small">Save</button></form></details></div></div>

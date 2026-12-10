@@ -2,6 +2,7 @@
 // Saved designs: a product + print + mock-up images that staff can drop into any order in one tap.
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/orders.php';
+require_once __DIR__ . '/inc/partners.php';
 
 require_login();
 $canManage = cap('designs');
@@ -35,6 +36,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
     if ($name === '') {
         $errors[] = 'Give the design a name.';
     }
+    foreach ((array)($_POST['pm'] ?? []) as $pk => $pmv) {
+        if ($pmv === 'emb' && trim((string)($_POST['pst'][$pk] ?? '')) === '' && isset($printFields[$pk])) {
+            $errors[] = $printFields[$pk] . ': type the stitch count for embroidery (it fixes the price).';
+        }
+    }
     if (!isset(SLEEVE_SIDES[$_POST['sleeve_side'] ?? '']) && (trim((string)($_POST['sleeve_print'] ?? '')) !== '' || trim((string)($_POST['sleeve_size'] ?? '')) !== '')) {
         $errors[] = 'Sleeve print: choose left, right or both sleeves.';
     }
@@ -59,9 +65,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
         foreach ($itemCustom as $k => $f) {
             $extra[$k] = $f['type'] === 'checkbox' ? (!empty($_POST[$k]) ? '1' : '') : trim((string)($_POST[$k] ?? ''));
         }
-        // sleeve: which sleeve and how it is printed (DTF / embroidery)
+        // how each place is printed: DTF (by size) or embroidery (stitch count fixes the price); which sleeve
         $extra['sleeve_side'] = isset(SLEEVE_SIDES[$_POST['sleeve_side'] ?? '']) ? $_POST['sleeve_side'] : '';
-        $extra['sleeve_method'] = in_array($_POST['sleeve_method'] ?? '', SLEEVE_METHODS, true) ? $_POST['sleeve_method'] : 'dtf';
+        $spec = [];
+        foreach ($printFields as $k => $l) {
+            $m = ($_POST['pm'][$k] ?? 'dtf') === 'emb' ? 'emb' : 'dtf';
+            $st = max(0, (int)preg_replace('/\D/', '', (string)($_POST['pst'][$k] ?? '')));
+            if ($m === 'emb' || ($k === 'sleeve_print' && $extra['sleeve_side'] !== '')) {
+                $spec[$k] = ['m' => $m, 'st' => $m === 'emb' ? $st : 0] + ($k === 'sleeve_print' ? ['sd' => $extra['sleeve_side'], 'n' => $extra['sleeve_side'] === 'B' ? 2 : 1] : []);
+            }
+        }
+        $extra['print_spec'] = $spec;
+        $extra['sleeve_method'] = $spec['sleeve_print']['m'] ?? 'dtf';
+        // T-shirts and colours it comes in (partners order only these)
+        if (($row['product'] ?? '') !== '') {
+            [$extra['colours'], $extra['options_more']] = partner_options_in($_POST, $row['gsm'] . '|' . $row['product'], (string)$row['color']);
+        }
+        if (!$id) {
+            $extra['staff_made'] = 1; // made by Looma: a partner orders it as it is
+        }
         if ($id) { // keep what partners store on their products (print file link, Shopify colour names …)
             $old = json_decode((string)q('SELECT extra FROM designs WHERE id = ?', [$id])->fetchColumn() ?: '{}', true) ?: [];
             $extra = array_merge($old, $extra);
@@ -159,6 +181,9 @@ if ($editing):
       <div class="field"><span class="lbl">Color</span><select name="color" data-cat="color" data-value="<?= h($d['color']) ?>"><option value="<?= h($d['color']) ?>"><?= h($d['color'] ?: 'Select…') ?></option></select></div>
       <div class="field"><span class="lbl">Size</span><select name="size" data-cat="size" data-value="<?= h($d['size']) ?>"><option value="<?= h($d['size']) ?>"><?= h($d['size'] ?: 'Select…') ?></option></select></div>
     </div>
+    <div class="pt-optsed staff-opts" data-optsed data-cat="<?= h(json_encode(catalog(), JSON_UNESCAPED_UNICODE)) ?>" data-main-gsm="[name=gsm]" data-main-product="[name=product]" data-main-colour="[name=color]"
+      data-sel="<?= h(json_encode(['colours' => $_POST ? (array)($_POST['colours'] ?? []) : (array)($dExtra['colours'] ?? []), 'more' => $_POST ? array_values((array)($_POST['more'] ?? [])) : (array)($dExtra['options_more'] ?? [])], JSON_UNESCAPED_UNICODE)) ?>"></div>
+    <p class="hint">For partners: they can order this design only on these T-shirts and colours (any size). A design made here prints exactly as saved — partners cannot change it.</p>
   </section>
   <section class="panel">
     <h2>Mock-up images</h2>
@@ -187,8 +212,10 @@ if ($editing):
             <?php if ($k === 'sleeve_print'): $sdv = (string)($_POST['sleeve_side'] ?? ($dExtra['sleeve_side'] ?? '')); $smv = (string)($_POST['sleeve_method'] ?? ($dExtra['sleeve_method'] ?? 'dtf')); ?>
               <select name="sleeve_side" aria-label="Which sleeve"><option value="">No sleeve print</option>
                 <?php foreach (SLEEVE_SIDES as $sk => $sl): ?><option value="<?= $sk ?>" <?= $sdv === $sk ? 'selected' : '' ?>><?= h($sl) ?></option><?php endforeach; ?></select>
-              <select name="sleeve_method" aria-label="Sleeve print method"><?php foreach (SLEEVE_METHODS as $mk): ?><option value="<?= $mk ?>" <?= $smv === $mk ? 'selected' : '' ?>><?= h(PRINT_METHODS[$mk]) ?></option><?php endforeach; ?></select>
             <?php endif; ?>
+            <?php $dsp = (array)(($dExtra['print_spec'] ?? [])[$k] ?? []); $pmv = (string)($_POST['pm'][$k] ?? ($dsp['m'] ?? ($k === 'sleeve_print' ? ($dExtra['sleeve_method'] ?? 'dtf') : 'dtf'))); ?>
+            <select name="pm[<?= $k ?>]" aria-label="<?= h($l) ?> method" data-dpm><option value="dtf">DTF</option><option value="emb" <?= $pmv === 'emb' ? 'selected' : '' ?>>Embroidery</option></select>
+            <input name="pst[<?= $k ?>]" type="number" min="0" step="100" inputmode="numeric" class="pp-st-in" placeholder="Stitches" aria-label="<?= h($l) ?> stitches" value="<?= h((string)($_POST['pst'][$k] ?? (($dsp['st'] ?? 0) ?: ''))) ?>" <?= $pmv === 'emb' ? '' : 'hidden' ?>>
             <select name="<?= $sc ?>" class="pp-size" aria-label="<?= h($l) ?> size" data-other="1"><option value="">Print size…</option>
               <?php foreach ($sizes as $o): ?><option <?= $o === $cur ? 'selected' : '' ?>><?= h($o) ?></option><?php endforeach; ?>
               <?php if ($cur !== '' && !in_array($cur, $sizes, true)): ?><option selected><?= h($cur) ?></option><?php endif; ?>
@@ -228,6 +255,14 @@ if ($editing):
     <a class="btn ghost" href="designs.php">Cancel</a>
   </div>
 </form>
+<script src="<?= h(asset('assets/partner_opts.js')) ?>"></script>
+<script>
+// embroidery: the stitch count box shows (it fixes the price)
+document.addEventListener('change', function (e) {
+  if (!e.target.matches('[data-dpm]')) return;
+  var st = e.target.parentNode.querySelector('.pp-st-in'); if (st) { st.hidden = e.target.value !== 'emb'; if (!st.hidden) st.focus(); }
+});
+</script>
 <?php if ($id): ?>
 <form method="post" class="danger-zone" onsubmit="return confirm('Delete this design? Orders that already used it keep their mock-ups.');">
   <?= csrf_field() ?><input type="hidden" name="do" value="delete">

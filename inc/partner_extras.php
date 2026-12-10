@@ -89,6 +89,9 @@ function partner_item_price(array $p, string $gsm, string $product, int $designI
     $d = $designId ? partner_design_row($designId) : null;
     $u = $usual ?? ($d ? partner_design_usual($d) : []);
     $u = ['pf' => ($u['pf'] ?? '') !== '' ? $u['pf'] : 'A4', 'pb' => ($u['pb'] ?? '') !== '' ? $u['pb'] : 'none', 'sd' => $u['sd'] ?? '', 'sm' => $u['sm'] ?? '', 'ssz' => $u['ssz'] ?? '', 'pset' => 1];
+    if ($d && partner_design_fixed($d)) {
+        $u = ['pset' => 1, 'fixed' => 1]; // made by Looma: its saved print (DTF sizes, embroidery stitches)
+    }
     $it = ['design_id' => $designId, 'design' => '', 'gsm' => $gsm, 'product' => $product, 'color' => '', 'size' => '', 'qty' => 1, 'src' => 'new'] + $u;
     $row = [];
     foreach (['kl' => '682001', 'out' => '560001'] as $k => $pin) {
@@ -102,7 +105,7 @@ function partner_item_price(array $p, string $gsm, string $product, int $designI
         }
     }
     $row['piece'] = round($piece, 2);
-    $row['example'] = ($usual === null && (!$d || partner_design_usual($d)['pf'] === '')); // no usual print yet: priced as a front A4
+    $row['example'] = ($usual === null && (!$d || (!partner_design_fixed($d) && partner_design_usual($d)['pf'] === ''))); // no usual print yet: priced as a front A4
     // 10+ pieces in one order: wholesale price of one piece
     $it10 = ['qty' => PARTNER_WHOLESALE] + $it;
     $p10 = 0.0;

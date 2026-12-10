@@ -121,10 +121,11 @@ const IMG = __dirname + '/shots/partner-mock.png';
   await pick(t).then(() => t.click('#ptSend'));
   ok(await t.locator('[data-line].pt-bad').count() === 1 && /at least one size/.test(await t.locator('#ptCheck').innerText()), 'an incomplete line is marked before sending');
   await t.locator('[data-line] >> nth=1 >> [data-rm]').click();
-  await t.click('.pt-seg label:has([value=cod])'); await t.fill('[name=cod_amount]', '699'); await t.locator('label.pt-switch:has([name=urgent])').click();
+  await t.click('.pt-seg label:has([value=cod])'); await t.fill('[name=cod_amount]', '699');
+  ok(await t.locator('[name=urgent]').count() === 0, 'no “Urgent” switch — every order is treated as urgent');
   await pick(t).then(() => t.click('#ptSend')); await t.waitForLoadState();
   const po = sql("SELECT CONCAT_WS('|', id, ref, status, ship_phone, payment_type, cod_amount, urgent) FROM partner_orders WHERE partner_id = " + p1 + ' ORDER BY id DESC LIMIT 1').split('|');
-  ok(po[1] === 'TC-0001' && po[2] === 'new' && po[3] === '9446032140' && po[4] === 'cod' && po[5] === '699.00' && po[6] === '1', 'order sent: TC-0001, phone cleaned to 9446032140, COD 699, urgent: ' + po.join('|'));
+  ok(po[1] === 'TC-0001' && po[2] === 'new' && po[3] === '9446032140' && po[4] === 'cod' && po[5] === '699.00' && po[6] === '0', 'order sent: TC-0001, phone cleaned to 9446032140, COD 699, not marked urgent: ' + po.join('|'));
   ok(/Waiting for Looma/.test(await t.locator('.pt-head .pt-pill').innerText()), 'partner sees “Waiting for Looma”');
   // the same order again within a day: asks first
   await t.goto(U + 'partner/order.php?id=' + po[0] + '&edit=1'); // change while waiting
@@ -139,7 +140,7 @@ const IMG = __dirname + '/shots/partner-mock.png';
   ok(/Partner orders \(\d+\)/.test(await a.locator('body').textContent()), 'menu shows “Partner orders (n)”');
   await a.goto(U + 'partner_orders.php');
   const card = a.locator(`.po-card[data-po="${po[0]}"]`);
-  ok(/new design · check it/i.test(await card.innerText()) && /⚡ Urgent/i.test(await card.innerText()), 'Accept list: new-design flag and ⚡ Urgent shown');
+  ok(/new design · check it/i.test(await card.innerText()), 'Accept list: new-design flag shown');
   await card.locator('button:has-text("✓ Accept")').click(); await a.waitForLoadState();
   const oid = sql(`SELECT order_id FROM partner_orders WHERE id = ${po[0]} AND status = 'accepted'`);
   ok(+oid > 0, 'accepted → Looma order ' + oid);
@@ -147,7 +148,7 @@ const IMG = __dirname + '/shots/partner-mock.png';
   ok(row[0] === 'PTEST1' && row[1] === 'Test Crew' && row[2] === 'TC-0001' && row[3] === 'Yadhal' && row[4] === '9446032140' && row[5] === '678507' && row[6] === 'cod' && row[7] === '699.00' && row[8] === 'Test Crew Brand',
     'order: customer = partner, their ref, end-customer address, COD, partner brand on the label: ' + row.slice(0, 9).join('|'));
   ok(row[9] === '3' && row[10] === '2', 'items: 3 pieces in 2 sizes, design mock-up attached to both: ' + row[9] + '/' + row[10]);
-  ok(/URGENT/.test(sql(`SELECT notes FROM orders WHERE id = ${oid}`)) && /Landmark: Chulliyardam/.test(sql(`SELECT ship_address FROM orders WHERE id = ${oid}`)), 'urgent in the notes, landmark in the address');
+  ok(/Landmark: Chulliyardam/.test(sql(`SELECT ship_address FROM orders WHERE id = ${oid}`)), 'landmark in the address');
   ok(sql(`SELECT JSON_EXTRACT(extra, '$.partner_new') IS NULL FROM designs WHERE id = ${did}`) === '1', 'design no longer flagged new once accepted');
   // partner can no longer change it
   await t.goto(U + 'partner/order.php?id=' + po[0]);

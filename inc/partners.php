@@ -454,6 +454,13 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     if ($editId && !$old) {
         return [null, ['Product not found.']];
     }
+    if ($old && partner_design_fixed($old)) {
+        // made by Looma: the design and print stay; the partner only chooses the T-shirts and colours it is sold in
+        [$cols, $more] = partner_options_in($in, $old['gsm'] . '|' . $old['product'], (string)$old['color']);
+        $x = array_merge(design_extra($old), ['colours' => $cols, 'options_more' => $more]);
+        q('UPDATE designs SET extra = ?, updated_at = ? WHERE id = ?', [json_encode($x, JSON_UNESCAPED_UNICODE), now(), $editId]);
+        return [$editId, []];
+    }
     $name = mb_substr(trim((string)($in['name'] ?? '')), 0, 150);
     $note = mb_substr(trim((string)($in['note'] ?? '')), 0, 2000);
     $errors = [];
@@ -543,6 +550,7 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
         $x = array_merge($x, ['partner_note' => $note, 'print_link' => $link, 'partner_edited' => now(), 'partner_by' => $by]);
         unset($x['print_sizes']);
         $x = partner_usual_extra($x, $usual);
+        [$x['colours'], $x['options_more']] = partner_options_in($in, $tshirt, $color);
         q('UPDATE designs SET name = ?, gsm = ?, product = ?, color = ?, extra = ?, updated_at = ? WHERE id = ?',
             [$name, $gsm, $prod, $color, json_encode($x, JSON_UNESCAPED_UNICODE), now(), $editId]);
         partner_usual_save($editId, $usual, $neckOn, partner_brand_name($p));
@@ -555,6 +563,7 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
         }
     } else {
         $extra = partner_usual_extra(['partner' => $p['code'], 'partner_new' => 1, 'partner_note' => $note, 'partner_by' => $by, 'print_link' => $link], $usual);
+        [$extra['colours'], $extra['options_more']] = partner_options_in($in, $tshirt, $color);
         q('INSERT INTO designs (name, code, gsm, product, color, extra, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
             [$name, '', $gsm, $prod, $color, json_encode($extra, JSON_UNESCAPED_UNICODE), now()]);
         $id = (int)db()->lastInsertId();
@@ -597,7 +606,7 @@ function partner_print_clean(array $x, string $what): array
     }
     $sd = (string)($x['sd'] ?? '');
     $v['sd'] = isset(SLEEVE_SIDES[$sd]) ? $sd : '';
-    $v['sm'] = $v['sd'] !== '' && in_array($x['sm'] ?? '', SLEEVE_METHODS, true) ? (string)$x['sm'] : ($v['sd'] !== '' ? 'dtf' : '');
+    $v['sm'] = $v['sd'] !== '' ? 'dtf' : ''; // partners: sleeve prints are DTF (embroidery products are made by Looma)
     $ssz = trim((string)($x['ssz'] ?? ''));
     $v['ssz'] = $v['sm'] === 'dtf' && in_array($ssz, $ok, true) ? $ssz : '';
     if ($v['sm'] === 'dtf' && $v['ssz'] === '') {
@@ -626,6 +635,9 @@ function partner_size_full(string $key): string
  */
 function partner_item_print_fields(array $it, ?array $design = null): array
 {
+    if (!empty($it['fixed']) && $design) {
+        return design_print_item($design); // made by Looma: its print as saved (DTF sizes, embroidery stitches)
+    }
     $row = ['front_size' => partner_size_full((string)($it['pf'] ?? '')), 'back_size' => partner_size_full((string)($it['pb'] ?? '')),
         'sleeve_size' => partner_size_full((string)($it['ssz'] ?? '')), 'front_print' => '', 'back_print' => '', 'sleeve_print' => ''];
     foreach (['front_print' => 'pf', 'back_print' => 'pb'] as $k => $f) {
@@ -651,6 +663,10 @@ function partner_print_text(array $it): string
     if (empty($it['pset'])) {
         return '';
     }
+    if (!empty($it['fixed'])) {
+        $d = partner_design_row((int)($it['design_id'] ?? 0));
+        return $d ? design_print_text($d) : '';
+    }
     $lab = fn($k) => $k === 'none' || $k === '' ? '—' : (strtoupper($k) === 'LOGO' ? 'Pocket' : $k);
     if (($it['pf'] ?? '') === 'none' && ($it['pb'] ?? '') === 'none' && ($it['sd'] ?? '') === '') {
         return 'Plain T-shirt (no print)';
@@ -660,6 +676,123 @@ function partner_print_text(array $it): string
         $t .= ' · ' . SLEEVE_SIDES[$it['sd']] . ' ' . ($it['sm'] === 'emb' ? 'embroidery' : $lab((string)$it['ssz']));
     }
     return $t;
+}
+
+/** A saved design row (cached for one request), or null. */
+function partner_design_row(int $id): ?array
+{
+    static $c = [];
+    if (!$id) {
+        return null;
+    }
+    if (!array_key_exists($id, $c)) {
+        $c[$id] = q('SELECT * FROM designs WHERE id = ?', [$id])->fetch() ?: null;
+    }
+    return $c[$id];
+}
+
+/** Extra data of a design row as an array. */
+function design_extra(array $d): array
+{
+    return is_array($d['extra'] ?? null) ? $d['extra'] : (json_decode((string)($d['extra'] ?? '') ?: '{}', true) ?: []);
+}
+
+/**
+ * The T-shirts and colours a product can be ordered in: ['gsm|product' => [colours]] (an empty colour list = any colour
+ * of that T-shirt). The product's own T-shirt first. [] = not set (old products): anything.
+ */
+function partner_design_options(array $d): array
+{
+    if (($d['product'] ?? '') === '') {
+        return [];
+    }
+    $x = design_extra($d);
+    $cols = array_values(array_unique(array_filter(array_map('strval', (array)($x['colours'] ?? [])), 'strlen')));
+    if (!$cols && ($d['color'] ?? '') !== '') {
+        $cols = [(string)$d['color']];
+    }
+    $out = [$d['gsm'] . '|' . $d['product'] => $cols];
+    foreach ((array)($x['options_more'] ?? []) as $o) {
+        if (is_array($o) && ($o['tshirt'] ?? '') !== '') {
+            $out[(string)$o['tshirt']] = array_values(array_unique(array_merge($out[(string)$o['tshirt']] ?? [], array_map('strval', (array)($o['colours'] ?? [])))));
+        }
+    }
+    return $out;
+}
+
+/** Clean T-shirt + colour options from a form: main colours ('colours[]') and more T-shirts ('more[i][tshirt]', 'more[i][colours][]'). */
+function partner_options_in(array $in, string $mainKey, string $mainColour): array
+{
+    $cat = [];
+    foreach (catalog() as $g) {
+        foreach ($g['products'] as $pr) {
+            $cat[$g['gsm'] . '|' . $pr['name']] = array_column($pr['colors'], 'name');
+        }
+    }
+    $pick = fn(string $key, array $cols) => array_values(array_intersect($cat[$key] ?? [], array_map('strval', $cols)));
+    $main = $pick($mainKey, array_merge([$mainColour], (array)($in['colours'] ?? [])));
+    $more = [];
+    foreach ((array)($in['more'] ?? []) as $o) {
+        $k = (string)($o['tshirt'] ?? '');
+        if ($k !== '' && $k !== $mainKey && isset($cat[$k])) {
+            $c = $pick($k, (array)($o['colours'] ?? []));
+            if ($c) {
+                $more[$k] = ['tshirt' => $k, 'colours' => $c];
+            }
+        }
+    }
+    return [$main, array_values($more)];
+}
+
+/** A product Looma made for the partner (in Saved designs): its print is fixed — the partner orders it as it is. */
+function partner_design_fixed(array $d): bool
+{
+    $x = design_extra($d);
+    return !empty($x['staff_made']) || (!isset($x['partner']) && !isset($x['partner_by']));
+}
+
+/** A saved design's print as order item fields (places, sizes, print method / stitches, sleeve, neck label). */
+function design_print_item(array $d): array
+{
+    $x = design_extra($d);
+    $row = [];
+    foreach (PRINT_PLACES as $k => [, $sc]) {
+        $row[$k] = (string)($d[$k] ?? '');
+        $row[$sc] = (string)($d[$sc] ?? '');
+    }
+    $spec = is_array($x['print_spec'] ?? null) ? $x['print_spec'] : [];
+    if (!isset($spec['sleeve_print']) && isset(SLEEVE_SIDES[$x['sleeve_side'] ?? ''])) {
+        $spec['sleeve_print'] = ['m' => in_array($x['sleeve_method'] ?? '', SLEEVE_METHODS, true) ? $x['sleeve_method'] : 'dtf', 'sd' => $x['sleeve_side']];
+    }
+    $row['print_spec'] = json_encode($spec);
+    $row['neck_label_on'] = (int)($d['neck_label_on'] ?? 0);
+    $row['neck_label'] = (string)($d['neck_label'] ?? '');
+    $used = false;
+    foreach (print_spec($row) as $k => $sp) {
+        $used = $used || trim($row[$k]) !== '' || trim($row[PRINT_PLACES[$k][1]]) !== '' || $sp['m'] !== 'dtf' || $sp['st'] || $sp['sd'] !== '';
+    }
+    $row['plain'] = $used ? 0 : 1;
+    return $row;
+}
+
+/** “Front A4 · Back embroidery 8,000 stitches · Both sleeves Pocket” for a saved design's print. */
+function design_print_text(array $d): string
+{
+    $row = design_print_item($d);
+    $out = [];
+    foreach (print_spec($row) as $k => $sp) {
+        $size = trim((string)strtok($row[PRINT_PLACES[$k][1]] . ' ', '('));
+        $size = strtoupper($size) === 'LOGO' ? 'Pocket' : $size;
+        if (trim($row[$k]) === '' && $size === '' && $sp['m'] === 'dtf' && !$sp['st'] && $sp['sd'] === '') {
+            continue;
+        }
+        $place = $sp['sd'] !== '' ? SLEEVE_SIDES[$sp['sd']] : str_replace(' print', '', PRINT_PLACES[$k][0]);
+        $out[] = $place . ' ' . ($sp['m'] === 'emb' ? 'embroidery' . ($sp['st'] ? ' ' . number_format($sp['st']) . ' stitches' : '') : trim(($sp['m'] !== 'dtf' ? PRINT_METHODS[$sp['m']] . ' ' : '') . $size));
+    }
+    if ($row['neck_label_on']) {
+        $out[] = 'Neck label';
+    }
+    return $out ? implode(' · ', $out) : 'Plain T-shirt (no print)';
 }
 
 /** How a print size reads for partners: “Logo” is their pocket print. */
@@ -727,6 +860,9 @@ function partner_delete_product(array $pu, int $designId): ?string
     $d = partner_design($p, $designId);
     if (!$d) {
         return 'Product not found.';
+    }
+    if (partner_design_fixed($d)) {
+        return '“' . $d['name'] . '” was made for you by Looma — ask Looma to remove or change it.';
     }
     foreach (q("SELECT ref, items FROM partner_orders WHERE partner_id = ? AND status = 'new'", [$p['id']])->fetchAll() as $po) {
         foreach (json_decode($po['items'] ?: '[]', true) ?: [] as $it) {
@@ -980,8 +1116,22 @@ function partner_order_clean(array $p, array $in): array
         $src = in_array($it['src'] ?? 'new', ['new', 'return', 'blank'], true) ? (string)($it['src'] ?? 'new') : 'new';
         // Print sizes are chosen on every order (front / back / sleeve) — never assumed. From returns: already printed.
         $pv = [];
-        if ($src !== 'return') {
-            [$pv, $pe] = partner_print_clean($it, (string)($it['line_label'] ?? 'T-shirt ' . (int)($it['line'] ?? $n)));
+        $lineName = (string)($it['line_label'] ?? 'T-shirt ' . (int)($it['line'] ?? $n));
+        if (isset($designs[$did])) {
+            // only the T-shirts and colours the product is made in
+            $opts = partner_design_options($designs[$did]);
+            if ($opts && $src !== 'return') {
+                if (!array_key_exists($gsm . '|' . $prod, $opts)) {
+                    $e[] = $lineName . ': “' . $designs[$did]['name'] . '” is not made on this T-shirt.';
+                } elseif ($opts[$gsm . '|' . $prod] && !in_array($color, $opts[$gsm . '|' . $prod], true)) {
+                    $e[] = $lineName . ': “' . $designs[$did]['name'] . '” comes in ' . implode(', ', $opts[$gsm . '|' . $prod]) . ' — not ' . ($color !== '' ? $color : 'this colour') . '.';
+                }
+            }
+        }
+        if ($src !== 'return' && isset($designs[$did]) && partner_design_fixed($designs[$did])) {
+            $pv = ['pset' => 1, 'fixed' => 1]; // made by Looma: printed as it is
+        } elseif ($src !== 'return') {
+            [$pv, $pe] = partner_print_clean($it, $lineName);
             foreach ($pe as $x) {
                 $e[] = $x;
             }
