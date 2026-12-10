@@ -136,7 +136,7 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   await t.goto(U + 'partner/order.php?id=' + po2);
   ok(/Cancelled/.test(await t.locator('main').innerText()) && /Cancelled by Looma/.test(await t.locator('main').innerText()), 'partner sees “Cancelled — Cancelled by Looma”');
   await t.goto(U + 'partner/money.php');
-  ok(/order cancelled — not charged/.test(await t.locator('#statement ~ .pt-list, .pt-list').last().innerText()), 'Money statement: “order cancelled — not charged”');
+  ok(/order cancelled — not charged/.test(await t.locator('[data-panel=statement] .pt-list').last().innerText()), 'Money statement: “order cancelled — not charged”');
   // a shipped order deleted: the charge stays
   await a.goto(U + 'order.php?id=' + oid1); a.once('dialog', d => d.accept());
   await Promise.all([a.waitForNavigation(), a.click('.danger-zone button')]);

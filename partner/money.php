@@ -29,10 +29,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $err = partner_payout_request($pu, (float)str_replace([',', '₹', ' '], '', (string)($_POST['amount'] ?? '')), (string)($_POST['note'] ?? ''));
         if (!$err) {
             flash('Payout asked. Looma will transfer it and it shows below.');
-            redirect('partner/money.php');
+            redirect('partner/money.php?v=payout');
         }
         $errors[] = $err;
     }
+}
+// Recharge on the Money page; Get COD money and Statement each on their own page (money.php?v=…)
+$view = in_array($_GET['v'] ?? '', ['payout', 'statement'], true) ? $_GET['v'] : 'recharge';
+if ($view === 'recharge' && ($_POST['action'] ?? '') === 'payout') {
+    $view = 'payout';
 }
 $a = partner_account($p);
 $rows = partner_statement((int)$p['id'], 100);
@@ -77,10 +82,12 @@ if (partner_prepays($p)) {
         $suggest = (string)partner_round_up($allNeed);
     }
 }
-partner_head('Money', 'money', $pu);
+$vTitle = ['recharge' => 'Money', 'payout' => 'Get COD money', 'statement' => 'Statement'][$view];
+partner_head($vTitle, 'money', $pu);
 ?>
-<a class="pt-back" href="<?= h(base_url('partner/index.php')) ?>">‹ Home</a>
-<h1 class="pt-title">Money</h1>
+<?php if ($view === 'recharge'): ?><a class="pt-back" href="<?= h(base_url('partner/index.php')) ?>">‹ Home</a>
+<?php else: ?><a class="pt-back" href="<?= h(base_url('partner/money.php')) ?>">‹ Money</a><?php endif; ?>
+<h1 class="pt-title"><?= h($vTitle) ?></h1>
 <?php if ($errors): ?><div class="pt-note err" role="alert"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
 
 <section class="pt-card pt-balance <?= $a['balance'] < 0 ? 'neg' : '' ?>">
@@ -92,14 +99,16 @@ partner_head('Money', 'money', $pu);
   <?php if ($a['pending_in'] > 0): ?><span class="pt-sub">⏳ ₹<?= h(inr_number($a['pending_in'], 2)) ?> you paid is waiting for Looma to confirm.</span><?php endif; ?>
 </section>
 
+<?php if ($view === 'recharge'): ?>
 <nav class="pt-acts" aria-label="What you can do">
-  <a href="#recharge"><span aria-hidden="true">👛</span><b><?= partner_prepays($p) ? 'Recharge wallet' : 'Pay Looma' ?></b><small>Scan the QR, send the screenshot</small></a>
-  <a href="#payout"><span aria-hidden="true">💸</span><b>Get COD money</b><small><?= $a['cod_available'] > 0 ? '₹' . h(inr_number($a['cod_available'], 2)) . ' ready' : 'Nothing to pay out yet' ?></small></a>
-  <a href="#statement"><span aria-hidden="true">🧾</span><b>Statement</b><small>Every order and payment</small></a>
-  <a href="<?= h(base_url('partner/index.php')) ?>#export"><span aria-hidden="true">⬇️</span><b>Excel</b><small>Download your orders</small></a>
+  <a href="<?= h(base_url('partner/money.php')) ?>#recharge"><span aria-hidden="true">👛</span><b><?= partner_prepays($p) ? 'Recharge wallet' : 'Pay Looma' ?></b><small>Scan the QR, send the screenshot</small></a>
+  <a href="<?= h(base_url('partner/money.php?v=payout')) ?>"><span aria-hidden="true">💸</span><b>Get COD money</b><small><?= $a['cod_available'] > 0 ? '₹' . h(inr_number($a['cod_available'], 2)) . ' ready' : 'Nothing to pay out yet' ?></small></a>
+  <a href="<?= h(base_url('partner/money.php?v=statement')) ?>"><span aria-hidden="true">🧾</span><b>Statement</b><small>Every order and payment</small></a>
+  <a href="<?= h(base_url('partner/excel.php')) ?>"><span aria-hidden="true">⬇️</span><b>Excel</b><small>Download your orders</small></a>
 </nav>
+<?php endif; ?>
 
-<div class="pt-cols"><div class="pt-col">
+<div class="pt-mpanels"><section class="pt-mpanel" data-panel="recharge"<?= $view !== 'recharge' ? ' hidden' : '' ?>>
 <?php if ($waiting && !$poFor): ?>
 <h2 class="pt-h2">Waiting for your recharge</h2>
 <section class="pt-card pt-list">
@@ -155,8 +164,8 @@ partner_head('Money', 'money', $pu);
 <script>(function () { var f = document.getElementById('ptPayForm'), a = f.elements.amount, o = f.querySelector('[data-payamt]');
   if (o) a.addEventListener('input', function () { o.textContent = '₹' + (a.value || 0); }); })();</script>
 
-</div><div class="pt-col">
-<h2 class="pt-h2" id="payout">Get your COD money</h2>
+</section><section class="pt-mpanel" data-panel="payout"<?= $view !== 'payout' ? ' hidden' : '' ?>>
+<?php if ($view !== 'payout'): ?><h2 class="pt-h2" id="payout">Get your COD money</h2><?php endif; ?>
 <?php if ($a['cod_available'] > 0): ?>
   <form method="post" class="pt-form-block"><?= csrf_field() ?><input type="hidden" name="action" value="payout">
     <p class="pt-sub">₹<?= h(inr_number($a['cod_available'], 2)) ?> of cash-on-delivery money is ready. Looma transfers it to you — or keep it here for your next orders.</p>
@@ -170,7 +179,8 @@ partner_head('Money', 'money', $pu);
   <?php if ($a['available'] > 0): ?><p class="pt-sub">The ₹<?= h(inr_number($a['available'], 2)) ?> in your wallet is for your orders. Need it back? Message Looma on WhatsApp.</p><?php endif; ?>
 <?php endif; ?>
 
-<div class="pt-head"><h2 class="pt-h2" id="statement">Statement</h2><a class="pt-btn tinted pt-small" href="<?= h(base_url('partner/statement.php')) ?>">🧾 Monthly · PDF</a></div>
+</section><section class="pt-mpanel" data-panel="statement"<?= $view !== 'statement' ? ' hidden' : '' ?>>
+<div class="pt-head"><h2 class="pt-h2" id="statement"><?= $view === 'statement' ? 'Every order and payment' : 'Statement' ?></h2><a class="pt-btn tinted pt-small" href="<?= h(base_url('partner/statement.php')) ?>">🧾 Monthly · PDF</a></div>
 <?php if (!$rows): ?><p class="pt-sub">Nothing yet.</p><?php else: ?>
 <section class="pt-card pt-list">
   <?php foreach ($rows as $l): $in = in_array($l['kind'], LEDGER_IN, true); ?>
@@ -182,6 +192,6 @@ partner_head('Money', 'money', $pu);
   <?php endforeach; ?>
 </section>
 <?php endif; ?>
-</div></div>
+</section></div>
 
 <?php partner_foot(); ?>

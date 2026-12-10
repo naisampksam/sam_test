@@ -96,7 +96,7 @@ $first = explode(' ', trim((string)($pu['name'] ?: $pu['username'])))[0];
     <a class="main" href="<?= h(base_url('partner/order.php?new=1')) ?>"><i aria-hidden="true">＋</i>New order</a>
     <a href="<?= h(base_url('partner/designs.php')) ?>"><i aria-hidden="true">👕</i>Products</a>
     <a href="<?= h(base_url('partner/money.php')) ?>"><i aria-hidden="true">👛</i>Money</a>
-    <a href="#export" data-open-export><i aria-hidden="true">📊</i>Excel</a>
+    <a href="<?= h(base_url('partner/excel.php')) ?>"><i aria-hidden="true">📊</i>Excel</a>
   </nav>
 </section>
 <?php
@@ -186,13 +186,5 @@ if ($doneN < count($steps)): ?>
   <?php if ($page < $pages): ?><a class="pt-btn tinted" href="?<?= h(http_build_query(['tab' => $tab, 'q' => $qtext, 'page' => $page + 1])) ?>">Older ›</a><?php endif; ?>
 </nav>
 <?php endif; ?>
-<details class="pt-more pt-export" id="export"><summary>⬇ Download orders (Excel)</summary>
-  <form method="get" action="<?= h(base_url('partner/export.php')) ?>" class="pt-form-block">
-    <div class="pt-card pt-fields">
-      <label><span>From</span><input type="date" name="from" value="<?= h(date('Y-m-d', strtotime('-30 days'))) ?>"></label>
-      <label><span>To</span><input type="date" name="to" value="<?= h(today()) ?>"></label>
-    </div>
-    <button class="pt-btn tinted wide">Download</button></form></details>
 </div>
-<script>document.querySelector('[data-open-export]').addEventListener('click', function () { var d = document.getElementById('export'); d.open = true; setTimeout(function () { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 0); });</script>
 <?php partner_foot(); ?>

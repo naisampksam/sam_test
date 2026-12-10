@@ -122,13 +122,24 @@ const CSV = __dirname + '/shots/pux-bulk.csv';
   // 6. COD money: wallet money is not paid out
   sql(`UPDATE partner_ledger SET status = 'ok' WHERE partner_id = ${pid}`);
   await t.goto(U + 'partner/money.php');
-  ok(/Nothing to pay out yet/.test(await t.locator('.pt-acts a[href="#payout"]').innerText()) && await t.locator('button:has-text("Ask for payout")').count() === 0, 'wallet money only: “Get COD money — nothing to pay out”, no payout form');
-  ok(/in your wallet is for your orders/.test(await t.locator('#payout ~ .pt-sub, #payout + .pt-sub').allInnerTexts().then(x => x.join(' '))), '…“the money in your wallet is for your orders”');
+  ok(/Nothing to pay out yet/.test(await t.locator('.pt-acts a[href*="v=payout"]').innerText()) && await t.locator('button:has-text("Ask for payout")').count() === 0, 'wallet money only: “Get COD money — nothing to pay out”, no payout form');
+  ok(/in your wallet is for your orders/.test(await t.locator('[data-panel=payout] .pt-sub').allInnerTexts().then(x => x.join(' '))), '…“the money in your wallet is for your orders”');
   const err = execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; require "${ROOT}/inc/partners.php"; require "${ROOT}/inc/partner_money.php"; $u = q("SELECT * FROM partner_users WHERE username = ?", ["uxboss"])->fetch(); $u["partner"] = partner_by_id(${pid}); echo partner_payout_request($u, 100, "x");'`).toString();
   ok(/Only cash-on-delivery money/.test(err), 'a payout of wallet money is refused');
   sql(`INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_at) VALUES (${pid}, 'cod', 300, 'ok', 'ux cod', NOW())`);
   await t.reload();
-  ok(/₹300\.00 ready/.test(await t.locator('.pt-acts a[href="#payout"]').innerText()) && await t.locator('#payout + form [name=amount]').inputValue() === '300', 'COD received ₹300 → “₹300 ready”, payout form with ₹300');
+  ok(/₹300\.00 ready/.test(await t.locator('.pt-acts a[href*="v=payout"]').innerText()) && await t.locator('[data-panel=payout] form [name=amount]').inputValue() === '300', 'COD received ₹300 → “₹300 ready”, payout form with ₹300');
+
+  // Money: Get COD money, Statement and Excel each open their own page (with ‹ Money)
+  await t.goto(U + 'partner/money.php');
+  for (const [sel, title] of [['.pt-acts a[href*="v=payout"]', 'Get COD money'], ['.pt-acts a[href*="v=statement"]', 'Statement'], ['.pt-acts a[href*="excel.php"]', 'Download orders']]) {
+    await t.goto(U + 'partner/money.php'); await Promise.all([t.waitForNavigation(), t.click(sel)]);
+    ok((await t.locator('h1.pt-title').innerText()) === title && /‹ Money/.test(await t.locator('.pt-back').innerText()) && await t.locator('.pt-acts').count() === 0, `Money → “${title}” opens its own page with ‹ Money`);
+  }
+  await t.click('.pt-chipbtn:has-text("Last month")');
+  const lm = await t.inputValue('[name=from]');
+  const dl = await Promise.all([t.waitForEvent('download'), t.click('button:has-text("Download Excel")')]).then(r => r[0]).catch(() => null);
+  ok(/-\d{2}-01$/.test(lm) && dl && /orders-.*\.csv$/.test(dl.suggestedFilename()), 'Excel page: “Last month” fills the dates, Download gives the file ' + (dl ? dl.suggestedFilename() : ''));
 
   // 7. Products search
   for (let i = 1; i <= 5; i++) sql(`INSERT IGNORE INTO design_customers (design_id, customer_code, created_at) SELECT d.id, 'PUX1', NOW() FROM designs d JOIN design_customers dc ON dc.design_id = d.id WHERE dc.customer_code = 'PTEST1' AND d.active = 1 ORDER BY d.id LIMIT ${i}`);

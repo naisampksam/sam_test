@@ -14,7 +14,7 @@ $money = fn(float $v) => ($v < 0 ? '−' : '') . '₹' . inr_number(abs($v), 2);
 
 partner_head('Statement ' . date('M Y', strtotime($ym . '-01')), 'money', $pu);
 ?>
-<a class="pt-back pt-noprint" href="<?= h(base_url('partner/money.php#statement')) ?>">‹ Money</a>
+<a class="pt-back pt-noprint" href="<?= h(base_url('partner/money.php?v=statement')) ?>">‹ Statement</a>
 <div class="pt-head pt-noprint"><h1 class="pt-title">Monthly statement</h1>
   <button type="button" class="pt-btn filled pt-small" onclick="window.print()">🖨 Print / Save PDF</button></div>
 <form method="get" class="pt-noprint pt-st-pick"><label><span class="pt-sub">Month</span>

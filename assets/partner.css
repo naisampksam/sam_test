@@ -1167,3 +1167,11 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-dock-sum { display: grid; gap: 1px; }
 .pt-dock-sum b { font-size: 15px; color: var(--text); }
 .pt-dock-sum b:empty { display: none; }
+
+/* Excel page: quick periods */
+.pt-xpre { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.pt-chipbtn { font: inherit; font-size: 15px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); cursor: pointer; min-height: 40px; }
+.pt-chipbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.pt-xdates { grid-template-columns: 1fr 1fr; }
+.pt-xpage .pt-btn.wide { margin-top: 12px; }
+.pt-mpanels { margin-top: 14px; }
