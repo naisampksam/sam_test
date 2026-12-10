@@ -117,7 +117,9 @@ const vapidOk = auth => {
   // orders waiting to ship (over 24 h, not shipped): a notification with the number for the production team
   sql(`DELETE FROM push_subs WHERE user_id IN (${rahulId}, ${anuId})`);
   await post(r, { do: 'subscribe', sub: JSON.stringify(phone.sub) });
-  const waiting = () => +sql("SELECT COUNT(*) FROM orders WHERE deleted_at IS NULL AND shipped = 0 AND created_at <= NOW() - INTERVAL 24 HOUR");
+  // the app's clock (India time, like created_at), not the database server's NOW()
+  const ago24 = () => { const d = new Date(Date.now() - 24 * 3600e3); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+  const waiting = () => +sql(`SELECT COUNT(*) FROM orders WHERE deleted_at IS NULL AND shipped = 0 AND created_at <= '${ago24()}'`);
   const mkOrder = h => sql(`INSERT INTO orders (customer_id, due_date, created_at) VALUES ('SHIPTEST', CURDATE(), NOW() - INTERVAL ${h} HOUR); SELECT LAST_INSERT_ID()`);
   sql("REPLACE INTO settings (k, v) VALUES ('backup_cron_key', 'testkey'), ('ship_alert_last', '0'), ('ship_alert_at', '2000-01-01 00:00:00')");
   mkOrder(30); mkOrder(2);
