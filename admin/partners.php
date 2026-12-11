@@ -398,7 +398,7 @@ $portal = partner_portal_url();
       <li><b>Create webhook</b> → Event: <b>Order creation</b> · Format: <b>JSON</b> · URL: the webhook address above → Save.</li>
       <li>Again: <b>Create webhook</b> → Event: <b>Order cancellation</b> · same URL → Save.</li>
       <li>Copy the line “Your webhooks will be signed with <b>…</b>” code and send it to Looma (it only proves the orders come from their shop).</li>
-      <li>Optional test: on the webhook, “Send test notification” — it shows up in Partner orders.</li>
+      <li>Test: place a real order in their store (COD or a 100% discount code) — it shows up in Partner orders. Shopify’s “Send test notification” only checks the connection (its sample order is a cancelled one).</li>
     </ol></details>
   <?php $links = q('SELECT l.*, d.name AS design FROM shop_links l LEFT JOIN designs d ON d.id = l.design_id WHERE l.partner_id = ? ORDER BY l.title', [$id])->fetchAll(); if ($links): ?>
     <h3>Linked Shopify products</h3>

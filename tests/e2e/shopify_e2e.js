@@ -61,8 +61,11 @@ const SECRET = 'shpss_test_secret_0123456789abcdef';
   ok(r1[0] === 200 && r1[1] === 'created OC2701', 'signed Shopify order → created OC2701');
   ok((await send(order(2701)))[1] === 'duplicate', 'same order sent again → ignored');
   ok((await send(order(2650)))[1] === 'ignored: before 2700', 'order before the start number → ignored');
+  ok((await send(order(9999, { id: 820982911946154508, name: '#9999', email: 'jon@example.com', cancelled_at: '2021-12-31T19:00:00-05:00' })))[1] === 'test ok'
+    && sql(`SELECT COUNT(*) FROM partner_orders WHERE partner_id = ${pid} AND ref = '9999'`) === '0', 'Shopify’s “Send test notification” (sample order #9999, cancelled) → “test received”, no order made');
   await a.goto(U + 'admin/partners.php?id=' + pid + '&t=shopify');
   const slog = await a.locator('.pm-shoplog').innerText();
+  ok(/Shopify test received/.test(await a.locator('.pm-shoplog').innerText()), 'Shopify tab: “✓ Shopify test received — the connection works”');
   ok(/#OC2650[\s\S]*before “Start from order no\.” \(2700\)/.test(slog) && /Already here/.test(slog) && /✓ Order added/.test(slog) && /signing key does not match/.test(slog),
     'Shopify tab lists each message and what Looma did (added, already here, before the start number, wrong key)');
   const po = sql("SELECT CONCAT_WS('|', id, ship_name, ship_phone, ship_pincode, landmark, payment_type, cod_amount, urgent, source) FROM partner_orders WHERE ref = 'OC2701' AND partner_id = " + pid).split('|');

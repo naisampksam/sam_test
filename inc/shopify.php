@@ -238,6 +238,7 @@ function shop_log_rows(array $p): array
             $r === 'cancel flagged' => ['✓ Cancelled in Shopify after accepting — shown as a change request', true],
             str_starts_with($r, 'cancelled:') => ['Cancelled in Shopify — that order was not here, nothing to do', true],
             str_starts_with($r, 'ignored: before') => ['Skipped: order number is before “Start from order no.” (' . trim(substr($r, 15)) . ')', false],
+            $r === 'test ok' => ['✓ Shopify test received — the connection works. Shopify’s sample order is a cancelled one, so no order is made: place a real order to test', true],
             $r === 'ignored: cancelled' => ['Skipped: the order was already cancelled', false],
             $r === 'bad key' => ['✗ Refused: the signing key does not match — copy it again from Shopify and Save', false],
             $r === 'error' => ['✗ Could not save it — Shopify will send it again later', false],
@@ -278,6 +279,10 @@ function shop_receive(array $p, string $topic, array $j): string
         return 'ignored: ' . $topic;
     }
     if (!empty($j['cancelled_at'])) {
+        // Shopify's “Send test notification” sends its sample order #9999, which is already cancelled: the connection works
+        if ((string)($j['id'] ?? '') === '820982911946154508' || ((string)($j['name'] ?? '') === '#9999' && str_ends_with((string)($j['email'] ?? ''), '@example.com'))) {
+            return 'test ok';
+        }
         return 'ignored: cancelled';
     }
     $no = isset($j['order_number']) ? (int)$j['order_number'] : null;
