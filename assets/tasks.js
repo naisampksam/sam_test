@@ -435,6 +435,86 @@
     return dir < 0 ? r.top - box.top < lh * 0.8 : box.bottom - r.bottom < lh * 0.8;
   }
 
+  // ---------------------------------------------------------------- select every line (copy / cut / delete the whole page)
+  // Each line is its own text box, so the browser's Ctrl+A stops at one line: a second Ctrl+A (or ⋯ → Select all)
+  // selects the whole page. Then Ctrl+C / Ctrl+X / Delete — or the buttons in the bar — work on all of it.
+  var allSel = false, selBar = null;
+  function pageText() {
+    var n = 0;
+    return blocks.map(function (b) {
+      if (b.type === 'image') return '';
+      if (b.type === 'divider') return '---';
+      n = b.type === 'number' ? n + 1 : 0;
+      var pre = { h1: '# ', h2: '## ', h3: '### ', bullet: '• ', todo: b.checked ? '[x] ' : '[ ] ', quote: '> ' }[b.type] || (b.type === 'number' ? n + '. ' : '');
+      return '    '.repeat(b.props.ind || 0) + pre + textOf((b.html || '').replace(/<br\s*\/?>/gi, '<br>'));
+    }).filter(function (l, i, a) { return l !== '' || (i > 0 && a[i - 1] !== ''); }).join('\n').trim();
+  }
+  function pageHtml() {
+    return blocks.map(function (b) {
+      if (b.type === 'image') return '';
+      if (b.type === 'divider') return '<hr>';
+      var tag = { h1: 'h1', h2: 'h2', h3: 'h3', quote: 'blockquote', bullet: 'li', number: 'li' }[b.type] || 'p';
+      return '<' + tag + '>' + (b.type === 'todo' ? (b.checked ? '☑ ' : '☐ ') : '') + (b.html || '') + '</' + tag + '>';
+    }).join('');
+  }
+  function copyText(t, html) {
+    var done = function () { flashMsg('Copied the whole page.'); };
+    if (navigator.clipboard && window.ClipboardItem && html) {
+      navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([t], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]).then(done, function () { copyPlain(t, done); });
+    } else copyPlain(t, done);
+  }
+  function copyPlain(t, done) {
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(done, function () {
+      var ta = el('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, t.length); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove();
+      if (ok) done(); else prompt('Copy the page:', t);
+    });
+  }
+  function selectAll(on) {
+    allSel = on; ed.classList.toggle('np-allsel', on);
+    if (on) {
+      if (document.activeElement && ed.contains(document.activeElement)) document.activeElement.blur();
+      window.getSelection().removeAllRanges();
+      if (!selBar) {
+        selBar = el('div', 'np-selbar', '<span>All ' + '<b></b> lines selected</span><button type="button" data-sa="copy">📋 Copy</button>'
+          + (D.canEdit === false ? '' : '<button type="button" data-sa="cut">✂ Cut</button><button type="button" data-sa="del" class="danger-text">🗑 Delete all</button>')
+          + '<button type="button" data-sa="x" aria-label="Cancel">✕</button>');
+        document.body.appendChild(selBar);
+        selBar.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep the selection when a button is pressed
+        selBar.addEventListener('click', function (e) { var k = e.target.closest('[data-sa]'); if (k) selAct(k.dataset.sa); });
+      }
+      selBar.querySelector('b').textContent = blocks.filter(function (b) { return b.type !== 'image'; }).length;
+      selBar.hidden = false;
+    } else if (selBar) selBar.hidden = true;
+  }
+  function clearAll() {
+    blocks.slice().forEach(function (b) { removeBlock(b.id); });
+    if (blocks[0]) focusBlock(blocks[0].id, false);
+  }
+  function selAct(k) {
+    if (k === 'copy') { copyText(pageText(), pageHtml()); selectAll(false); }
+    if (k === 'cut') { copyText(pageText(), pageHtml()); clearAll(); selectAll(false); }
+    if (k === 'del') { if (confirm('Delete everything on this page?')) { clearAll(); } selectAll(false); }
+    if (k === 'x') selectAll(false);
+  }
+  ed.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'a') return;
+    var tx = e.target.closest('.nb-text'); if (!tx) return;
+    var s = window.getSelection(), whole = !tx.textContent.length || (s.rangeCount && s.toString().length >= tx.textContent.length);
+    if (whole) { e.preventDefault(); selectAll(true); } // second Ctrl+A (or on an empty line): the whole page
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (!allSel) return;
+    var k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && (k === 'c' || k === 'x')) { e.preventDefault(); selAct(k === 'c' ? 'copy' : 'cut'); return; }
+    if ((e.ctrlKey || e.metaKey) && k === 'a') { e.preventDefault(); return; }
+    if (k === 'backspace' || k === 'delete') { e.preventDefault(); selAct('del'); return; }
+    if (k === 'escape' || (!e.ctrlKey && !e.metaKey && k.length === 1)) selectAll(false);
+  });
+  document.addEventListener('copy', function (e) { if (allSel && e.clipboardData) { e.preventDefault(); e.clipboardData.setData('text/plain', pageText()); e.clipboardData.setData('text/html', pageHtml()); flashMsg('Copied the whole page.'); selectAll(false); } });
+  document.addEventListener('mousedown', function (e) { if (allSel && !(selBar && selBar.contains(e.target))) selectAll(false); });
+  document.addEventListener('touchstart', function (e) { if (allSel && !(selBar && selBar.contains(e.target))) selectAll(false); }, { passive: true });
+
   // Paste: plain text; several lines become several lines (blocks); a picture is attached to the line.
   ed.addEventListener('paste', function (e) {
     var tx = e.target.closest('.nb-text'); if (!tx) return;
@@ -800,6 +880,8 @@
     if (k === 'icon') emojiPick(b, function (em) { saveProp('icon', em).then(function () { location.reload(); }); });
     if (k === 'copylink') { (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(function () { flashMsg('Link copied.'); }, function () { prompt('Copy this link:', location.href); }); }
     if (k === 'print') { save().then(function () { window.print(); }); }
+    if (k === 'copyall') { b.closest('details') && b.closest('details').removeAttribute('open'); copyText(pageText(), pageHtml()); }
+    if (k === 'selectall') { b.closest('details') && b.closest('details').removeAttribute('open'); selectAll(true); }
   });
 
   // Someone else editing at the same time: check now and then (only when nothing is waiting to be saved here).

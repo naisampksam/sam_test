@@ -36,8 +36,9 @@ const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/');
   const reel = sql("SELECT id FROM tasks WHERE title LIKE 'Reel:%' LIMIT 1");
   await a.goto(U + 'tasks.php?id=' + reel); await a.click('text=↻ Give again'); await a.waitForLoadState();
   ok(await a.inputValue('[name=title]') === 'Reel: new Acid Wash drop' && await a.inputValue('[name=platform]') === 'Instagram Reel', 'Give again pre-fills the form');
+  const reelsBefore = +sql("SELECT COUNT(*) FROM tasks WHERE title='Reel: new Acid Wash drop'");
   await a.fill('[name=due_date]', '2026-10-25'); await a.click('.task-form button.primary'); await a.waitForLoadState();
-  ok(sql("SELECT COUNT(*) FROM tasks WHERE title='Reel: new Acid Wash drop'") === '2', 'second reel task created');
+  ok(+sql("SELECT COUNT(*) FROM tasks WHERE title='Reel: new Acid Wash drop'") === reelsBefore + 1, 'second reel task created');
   // manager (anu, can give tasks) cannot see admin's task
   const n = await login('anu', 'pass1234');
   await n.goto(U + 'tasks.php');

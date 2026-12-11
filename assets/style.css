@@ -1947,3 +1947,19 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
 .pm-paybank { font-size: .9rem; padding: 8px 10px; border-radius: 10px; background: var(--surface-2, #f3f4f6); overflow-wrap: anywhere; }
 .pm-checkacts { margin-top: auto; }
 @media (max-width: 520px) { .pm-checks { grid-template-columns: 1fr; } .pm-checks .pm-row.pm-check { grid-template-columns: 88px minmax(0, 1fr); } .pm-shot img { width: 88px; height: 150px; } }
+
+/* Task page: every line selected (second Ctrl+A, or ⋯ → Select all lines) */
+.np-allsel .nb-text, .np-allsel .nb { background: color-mix(in srgb, var(--accent, #2563eb) 14%, transparent); }
+.np-allsel .nb { border-radius: 4px; }
+.np-selbar { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+  padding: 8px 10px; border-radius: 14px; background: var(--surface, #fff); color: var(--text); border: 1px solid var(--border, #e5e7eb); box-shadow: 0 12px 30px -10px rgba(0,0,0,.35); max-width: calc(100vw - 24px); }
+.np-selbar[hidden] { display: none; }
+.np-selbar span { font-size: .88rem; padding: 0 6px; }
+.np-selbar button { font: inherit; font-size: .88rem; font-weight: 600; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border, #e5e7eb); background: var(--surface-2, #f3f4f6); color: var(--text); cursor: pointer; }
+@media (max-width: 640px) { .np-selbar { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+.task-copied { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft, #eef2ff); font-size: .9rem; }
+.task-copied[hidden] { display: none; }
+.task-copied span { flex: 1 1 220px; }
+/* New task form: keep the fields in their written order (title first, the “page copied” note above it) */
+.grid.task-form > .field.full { order: 0; }
+.task-copied { align-self: start; flex-direction: row; }

@@ -165,6 +165,32 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const copy = sql("SELECT MAX(id) FROM tasks WHERE title='NT Reel: oversized drop'");
   ok(copy !== tid && /Heavy 240 GSM/.test(await a.locator('#npEditor').innerText()) && !/"done":true/.test(sql(`SELECT GROUP_CONCAT(props) FROM task_blocks WHERE task_id=${copy}`)), 'Give again copies the page (✓ edited cleared)');
 
+  // ---- select every line: second Ctrl+A → whole page; copy / delete all (⋯ menu too, for phones)
+  await a.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(U).origin });
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+  await a.locator('.nb .nb-text').first().click(); await a.keyboard.press(mod + '+a'); await a.keyboard.press(mod + '+a');
+  ok(await a.locator('.np-selbar:not([hidden])').count() === 1 && await a.locator('#npEditor.np-allsel').count() === 1, 'second Ctrl+A selects every line (bar: Copy · Cut · Delete all)');
+  await a.keyboard.press(mod + '+c'); await sleep(300);
+  const clip = await a.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+  ok(/Heavy 240 GSM/.test(clip) && /Hook/.test(clip) && clip.split('\n').length > 4, 'Ctrl+C copies the whole page as text (' + clip.split('\n').length + ' lines)');
+  ok(await a.locator('.np-selbar:not([hidden])').count() === 0, 'selection ends after copying');
+  await a.evaluate(() => navigator.clipboard.writeText(''));
+  await a.click('.np-more summary'); await a.click('[data-np=copyall]'); await sleep(300);
+  ok(/Heavy 240 GSM/.test(await a.evaluate(() => navigator.clipboard.readText()).catch(() => '')), '⋯ → “Copy all text” copies the page (phones)');
+  await a.click('.np-more summary'); await a.click('[data-np=selectall]');
+  await a.click('.np-selbar [data-sa=del]'); await saved(a);
+  ok(await a.locator('.nb').count() === 1 && sql(`SELECT COUNT(*) FROM task_blocks WHERE task_id=${copy}`) <= '1' && !/Heavy 240 GSM/.test(await a.locator('#npEditor').innerText()), '“Delete all” empties the page (after a confirm)');
+
+  // ---- a new task starts empty unless an earlier page is shown as copied (phones brought back old pages before)
+  await a.goto(U + 'tasks?new=1&from=' + tid);
+  ok(await a.locator('[data-copied]').isVisible() && /NT Reel: oversized drop/.test(await a.locator('[data-copied]').innerText()), 'Give again: “the page of … is copied” shown');
+  await a.click('[data-copy-clear]');
+  ok(await a.inputValue('[name=copy_from]') === '' && await a.locator('[data-copied]').isHidden() && !(await a.locator('[name=template]').isDisabled()), '“✕ Start with an empty page” drops the copy');
+  await a.fill('[name=title]', 'NT Fresh page'); await a.click('.task-form button.primary'); await a.waitForLoadState();
+  ok(!/Heavy 240 GSM/.test(await a.locator('#npEditor').innerText()), '…and the new task has its own empty page');
+  await a.goto(U + 'tasks?new=1');
+  ok(await a.locator('[data-copied]').isHidden() && await a.inputValue('[name=copy_from]') === '', 'New task: nothing copied');
+
   // ---- orders staff: no Tasks page, a work score instead
   const r = await login('rahul', 'pass1234', 390);
   await r.goto(U + 'tasks'); await r.waitForLoadState();

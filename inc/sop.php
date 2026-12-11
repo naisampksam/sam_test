@@ -606,27 +606,31 @@ function sop_topics(): array
                 'മാറ്റുക: To do → Working on it → Done. :: ബോർഡിൽ കാർഡ് വലിച്ചിടാം. “For review” തന്നയാളിലേക്ക് പോകും.',
                 'വൈകിയാൽ പകുതി പോയിന്റ്. :: ഡ്യൂ ഡേറ്റ് കഴിഞ്ഞ് തീർത്താൽ.',
             ], '']],
-        ['give-task', 'tasks', 'admin', 'give task assign task new task staff deadline priority video script template another person',
+        ['give-task', 'tasks', 'admin', 'give task assign task new task staff deadline priority video script template another person copied page earlier task start empty quick add give again',
             ['Give a task', [
                 'Tasks → “＋ New task”. :: At the top right.',
                 'Title, person, due date. :: Pick a template (e.g. video script) and tick “👀 Needs my approval” if needed.',
                 'Save — they get a notification. :: If they turned notifications on.',
+                '“The page of … is copied”? :: Quick add / Give again bring the earlier page (script). Don’t want it: “✕ Start with an empty page”.',
             ], ''],
             ['ടാസ്ക് കൊടുക്കാൻ', [
                 'Tasks → “＋ New task”. :: മുകളിൽ വലത്.',
                 'തലക്കെട്ട്, ആൾ, ഡ്യൂ ഡേറ്റ്. :: ടെംപ്ലേറ്റ് (ഉദാ: വീഡിയോ സ്ക്രിപ്റ്റ്); വേണമെങ്കിൽ “👀 Needs my approval”.',
                 'സേവ് — അവർക്ക് നോട്ടിഫിക്കേഷൻ പോകും. :: അവർ നോട്ടിഫിക്കേഷൻ ഓൺ ചെയ്തിട്ടുണ്ടെങ്കിൽ.',
+                '“The page of … is copied” കാണുന്നുണ്ടോ? :: Quick add / Give again പഴയ പേജ് (സ്ക്രിപ്റ്റ്) കൊണ്ടുവരും. വേണ്ടെങ്കിൽ: “✕ Start with an empty page”.',
             ], '']],
-        ['task-page', 'tasks', 'all', 'task page write notes script blocks comment image heading checklist table view calendar view',
+        ['task-page', 'tasks', 'all', 'task page write notes script blocks comment image heading checklist table view calendar view select all copy whole page copy all text cut delete all ctrl a',
             ['Write in a task', [
                 'Type in the page; “/” for lists and images. :: Headings, checklists, quotes too.',
                 'It saves by itself. :: Two people can write at the same time.',
                 '💬 to comment on a line. :: Board, Table and Calendar views are at the top.',
+                'Copy the whole page: Ctrl+A twice. :: Then Ctrl+C (or Copy / Cut / Delete all in the bar). On a phone: ⋯ → “📋 Copy all text” or “☑ Select all lines”.',
             ], ''],
             ['ടാസ്കിൽ എഴുതാൻ', [
                 'പേജിൽ ടൈപ്പ് ചെയ്യുക; ലിസ്റ്റ്, ചിത്രം — “/”. :: ഹെഡിംഗ്, ചെക്ക്‌ലിസ്റ്റ്, ക്വോട്ട് എന്നിവയും.',
                 'തനിയെ സേവ് ആകും. :: രണ്ട് പേർക്ക് ഒരേ സമയം എഴുതാം.',
                 'ഒരു വരിയിൽ കമന്റ്: 💬. :: Board, Table, Calendar മുകളിൽ.',
+                'മുഴുവൻ പേജ് കോപ്പി: Ctrl+A രണ്ട് തവണ. :: പിന്നെ Ctrl+C (അല്ലെങ്കിൽ ബാറിലെ Copy / Cut / Delete all). ഫോണിൽ: ⋯ → “📋 Copy all text” അല്ലെങ്കിൽ “☑ Select all lines”.',
             ], '']],
         ['performance', 'tasks', 'all', 'performance points score rank work score team leaderboard late on time mistakes',
             ['Your points', [

@@ -328,6 +328,8 @@ if ($id) {
       <a class="btn small" href="<?= h(tasks_url('new=1&from=' . $id)) ?>">↻ Give again</a>
       <details class="np-more"><summary class="btn small" aria-label="More">⋯</summary>
         <div class="menu">
+          <button type="button" data-np="copyall">📋 Copy all text</button>
+          <button type="button" data-np="selectall">☑ Select all lines</button>
           <button type="button" data-np="copylink">🔗 Copy link</button>
           <button type="button" data-np="print">🖨 Print / PDF</button>
           <?php if ($canEditFields): ?>
@@ -457,8 +459,10 @@ function task_form(array $staff, bool $assign): void
       </div>
       <datalist id="taskTitles"><?php foreach ($templates as $tp): ?><option value="<?= h($tp['title']) ?>"><?php endforeach; ?></datalist>
     <?php endif; ?>
-    <form method="post" action="<?= h(tasks_url()) ?>" class="grid task-form" style="margin-top:12px" data-templates="<?= h(json_encode($templates, JSON_UNESCAPED_UNICODE)) ?>">
-      <?= csrf_field() ?><input type="hidden" name="do" value="create"><input type="hidden" name="copy_from" value="<?= $copyFrom ?: '' ?>">
+    <form method="post" action="<?= h(tasks_url()) ?>" class="grid task-form" style="margin-top:12px" autocomplete="off" data-templates="<?= h(json_encode($templates, JSON_UNESCAPED_UNICODE)) ?>" data-copy-start="<?= $copyFrom ?: '' ?>" data-copy-title="<?= $copyFrom ? h($t['title']) : '' ?>">
+      <?= csrf_field() ?><input type="hidden" name="do" value="create"><input type="hidden" name="copy_from" value="<?= $copyFrom ?: '' ?>" autocomplete="off">
+      <div class="field full task-copied" data-copied <?= $copyFrom ? '' : 'hidden' ?>>📄 <span>The page of “<b data-copied-title><?= h($t['title']) ?></b>” is copied into this task (its script / notes).</span>
+        <button type="button" class="btn small" data-copy-clear>✕ Start with an empty page</button></div>
       <label class="field full"><span class="lbl">Task <i class="req">*</i></span><input name="title" value="<?= h($t['title']) ?>" required maxlength="200" placeholder="Type, or pick an earlier task" <?= $templates ? 'list="taskTitles" data-tpl-title' : '' ?> autocomplete="off"></label>
       <?php if ($assign): ?>
         <label class="field"><span class="lbl">Give to <i class="req">*</i></span><select name="assigned_to" data-task-to required>
@@ -506,10 +510,23 @@ function task_form(array $staff, bool $assign): void
       if (tpl) tpl.addEventListener('change', function () { tpl.dataset.picked = '1'; });
       // Quick add: fill the form from an earlier task (chip or a title picked from the list); its page is copied.
       var tpls = JSON.parse(f.dataset.templates || '[]');
+      // An earlier task's page is copied only when it is shown here — with “✕ Start with an empty page” to drop it.
+      var cp = f.querySelector('[name=copy_from]'), cpBox = f.querySelector('[data-copied]');
+      function showCopy(id, title) {
+        cp.value = id || ''; cpBox.hidden = !id; if (id) cpBox.querySelector('[data-copied-title]').textContent = title || '';
+        if (tpl) { tpl.disabled = !!id; if (!id) sync(); }
+      }
+      f.querySelector('[data-copy-clear]').addEventListener('click', function () {
+        showCopy('', ''); var d = f.querySelector('[name=details]'); if (d) d.value = '';
+        if (box) box.querySelectorAll('.chip.on').forEach(function (x) { x.classList.remove('on'); });
+      });
+      // Coming back to this page (phone back button / app switch): the browser may bring back an old choice — start clean.
+      window.addEventListener('pageshow', function (e) { if (e.persisted) { f.reset(); showCopy(f.dataset.copyStart, f.dataset.copyTitle); } });
+      if (cp.value !== (f.dataset.copyStart || '')) showCopy(f.dataset.copyStart, f.dataset.copyTitle);
       function use(tp, focusDue) {
         var set = function (n, v) { var el = f.querySelector('[name="' + n + '"]'); if (el && v !== undefined && v !== null) el.value = v; };
         set('title', tp.title); set('details', tp.details); set('priority', tp.priority); set('brief_link', tp.brief_link);
-        set('kind', tp.kind); set('platform', tp.platform); set('length', tp.length); set('copy_from', tp.id);
+        set('kind', tp.kind); set('platform', tp.platform); set('length', tp.length); showCopy(tp.id, tp.title);
         if (to && tp.to && to.querySelector('option[value="' + tp.to + '"]') && !to.dataset.picked) { to.value = tp.to; if (rev) rev.checked = to.value !== me; }
         sync();
         var due = f.querySelector('[name=due_date]'); if (focusDue && due && !due.value) due.focus();
