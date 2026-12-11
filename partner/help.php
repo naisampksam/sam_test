@@ -60,7 +60,7 @@ $guide = [
         ['Upload, check the preview, fix red rows, then Send all.', 'അപ്‌ലോഡ് ചെയ്ത്, preview നോക്കി, ചുവന്ന rows ശരിയാക്കി, Send all അമർത്തുക.'],
     ], 'partner/bulk.php', 'Upload Excel'],
     ['Orders from your Shopify', 'നിങ്ങളുടെ Shopify ഓർഡറുകൾ', [
-        ['A Shopify order shows “Choose print size”. Open it, pick front / back / sleeve for each T-shirt, Save.', 'Shopify ഓർഡറിൽ “Choose print size” കാണും. തുറന്ന് ഓരോ ടീ-ഷർട്ടിനും front / back / sleeve തിരഞ്ഞെടുത്ത് Save.'],
+        ['Shopify orders use the print sizes saved on the product (set when you import or create it). Only if a product has none, its order shows “Choose print size”: pick front / back / sleeve and Save — they are saved on the product for its next orders.', 'Shopify ഓർഡറുകൾ പ്രോഡക്റ്റിൽ സേവ് ചെയ്ത പ്രിന്റ് സൈസ് എടുക്കും (ഇമ്പോർട്ട് ചെയ്യുമ്പോഴോ ഉണ്ടാക്കുമ്പോഴോ). സൈസ് ഇല്ലാത്ത പ്രോഡക്റ്റിന്റെ ഓർഡറിൽ മാത്രം “Choose print size” വരും: front / back / sleeve തിരഞ്ഞെടുത്ത് Save — അടുത്ത ഓർഡറുകൾക്കായി പ്രോഡക്റ്റിൽ സേവ് ആകും.'],
         ['Looma takes the order only after that. Size: bigger than A4 = A3, smaller than A4 = A5, smaller than A5 = Pocket.', 'അതിന് ശേഷം മാത്രമേ Looma ഓർഡർ എടുക്കൂ. സൈസ്: A4-നേക്കാൾ വലുത് = A3, A4-നേക്കാൾ ചെറുത് = A5, A5-നേക്കാൾ ചെറുത് = Pocket.'],
     ], 'partner/index.php', 'Orders'],
     ['Change or cancel', 'മാറ്റുക / ക്യാൻസൽ', [

@@ -586,6 +586,8 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     foreach ($paths as [$path, $orig]) {
         q('INSERT INTO design_images (design_id, filename, original_name, created_at) VALUES (?, ?, ?, ?)', [$id, $path, $orig, now()]);
     }
+    require_once __DIR__ . '/shopify.php';
+    shop_fill_waiting($p); // Shopify orders waiting for this product's print sizes go ahead now
     return [$id, []];
 }
 
@@ -848,6 +850,12 @@ function partner_size_key(string $full): string
         }
     }
     return '';
+}
+
+/** Is a product's usual print fully known (front, back, and the sleeve size when it has a sleeve print)? */
+function partner_usual_complete(array $u): bool
+{
+    return ($u['pf'] ?? '') !== '' && ($u['pb'] ?? '') !== '' && (($u['sd'] ?? '') === '' || ($u['ssz'] ?? '') !== '');
 }
 
 /** A product's usual print (to fill a new order line): ['pf', 'pb', 'sd', 'sm', 'ssz'] — '' where not set. */

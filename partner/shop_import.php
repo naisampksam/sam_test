@@ -91,9 +91,8 @@ partner_head('Import from Shopify', 'designs', $pu);
     <section class="pt-card pt-imp-all">
       <label class="pt-pick"><span>Same T-shirt for all</span><select id="ptImpAll"><option value="">Choose to set all…</option>
         <?php foreach ($ts as $k => $t): ?><option value="<?= h($k) ?>"><?= h($t['label']) ?></option><?php endforeach; ?></select></label>
-      <div class="pt-psz"><label><span>Sleeve print for all</span><select data-all-sd><option value="">Choose to set all…</option><option value="-">No sleeve print</option>
-        <?php foreach (SLEEVE_SIDES as $sk => $sl): ?><option value="<?= $sk ?>"><?= h($sl) ?></option><?php endforeach; ?></select></label></div>
-      <p class="pt-hint">Print sizes (front / back) are chosen on each order — only say here if the product has a sleeve print (DTF). Add each design's print file as a Google Drive link (sharing: “Anyone with the link”). Embroidery products: ask Looma to make them for you.</p>
+      <div class="pt-imp-allprint"><b class="pt-pp-h">Print sizes for all</b><?= str_replace(' name="', ' data-n="', partner_print_pickers('', [])) ?></div>
+      <p class="pt-hint">Set each product's print sizes once (front / back / sleeve) — then its Shopify orders come to Looma ready, with nothing to choose. Left empty: you choose them on its first order, and they are saved. Add each design's print file as a Google Drive link (sharing: “Anyone with the link”). Embroidery products: ask Looma to make them for you.</p>
     </section>
     <?php foreach ($list as $sp): $hd = $sp['handle']; $g = $guess[$hd]; $pr = $posted[$hd] ?? null; $there = in_array(mb_strtolower($sp['title']), $existing, true);
         $tSel = $pr['tshirt'] ?? $g['t']; ?>
@@ -105,9 +104,8 @@ partner_head('Import from Shopify', 'designs', $pu);
           <label class="pt-pick"><span>Our T-shirt</span><select name="rows[<?= h($hd) ?>][tshirt]" data-tshirt>
             <option value="">Choose…</option>
             <?php foreach ($ts as $k => $t): ?><option value="<?= h($k) ?>" <?= $tSel === $k ? 'selected' : '' ?>><?= h($t['label']) ?></option><?php endforeach; ?></select></label>
-          <div class="pt-psz"><?php $sdSel = (string)($pr['sd'] ?? ''); ?>
-            <label><span>Sleeve print?</span><select name="rows[<?= h($hd) ?>][sd]" data-imp-sd><option value="">No sleeve print</option>
-              <?php foreach (SLEEVE_SIDES as $sk => $sl): ?><option value="<?= $sk ?>" <?= $sdSel === $sk ? 'selected' : '' ?>><?= h($sl) ?></option><?php endforeach; ?></select></label>
+          <div class="pt-imp-print"><?= partner_print_pickers('rows[' . $hd . ']', $pr ? array_intersect_key($pr, array_flip(['pf', 'pb', 'sd', 'ssz'])) : []) ?></div>
+          <div class="pt-psz">
             <label><span>Print file (Google Drive link)</span><input type="url" inputmode="url" name="rows[<?= h($hd) ?>][print_link]" value="<?= h((string)($pr['print_link'] ?? '')) ?>" placeholder="https://drive.google.com/…"></label></div>
           <div class="pt-imp-cols">
             <?php foreach ($sp['colours'] ?: ['_'] as $sc): $cSel = $pr['colour'][$sc] ?? $g['c'][$sc] ?? ''; ?>
@@ -127,6 +125,8 @@ partner_head('Import from Shopify', 'designs', $pu);
   <script>
   (function () {
     var f = document.getElementById('ptImp'), TS = JSON.parse(f.dataset.ts), W = JSON.parse(f.dataset.words);
+    function sleeveSize(b) { if (!b) return; var z = b.querySelector('[data-sleeve-size]'); if (z) z.hidden = !b.querySelector('[data-sd]').value; }
+    [].forEach.call(f.querySelectorAll('[data-prints]'), sleeveSize);
     function guess(v, names) {
       var l = v.toLowerCase().trim(), i, k;
       for (i = 0; i < names.length; i++) if (names[i].toLowerCase() === l) return names[i];
@@ -157,7 +157,14 @@ partner_head('Import from Shopify', 'designs', $pu);
     }
     f.addEventListener('change', function (e) {
       var card = e.target.closest('.pt-imp');
-      if (e.target.matches('[data-all-sd]') && e.target.value) { [].forEach.call(f.querySelectorAll('[data-imp-sd]'), function (s) { s.value = e.target.value === '-' ? '' : e.target.value; }); return; }
+      var allp = e.target.closest('.pt-imp-allprint [data-prints] select');
+      if (allp) { // “Print sizes for all”: copy the choice to every product
+        var k = ['pf', 'pb', 'sd', 'ssz'].filter(function (x) { return allp.hasAttribute('data-' + x); })[0];
+        if (k) [].forEach.call(f.querySelectorAll('.pt-imp [data-' + k + ']'), function (s) { s.value = allp.value; s.dispatchEvent(new Event('change', { bubbles: true })); });
+        sleeveSize(allp.closest('[data-prints]'));
+        return;
+      }
+      if (e.target.matches('[data-sd]')) { sleeveSize(e.target.closest('[data-prints]')); return; }
       if (e.target.id === 'ptImpAll' && e.target.value) { [].forEach.call(f.querySelectorAll('.pt-imp'), function (c) { c.querySelector('[data-tshirt]').value = e.target.value; fill(c); }); return; }
       if (!card) return;
       if (e.target.matches('[data-tshirt]')) fill(card); else mark(card);

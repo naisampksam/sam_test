@@ -230,14 +230,20 @@ function shop_import_save(array $pu, array $products, array $rows): array
         [$gsm, $prod] = explode('|', $tshirt, 2);
         $extra = ['partner' => $p['code'], 'partner_new' => 1, 'partner_by' => $by, 'partner_note' => '',
             'shop_handle' => $sp['handle'], 'shop_colours' => $map, 'shop_images' => $sp['images'], 'colours' => array_values(array_unique(array_values($map) ?: [$first])),
-            // a sleeve print is part of the product; front / back sizes are chosen on each order
-            'sleeve_side' => isset(SLEEVE_SIDES[$r['sd'] ?? '']) ? $r['sd'] : '', 'sleeve_method' => 'dtf',
             'print_link' => partner_print_link((string)($r['print_link'] ?? '')) ?? ''];
+        // its usual print sizes (front / back / sleeve): Shopify orders for it then come ready — empty = asked on the order
+        [$usual] = partner_print_clean(['pf' => $r['pf'] ?? '', 'pb' => $r['pb'] ?? '', 'sd' => $r['sd'] ?? '', 'sm' => 'dtf', 'ssz' => $r['ssz'] ?? ''], '');
+        $extra = partner_usual_extra($extra, $usual);
         q('INSERT INTO designs (name, code, gsm, product, color, extra, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
             [$sp['title'], '', $gsm, $prod, $first, json_encode($extra, JSON_UNESCAPED_UNICODE), now()]);
         $id = (int)db()->lastInsertId();
+        partner_usual_save($id, $usual, 0, partner_brand_name($p));
         q('INSERT IGNORE INTO design_customers (design_id, customer_code, created_at) VALUES (?, ?, ?)', [$id, $p['code'], now()]);
         $made++;
+    }
+    if ($made) {
+        require_once __DIR__ . '/shopify.php';
+        shop_fill_waiting($p); // waiting Shopify orders for these products go ahead
     }
     return [$made, $skipped, $errors];
 }

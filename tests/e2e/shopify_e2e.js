@@ -34,7 +34,7 @@ const SECRET = 'shpss_test_secret_0123456789abcdef';
   await a.fill('[name=name]', 'Shop Crew'); await a.fill('[name=code]', 'SHOPT'); await a.fill('[name=slip_brand]', 'Shop Crew');
   await a.click('button:has-text("Save partner")'); await a.waitForLoadState();
   const pid = new URL(a.url()).searchParams.get('id');
-  sql(`INSERT INTO designs (name, code, extra, active, created_at) VALUES ('Akatsuki Tee', '', '{}', 1, NOW())`);
+  sql(`INSERT INTO designs (name, code, extra, active, created_at) VALUES ('Akatsuki Tee', '', '{"partner":"SHOPT"}', 1, NOW())`);
   const did = sql("SELECT MAX(id) FROM designs WHERE name = 'Akatsuki Tee'");
   sql(`INSERT INTO design_customers (design_id, customer_code, created_at) VALUES (${did}, 'SHOPT', NOW())`);
 
@@ -100,6 +100,9 @@ const SECRET = 'shpss_test_secret_0123456789abcdef';
   if (process.env.DBG) console.log((await a.locator('.po-card', { hasText: 'OC2704' }).innerText()).slice(0, 900));
   ok(!(await a.locator('.po-card', { hasText: 'OC2704' }).locator('button:has-text("✓ Accept")').isDisabled()) && /Front A4/i.test(await a.locator('.po-card', { hasText: 'OC2704' }).innerText()), 'print sizes chosen → ready to accept, sizes shown on the card');
 
+  ok(sql("SELECT front_size FROM designs WHERE name = 'Akatsuki Tee' ORDER BY id DESC LIMIT 1").startsWith('A4') && /"print_none":\["back"\]/.test(sql("SELECT extra FROM designs WHERE name = 'Akatsuki Tee' ORDER BY id DESC LIMIT 1")),
+    'the sizes chosen once are saved on the product (front A4, no back print)');
+
   // 4. missing numbers + Shopify export fills the gap
   await a.goto(U + 'partner_orders.php?partner=' + pid);
   ok(/#2702/.test(await a.locator('.alert.warn').innerText()), 'missing Shopify order #2702 shown');
@@ -111,6 +114,7 @@ const SECRET = 'shpss_test_secret_0123456789abcdef';
   await a.selectOption('.po-import [name=partner_id]', pid); await a.setInputFiles('.po-import [name=export]', csv); await a.click('.po-import button'); await a.waitForLoadState();
   { const msg = (await a.locator('.alert').allInnerTexts()).join(' / '); ok(/1 order added/.test(msg), 'export: 1 order added, the rest skipped — ' + msg.slice(0, 200)); }
   const it3 = JSON.parse(sql(`SELECT items FROM partner_orders WHERE ref = 'OC2702' AND partner_id = ${pid}`))[0];
+  ok(it3.pset && it3.pauto && it3.pf === 'A4' && it3.pb === 'none', 'next Shopify order of that product comes ready: print sizes from the product, nothing for the partner to choose');
   ok(it3.size === 'L' && it3.color === colour && sql(`SELECT ship_pincode FROM partner_orders WHERE ref = 'OC2702' AND partner_id = ${pid}`) === '682001', 'export order: linked product, size L, pincode 682001');
 
   // 5. accept; cancellations
@@ -137,7 +141,8 @@ const SECRET = 'shpss_test_secret_0123456789abcdef';
   await t.goto(U + 'partner/order.php?id=' + p2);
   ok(/From your Shopify/.test(await t.locator('.pt-actions').innerText()) && await t.locator('.pt-actions a:has-text("Change")').count() === 0, 'Shopify order: change or cancel it in Shopify (read-only here)');
   // the partner picks the print sizes of OC2702 on its page
-  ok(await t.locator('#prints').count() === 1, 'Shopify order without print sizes: “Choose the print sizes” on its page');
+  ok(await t.locator('#prints').count() === 0 && await t.locator('a:has-text("Change the print sizes")').count() === 1, 'Shopify order with the product’s saved sizes: nothing to choose (“✎ Change the print sizes” if needed)');
+  await t.goto(U + 'partner/order.php?id=' + p2 + '&prints=1');
   for (const sel of await t.locator('#prints [data-pf]').all()) await sel.selectOption('A5');
   for (const sel of await t.locator('#prints [data-pb]').all()) await sel.selectOption('none');
   await t.locator('#prints [data-sd]').first().selectOption('R');

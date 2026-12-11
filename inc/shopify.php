@@ -100,8 +100,10 @@ function shop_resolve_items(array $p, array $items): array
             $cat[$g['gsm'] . '|' . $pr['name']] = $pr;
         }
     }
-    $own = $colourOf = $aliasOf = [];
+    $own = $colourOf = $aliasOf = $usualOf = $fixedOf = [];
     foreach (partner_designs($p) as $d) {
+        $usualOf[(int)$d['id']] = partner_design_usual($d); // the product's print sizes (set when made, imported, or on an earlier order)
+        $fixedOf[(int)$d['id']] = partner_design_fixed($d); // made by Looma: its print is fixed
         $colourOf[(int)$d['id']] = (string)$d['color'];
         $aliasOf[(int)$d['id']] = (array)($d['extra']['shop_colours'] ?? []); // their Shopify colour names, e.g. chocolate → Brown
         if ($d['product'] !== '') {
@@ -142,6 +144,17 @@ function shop_resolve_items(array $p, array $items): array
             $dc = $colourOf[(int)$it['design_id']] ?? '';
             if (($it['color'] ?? '') === '' && $dc !== '' && in_array($dc, array_column($pr['colors'], 'name'), true)) {
                 $it['color'] = $dc;
+            }
+        }
+        // print sizes: the product's own (no need to ask the partner on every order)
+        $did = (int)$it['design_id'];
+        if (empty($it['pset']) && ($it['src'] ?? 'new') !== 'return') {
+            if (!empty($fixedOf[$did])) {
+                $it['fixed'] = 1;
+                $it['pset'] = 1;
+                $it['pauto'] = 1;
+            } elseif (isset($usualOf[$did]) && partner_usual_complete($usualOf[$did])) {
+                $it = array_merge($it, $usualOf[$did], ['pset' => 1, 'pauto' => 1]);
             }
         }
     }
@@ -324,6 +337,9 @@ function shop_link_save(int $partnerId, string $title, int $designId, string $ts
             if (shop_title_key((string)($it['shop_title'] ?? '')) === $key) {
                 $it['design_id'] = 0; // linked again: take the new link
                 $it['gsm'] = $it['product'] = $it['color'] = $it['size'] = '';
+                if (!empty($it['pauto'])) { // print sizes that came from the old product
+                    unset($it['pf'], $it['pb'], $it['sd'], $it['sm'], $it['ssz'], $it['pset'], $it['fixed'], $it['pauto']);
+                }
             }
         }
         unset($it);
@@ -459,7 +475,7 @@ function partner_order_set_prints(array $pu, int $poId, array $in): array
     $items = $po['items'];
     $errors = [];
     foreach ($items as $i => $it) {
-        if (($it['src'] ?? 'new') === 'return') {
+        if (($it['src'] ?? 'new') === 'return' || !empty($it['fixed'])) { // made by Looma: its print is fixed
             continue;
         }
         [$pv, $pe] = partner_print_clean((array)(($in['p'] ?? [])[$i] ?? []), (string)$it['design'] . ' ' . $it['size']);
@@ -470,6 +486,35 @@ function partner_order_set_prints(array $pu, int $poId, array $in): array
         return array_values(array_unique($errors));
     }
     q('UPDATE partner_orders SET items = ?, updated_at = ? WHERE id = ?', [json_encode($items, JSON_UNESCAPED_UNICODE), now(), $poId]);
+    // remember them on the product: its next Shopify orders come ready (and other waiting ones are filled now)
+    foreach ($items as $it) {
+        $d = (int)($it['design_id'] ?? 0) ? partner_design($pu['partner'], (int)$it['design_id']) : null;
+        if (!$d || ($it['src'] ?? 'new') === 'return' || !empty($it['fixed']) || partner_design_fixed($d) || partner_usual_complete(partner_design_usual($d))) {
+            continue;
+        }
+        $usual = array_intersect_key($it, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz'])) + ['pf' => '', 'pb' => '', 'sd' => '', 'sm' => '', 'ssz' => ''];
+        q('UPDATE designs SET extra = ? WHERE id = ?', [json_encode(partner_usual_extra(design_extra($d), $usual), JSON_UNESCAPED_UNICODE), $d['id']]);
+        partner_usual_save((int)$d['id'], $usual, (int)($d['neck_label_on'] ?? 0), partner_brand_name($pu['partner']));
+    }
+    shop_fill_waiting($pu['partner']);
     partner_notify($pu['partner'], $po['ref'] . ' — print sizes chosen, ready to accept');
     return [];
+}
+
+/** Shopify orders still waiting for print sizes: fill them from their products where the sizes are known now. */
+function shop_fill_waiting(array $p): int
+{
+    $n = 0;
+    foreach (q("SELECT id, items, source FROM partner_orders WHERE partner_id = ? AND status = 'new' AND source <> 'portal'", [$p['id']])->fetchAll() as $po) {
+        $items = json_decode($po['items'] ?: '[]', true) ?: [];
+        if (!shop_needs_print(['source' => $po['source'], 'items' => $items])) {
+            continue;
+        }
+        $new = shop_resolve_items($p, $items);
+        if ($new !== $items) {
+            q('UPDATE partner_orders SET items = ? WHERE id = ?', [json_encode($new, JSON_UNESCAPED_UNICODE), $po['id']]);
+            $n++;
+        }
+    }
+    return $n;
 }

@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         require_once __DIR__ . '/../inc/shopify.php';
         $pe = partner_order_set_prints($pu, $id, $_POST);
         flash($pe ? implode("\n", $pe) : '✓ Print sizes saved — ' . $po['ref'] . ' goes to Looma now.', $pe ? 'err' : 'ok');
-        redirect('partner/order.php?id=' . $id . ($pe ? '#prints' : ''));
+        redirect('partner/order.php?id=' . $id . ($pe ? '&prints=1#prints' : ''));
     }
     if ($po && $po['source'] !== 'portal') {
         flash('This order came from your Shopify — change or cancel it there.', 'err');
@@ -87,8 +87,8 @@ if (!$editing):
     if (shop_needs_print($po) || !empty($_GET['prints'])): ?>
   <form method="post" class="pt-card pt-setprints" id="prints"><?= csrf_field() ?><input type="hidden" name="action" value="prints">
     <h2 class="pt-h2">🖨 Choose the print sizes</h2>
-    <p class="pt-sub">This order came from your Shopify. Pick front, back and sleeve for each T-shirt — Looma takes the order after that. “No print” on all = plain T-shirt.</p>
-    <?php foreach ($po['items'] as $i => $it): if (($it['src'] ?? 'new') === 'return') continue; ?>
+    <p class="pt-sub">This order came from your Shopify. Pick front, back and sleeve for each T-shirt — Looma takes the order after that. “No print” on all = plain T-shirt. They are saved on the product, so its next Shopify orders come ready.</p>
+    <?php foreach ($po['items'] as $i => $it): if (($it['src'] ?? 'new') === 'return' || !empty($it['fixed'])) continue; ?>
       <div class="pt-setp-row"><b><?= h($it['design']) ?></b> <small><?= h(trim($it['color'] . ' · ' . $it['size'], ' ·')) ?> × <?= (int)$it['qty'] ?></small>
         <?= partner_print_pickers('p[' . (int)$i . ']', !empty($it['pset']) ? $it : (isset($byId[(int)$it['design_id']]) ? partner_design_usual($byId[(int)$it['design_id']]) : [])) ?></div>
     <?php endforeach; ?>

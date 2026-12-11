@@ -63,11 +63,13 @@ const DIR = __dirname + '/shots/shopimg', CSV = __dirname + '/shots/shopify-prod
   await t.click('#ptImpGo');
   ok(await t.locator('.pt-imp').count() === 3 && /\/shop_import\.php/.test(t.url()) && sql("SELECT COUNT(*) FROM designs WHERE name = 'Kanye Heavy Tee' AND active = 1") === '0', 'Import blocked until every colour is chosen');
   await k.locator('[data-col][data-from="Ice Blue"]').selectOption(terry.colours.find(c => /blue/i.test(c)) || terry.colours[0]);
-  // no print sizes at import (chosen on each order) — only “has a sleeve print?”
-  ok(await k.locator('[data-psz="front"], [data-pf]').count() === 0, 'import asks no front / back print size');
-  await t.selectOption('[data-all-sd]', 'L');
-  ok(await k.locator('[data-imp-sd]').inputValue() === 'L' && await s.locator('[data-imp-sd]').inputValue() === 'L', '“Sleeve print for all” → left sleeve on every product');
-  await s.locator('[data-imp-sd]').selectOption('');
+  // print sizes at import (saved on the product — its Shopify orders then come ready); “for all” sets every product
+  const allP = t.locator('.pt-imp-allprint');
+  ok(await k.locator('[data-pf]').count() === 1 && await k.locator('[data-pb]').count() === 1 && await allP.locator('[data-pf]').count() === 1, 'import asks front / back / sleeve print sizes, with “Print sizes for all”');
+  await allP.locator('[data-pf]').selectOption('A4'); await allP.locator('[data-pb]').selectOption('none');
+  await allP.locator('[data-sd]').selectOption('L'); await allP.locator('[data-ssz]').selectOption('Logo');
+  ok(await k.locator('[data-pf]').inputValue() === 'A4' && await s.locator('[data-pf]').inputValue() === 'A4' && await k.locator('[data-sd]').inputValue() === 'L' && await s.locator('[data-ssz]').inputValue() === 'Logo', '“Print sizes for all” → front A4, no back, left sleeve Pocket on every product');
+  await s.locator('[data-sd]').selectOption('');
   await k.locator('[name$="[print_link]"]').fill('https://drive.google.com/file/d/kanyeprint123/view');
   await t.click('#ptImpGo'); await t.waitForLoadState();
   ok(/2 products imported from Shopify/.test(await t.locator('.pt-note').first().innerText()), 'imported: “2 products imported from Shopify”');
@@ -76,7 +78,8 @@ const DIR = __dirname + '/shots/shopimg', CSV = __dirname + '/shots/shopify-prod
   const kd = sql("SELECT CONCAT_WS('|', d.id, d.gsm, d.product, d.color, JSON_UNQUOTE(JSON_EXTRACT(d.extra, '$.shop_colours.chocolate'))) FROM designs d JOIN design_customers dc ON dc.design_id = d.id WHERE dc.customer_code = 'PTEST1' AND d.name = 'Kanye Heavy Tee' AND d.active = 1").split('|');
   ok(kd[0] && kd[1] + '|' + kd[2] === terry.key && kd[3] === 'Brown' && kd[4] === 'Brown', 'product “Kanye Heavy Tee”: ' + terry.name + ', Brown, remembers chocolate → Brown');
   ok(sql("SELECT COUNT(*) FROM designs WHERE name = 'Gift Card' AND active = 1") === '0', 'unticked Gift Card not imported');
-  ok(sql(`SELECT CONCAT(IFNULL(JSON_UNQUOTE(JSON_EXTRACT(extra, '$.sleeve_side')), ''), '|', IFNULL(JSON_UNQUOTE(JSON_EXTRACT(extra, '$.sleeve_method')), '')) FROM designs WHERE id = ${kd[0]}`) === 'L|dtf', 'Kanye Heavy Tee saved with a left-sleeve DTF print');
+  ok(sql(`SELECT CONCAT(IFNULL(JSON_UNQUOTE(JSON_EXTRACT(extra, '$.sleeve_side')), ''), '|', IFNULL(JSON_UNQUOTE(JSON_EXTRACT(extra, '$.sleeve_method')), '')) FROM designs WHERE id = ${kd[0]}`) === 'L|dtf', 'Kanye Heavy Tee saved with a left-sleeve DTF print')
+  ok(sql(`SELECT CONCAT(LEFT(front_size, 2), '|', LEFT(sleeve_size, 4)) FROM designs WHERE id = ${kd[0]}`) === 'A4|Logo' && /"print_none":\["back"\]/.test(sql(`SELECT extra FROM designs WHERE id = ${kd[0]}`)), '…and its print sizes: front A4, no back, sleeve Pocket');;
   ok(sql(`SELECT JSON_UNQUOTE(JSON_EXTRACT(extra, '$.print_link')) FROM designs WHERE id = ${kd[0]}`) === 'https://drive.google.com/file/d/kanyeprint123/view', 'its print file link (Google Drive) saved from the import');
   await t.waitForFunction(() => /Pictures added|Done/.test((document.getElementById('ptFetch') || {}).textContent || ''), null, { timeout: 30000 }).catch(() => {});
   await t.waitForLoadState(); await t.waitForTimeout(1500);
