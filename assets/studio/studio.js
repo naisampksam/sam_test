@@ -1224,7 +1224,7 @@
 		if ( fits( b, 16.5, 23.4 ) ) { return 'a2'; }
 		return 'xl';
 	}
-	var DTF_NAME = { logo: 'Pocket', a6: 'Pocket', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'Over A2' };
+	var DTF_NAME = { logo: 'Pocket', a6: 'A6', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'Over A2' };
 	function printName( pos ) {
 		var g = pieces( pos ); if ( ! g.length ) { return ''; }
 		return g.map( function ( b ) { return DTF_NAME[ sizeClass( b ) ]; } ).join( ' + ' );
@@ -1366,15 +1366,15 @@
 			keepTextVisible(); last = snapshot(); update();
 		},
 		layers: function () { return state.layers.length; },
-		// Print size of each side from the design's real size, as Looma's price list names it (Logo = pocket, A5, A4, A3, A2):
-		// bigger than A4 → A3, bigger than A3 → A2; smaller than A5 → Pocket. { front: { size, w, h } | null, back: … }
+		// Print size of each side from the design's real size, as Looma's price list names it (Logo = pocket, A6, A5, A4, A3, A2):
+		// bigger than A4 → A3, bigger than A3 → A2; smaller than A5 → A6, smaller than A6 → Pocket. { front: { size, w, h } | null, back: … }
 		printSizes: function () {
 			var out = {};
 			POS.forEach( function ( pos ) {
 				var b = bbox( pos );
 				if ( ! b || state.method[ pos ] === 'emb' ) { out[ pos ] = null; return; }
 				var big = pieces( pos ).reduce( function ( m, pc ) { var c = sizeClass( pc ); return [ 'logo', 'a6', 'a5', 'a4', 'a3', 'a2', 'xl' ].indexOf( c ) > [ 'logo', 'a6', 'a5', 'a4', 'a3', 'a2', 'xl' ].indexOf( m ) ? c : m; }, 'logo' );
-				out[ pos ] = { size: { logo: 'Logo', a6: 'Logo', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'A2' }[ big ], w: inch( b.w ), h: inch( b.h ) };
+				out[ pos ] = { size: { logo: 'Logo', a6: 'A6', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'A2' }[ big ], w: inch( b.w ), h: inch( b.h ) };
 			} );
 			return out;
 		},

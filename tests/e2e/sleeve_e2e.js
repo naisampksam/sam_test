@@ -1,5 +1,5 @@
 // Browser test — see tests/e2e/README.md. Run against a TEST copy of the app and database only.
-// Print sizes everywhere: the A5 size (₹60 / ₹45, other prices unchanged); Sleeve print on Looma orders (left / right /
+// Print sizes everywhere: A5 (₹60 / ₹50) and A6 (₹40 / ₹30), other prices unchanged; Sleeve print on Looma orders (left / right /
 // both, DTF or embroidery, no default size — they must choose), priced on the bill and shown on the print list;
 // Chest print no longer offered for new prints (old items keep theirs); partners: print chosen on each order line
 // (plain T-shirt allowed), the neck label free from an A4 print up (charged with A5 / Pocket), a Looma price typed for
@@ -13,8 +13,8 @@ const ROOT = __dirname + '/../..';
 const php = code => execSync(`php -r '${code.replace(/'/g, `'"'"'`)}'`, { cwd: ROOT }).toString();
 const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
 (async () => {
-  ok(php(`${PRE} echo json_encode([print_prices()["A5"] ?? null, print_prices()["A4"], print_prices()["Logo"]]);`) === '[[60,45],[95,70],[20,10]]', 'price list: A5 ₹60 / ₹45 added; A4 ₹95 / ₹70 and Pocket ₹20 / ₹10 unchanged');
-  ok(/A5 \(6×8\)/.test(sql("SELECT v FROM settings WHERE k = 'print_sizes'")), 'A5 in the print size list');
+  ok(php(`${PRE} echo json_encode([print_prices()["A5"] ?? null, print_prices()["A4"], print_prices()["Logo"]]);`) === '[[60,50],[95,70],[20,10]]' && php(`${PRE} echo json_encode(print_prices()["A6"] ?? null);`) === '[40,30]', 'price list: A5 ₹60 / ₹50, A6 ₹40 / ₹30; A4 ₹95 / ₹70 and Pocket ₹20 / ₹10 unchanged');
+  ok(/A5 \(6×8\), A6 \(4×6\)/.test(sql("SELECT v FROM settings WHERE k = 'print_sizes'")), 'A5 and A6 (after A5) in the print size list');
 
   const b = await chromium.launch(); const errs = [];
   const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();

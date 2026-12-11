@@ -72,7 +72,7 @@ partner_head('Upload Excel', 'new', $pu);
 <?php if (!$orders): ?>
 <ol class="pt-bulk-how">
   <li><b>Download the sample sheet</b> and open it in Excel or Google Sheets.</li>
-  <li><b>One row for each T-shirt line</b> — product name (as in Products), colour, size, qty, and the print: <b>Front print</b> / <b>Back print</b> (Pocket, A5, A4, A3, A2 or “No print”), <b>Sleeve</b> (Left / Right / Both, or empty) and <b>Sleeve print</b> (its size — DTF). Products Looma made for you print as they are. Rows with the same <b>Order no.</b> become one order; the customer goes in its first row.</li>
+  <li><b>One row for each T-shirt line</b> — product name (as in Products), colour, size, qty, and the print: <b>Front print</b> / <b>Back print</b> (Pocket, A6, A5, A4, A3, A2 or “No print”), <b>Sleeve</b> (Left / Right / Both, or empty) and <b>Sleeve print</b> (its size — DTF). Products Looma made for you print as they are. Rows with the same <b>Order no.</b> become one order; the customer goes in its first row.</li>
   <li><b>Upload it</b> — every row is checked before anything is sent.</li>
 </ol>
 <a class="pt-btn tinted" href="?sample=1" download>⬇ Sample sheet</a>

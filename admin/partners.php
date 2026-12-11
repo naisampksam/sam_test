@@ -338,7 +338,7 @@ $portal = partner_portal_url();
     </div>
     <h3>Printing, packing, COD</h3>
     <div class="pm-row-fields">
-      <label class="field"><span class="lbl">Printing per piece (leave empty to price by print size: Pocket / A5 / A4 / A3 / A2, sleeves, neck label)</span><input name="print" inputmode="decimal" value="<?= h((string)$pr['print']) ?>"></label>
+      <label class="field"><span class="lbl">Printing per piece (leave empty to price by print size: Pocket / A6 / A5 / A4 / A3 / A2, sleeves, neck label)</span><input name="print" inputmode="decimal" value="<?= h((string)$pr['print']) ?>"></label>
       <label class="field"><span class="lbl">Packing per order</span><input name="packing" inputmode="decimal" value="<?= h((string)$pr['packing']) ?>"></label>
       <label class="field"><span class="lbl">COD charge per COD order</span><input name="cod_fee" inputmode="decimal" value="<?= h((string)$pr['cod_fee']) ?>"></label>
     </div>

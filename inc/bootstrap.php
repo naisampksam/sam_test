@@ -679,7 +679,7 @@ function tier_price(float $base, string $tiers, float $qty): float
 function print_prices(): array
 {
     $p = json_decode((string)setting('print_prices', ''), true);
-    $p = is_array($p) && $p ? $p : ['A2' => [200, 175], 'A3' => [135, 100], 'A4' => [95, 70], 'A5' => [60, 45], 'Logo' => [20, 10], 'Roll' => [240, 240]];
+    $p = is_array($p) && $p ? $p : ['A2' => [200, 175], 'A3' => [135, 100], 'A4' => [95, 70], 'A5' => [60, 50], 'A6' => [40, 30], 'Logo' => [20, 10], 'Roll' => [240, 240]];
     foreach (array_keys($p) as $k) {
         if (stripos((string)$k, 'neck') === 0) {
             return $p;

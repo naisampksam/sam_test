@@ -595,8 +595,8 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
 function partner_print_size_options(): array
 {
     $list = array_values(array_filter(array_map('strval', array_keys(print_prices())), fn($k) => !preg_match('/^(roll|neck)/i', $k)));
-    // smallest first: Pocket / Logo, A5, A4, A3, A2, then anything else
-    $rank = fn($k) => ['LOGO' => 1, 'POCKET' => 1, 'A5' => 2, 'A4' => 3, 'A3' => 4, 'A2' => 5][strtoupper($k)] ?? 9;
+    // smallest first: Pocket / Logo, A6, A5, A4, A3, A2, then anything else
+    $rank = fn($k) => ['LOGO' => 1, 'POCKET' => 1, 'A6' => 2, 'A5' => 3, 'A4' => 4, 'A3' => 5, 'A2' => 6][strtoupper($k)] ?? 9;
     usort($list, fn($a, $b) => $rank($a) <=> $rank($b));
     return $list;
 }

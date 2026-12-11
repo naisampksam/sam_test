@@ -81,7 +81,7 @@ function neck_label_suggestions(): array
 /** Print size options (editable in Catalog → Print options). */
 function print_sizes(): array
 {
-    $raw = (string)setting('print_sizes', 'A2 (16×22), A3 (11×16), A4 (8×11), A5 (6×8), Logo (2.5×2.5), Custom');
+    $raw = (string)setting('print_sizes', 'A2 (16×22), A3 (11×16), A4 (8×11), A5 (6×8), A6 (4×6), Logo (2.5×2.5), Custom');
     return array_values(array_unique(array_filter(array_map('trim', explode(',', $raw)), 'strlen')));
 }
 
@@ -680,7 +680,7 @@ function save_order(?int $id, array $post, array $files): array
                 if (($sSize !== '' || $sText !== '' || $ss['st'] || $ss['pr'] !== null || $ss['m'] !== 'dtf') && $ss['sd'] === '') {
                     $errors[] = 'Sleeve print: choose left, right or both sleeves.';
                 } elseif ($ss['sd'] !== '' && $ss['m'] === 'dtf' && $sSize === '' && $ss['pr'] === null) {
-                    $errors[] = 'Sleeve print: choose the print size (Pocket, A5 …).';
+                    $errors[] = 'Sleeve print: choose the print size (Pocket, A6, A5 …).';
                 }
             }
         }

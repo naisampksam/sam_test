@@ -35,7 +35,7 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
       "kl" => $f($one, "Shipping"), "out" => $f($out, "Shipping"), "a3" => print_price("A3", 1), "a310" => print_price("A3", 10)]);`));
   ok(q.p1 === q.a3 && q.p10 === q.a310 && q.p10 < q.p1, `print by size: A3 front = ₹${q.p1} for 1 piece, ₹${q.p10} each at 10+`);
   ok(q.t1 === q.c1 && q.t10 === q.c10, `T-shirt: catalog price ₹${q.t1}, ₹${q.t10} at 10+ (wholesale)`);
-  ok(php(`${PRE} echo json_encode(print_prices()["A5"] ?? null);`) === '[60,45]' && php(`${PRE} echo json_encode([print_prices()["A4"], print_prices()["A3"]]);`) === '[[95,70],[135,100]]', 'A5 added at ₹60 / ₹45 (10+); A4 ₹95 / ₹70 and A3 ₹135 / ₹100 unchanged');
+  ok(php(`${PRE} echo json_encode(print_prices()["A5"] ?? null);`) === '[60,50]' && php(`${PRE} echo json_encode(print_prices()["A6"] ?? null);`) === '[40,30]' && php(`${PRE} echo json_encode([print_prices()["A4"], print_prices()["A3"]]);`) === '[[95,70],[135,100]]', 'A5 ₹60 / ₹50 (10+), A6 ₹40 / ₹30; A4 ₹95 / ₹70 and A3 ₹135 / ₹100 unchanged');
   ok(q.kl === 60 && q.out === 80, `shipping one piece: ₹${q.kl} Kerala, ₹${q.out} outside (Looma default)`);
 
   const b = await chromium.launch(); const errs = [];
@@ -51,7 +51,7 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   const want = n => '₹' + Math.round(n).toLocaleString('en-IN');
   let box = await t.locator('#pdPrice').innerText();
   ok(box.includes(want(q.c1 + q.a3)) && /before GST/.test(box) && /wholesale/.test(box) && box.includes(want(q.c10 + q.a310)) && /Shipping/i.test(box) && /Total for 1 T-shirt/i.test(box), `designer: T-shirt ₹${q.c1} + printing ₹${q.a3} = ${want(q.c1 + q.a3)} before GST; shipping, GST and total on their own lines; ${want(q.c10 + q.a310)} at 10+`);
-  ok((await t.locator('[data-pf] option').allInnerTexts()).slice(1, 4).join('|').match(/^No print\|Pocket \/ Logo.*\|A5/) !== null, 'designer: No print, Pocket / Logo, A5 …');
+  ok((await t.locator('[data-pf] option').allInnerTexts()).slice(1, 5).join('|').match(/^No print\|Pocket \/ Logo.*\|A6.*\|A5/) !== null, 'designer: No print, Pocket / Logo, A6, A5 …');
   await t.selectOption('[data-pb]', 'A5');
   ok((await t.locator('#pdPrice').innerText()).includes(want(q.c1 + q.a3 + 60)), `A3 front + A5 back → ${want(q.c1 + q.a3 + 60)} before GST`);
   await t.selectOption('[data-pb]', 'A4');

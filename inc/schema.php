@@ -757,6 +757,35 @@ function migrate(PDO $pdo): void
         }
         $pdo->prepare('INSERT IGNORE INTO settings (k, v) VALUES (?, ?)')->execute(['print_a5_added', date('Y-m-d H:i:s')]);
     }
+    // Once: the A6 print size (between Pocket / Logo and A5) — ₹40 for 1–9 pieces, ₹30 for 10+; A5 becomes ₹60 / ₹50.
+    if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'print_a6_added'")->fetchColumn()) {
+        $pp = json_decode((string)($pdo->query("SELECT v FROM settings WHERE k = 'print_prices'")->fetchColumn() ?: ''), true);
+        if (is_array($pp) && $pp) {
+            $out = [];
+            $hasA6 = (bool)array_filter(array_keys($pp), fn($k) => strtoupper((string)$k) === 'A6');
+            foreach ($pp as $k => $v) {
+                $out[$k] = strtoupper((string)$k) === 'A5' ? [60, 50] : $v;
+                if (strtoupper((string)$k) === 'A5' && !$hasA6) {
+                    $out['A6'] = [40, 30];
+                }
+            }
+            $out += ['A6' => [40, 30]];
+            $pdo->prepare("UPDATE settings SET v = ? WHERE k = 'print_prices'")->execute([json_encode($out, JSON_UNESCAPED_UNICODE)]);
+        }
+        $ps = $pdo->query("SELECT v FROM settings WHERE k = 'print_sizes'")->fetchColumn();
+        if ($ps !== false && !preg_match('/(^|,)\s*A6\b/i', (string)$ps)) {
+            $parts = array_map('trim', explode(',', (string)$ps));
+            $at = null;
+            foreach ($parts as $i => $x) {
+                if (preg_match('/^A5\b/i', $x)) {
+                    $at = $i + 1;
+                }
+            }
+            array_splice($parts, $at ?? count($parts), 0, ['A6 (4×6)']);
+            $pdo->prepare("UPDATE settings SET v = ? WHERE k = 'print_sizes'")->execute([implode(', ', $parts)]);
+        }
+        $pdo->prepare('INSERT IGNORE INTO settings (k, v) VALUES (?, ?)')->execute(['print_a6_added', date('Y-m-d H:i:s')]);
+    }
     // Once: partner orders whose Looma order was deleted before this was handled — the partner sees them
     // “Cancelled by Looma” and gets back what they were charged (kept when the order had shipped).
     if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'partner_deleted_fixed'")->fetchColumn()) {
@@ -889,7 +918,7 @@ function seed_data(PDO $pdo): void
         'slip_brand' => 'Looma Apparels',
         'print_sizes' => 'A2 (16×22), A3 (11×16), A4 (8×11), A5 (6×8), Logo (2.5×2.5), Custom',
         // DTF printing charges (Catalog 2026): size → [1–9 pieces, 10+ pieces], per print.
-        'print_prices' => '{"A2":[200,175],"A3":[135,100],"A4":[95,70],"A5":[60,45],"Logo":[20,10],"Roll":[240,240]}',
+        'print_prices' => '{"A2":[200,175],"A3":[135,100],"A4":[95,70],"A5":[60,50],"A6":[40,30],"Logo":[20,10],"Roll":[240,240]}',
         'slip_ret_phone' => '8089963691',
         'slip_ret_address' => 'Watani Complex, Kizhisseri, Malappuram',
         'slip_ret_pincode' => '673641',
