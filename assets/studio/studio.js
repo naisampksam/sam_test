@@ -1215,14 +1215,21 @@
 
 	/* ---------- print size names (for the size shown while dragging) ---------- */
 	function fits( b, w, h ) { return ( b.w <= w + 0.01 && b.h <= h + 0.01 ) || ( b.w <= h + 0.01 && b.h <= w + 0.01 ); }
+	// The size goes by the printed AREA (width × height) — a long, thin line of text is not an A3 — with a minimum
+	// for long designs: longer than 8.3 in (A5's long side) is at least A5, longer than 11.7 in (A4's) at least A4.
+	var CLASSES = [ 'logo', 'a6', 'a5', 'a4', 'a3', 'a2', 'xl' ];
+	var AREA = { a6: 4.15 * 5.85, a5: 5.85 * 8.3, a4: 8.3 * 11.7, a3: 11.7 * 16.5, a2: 16.5 * 23.4 };
 	function sizeClass( b ) {
-		if ( fits( b, 3.2, 3.2 ) || ( Math.max( b.w, b.h ) <= 4.5 + 0.01 && b.w * b.h <= 10.5 ) ) { return 'logo'; }
-		if ( fits( b, 4.15, 5.85 ) ) { return 'a6'; }
-		if ( fits( b, 5.85, 8.3 ) ) { return 'a5'; }
-		if ( fits( b, 8.3, 11.7 ) ) { return 'a4'; }
-		if ( fits( b, 11.7, 16.5 ) ) { return 'a3'; }
-		if ( fits( b, 16.5, 23.4 ) ) { return 'a2'; }
-		return 'xl';
+		var area = b.w * b.h, long = Math.max( b.w, b.h ), c;
+		if ( fits( b, 3.2, 3.2 ) || ( long <= 4.5 + 0.01 && area <= 10.5 ) ) { c = 'logo'; }
+		else if ( area <= AREA.a6 + 0.01 ) { c = 'a6'; }
+		else if ( area <= AREA.a5 + 0.01 ) { c = 'a5'; }
+		else if ( area <= AREA.a4 + 0.01 ) { c = 'a4'; }
+		else if ( area <= AREA.a3 + 0.01 ) { c = 'a3'; }
+		else if ( area <= AREA.a2 + 0.01 ) { c = 'a2'; }
+		else { c = 'xl'; }
+		var min = long > 11.7 + 0.01 ? 'a4' : long > 8.3 + 0.01 ? 'a5' : long > 4.5 + 0.01 ? 'a6' : 'logo';
+		return CLASSES.indexOf( min ) > CLASSES.indexOf( c ) ? min : c;
 	}
 	var DTF_NAME = { logo: 'Pocket', a6: 'A6', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'Over A2' };
 	function printName( pos ) {
@@ -1382,11 +1389,15 @@
 		// to the biggest it can be inside that size (proportions kept, top edge and centre kept), within the print area.
 		// Returns false when there is nothing on that side.
 		fitSize: function ( pos, key ) {
-			var box = { LOGO: [ 3, 3 ], POCKET: [ 3, 3 ], A6: [ 4.1, 5.8 ], A5: [ 5.8, 8.2 ], A4: [ 8.2, 11.6 ], A3: [ 11.6, 16.4 ], A2: [ 16.4, 23.2 ] }[ String( key || '' ).toUpperCase() ];
-			var b = bbox( pos ); if ( ! box || ! b || b.w < 0.01 || b.h < 0.01 ) { return false; }
-			var z = zone( pos ), W = box[ 0 ] * 0.99, H = box[ 1 ] * 0.99;
-			var k = Math.max( Math.min( W / b.w, H / b.h ), Math.min( H / b.w, W / b.h ) ); // upright or turned, whichever is bigger
-			k = Math.min( k, ( z.wi - 0.2 ) / b.w, ( z.hi - 0.2 ) / b.h ); // never past the T-shirt's print area
+			var want = { LOGO: 'logo', POCKET: 'logo', A6: 'a6', A5: 'a5', A4: 'a4', A3: 'a3', A2: 'a2' }[ String( key || '' ).toUpperCase() ];
+			var b = bbox( pos ); if ( ! want || ! b || b.w < 0.01 || b.h < 0.01 ) { return false; }
+			var z = zone( pos ), rank = CLASSES.indexOf( want );
+			// the biggest scale at which the design still counts as that size (same rule as above), within the print area
+			var ok = function ( k ) { return CLASSES.indexOf( sizeClass( { w: b.w * k, h: b.h * k } ) ) <= rank && b.w * k <= z.wi - 0.2 && b.h * k <= z.hi - 0.2; };
+			var lo = 0.02, hi = 40;
+			if ( ! ok( lo ) ) { return false; }
+			for ( var i = 0; i < 40; i++ ) { var mid = ( lo + hi ) / 2; if ( ok( mid ) ) { lo = mid; } else { hi = mid; } }
+			var k = lo * 0.995;
 			var cx = ( b.x0 + b.x1 ) / 2, top = b.y0, tg = [];
 			state.layers.forEach( function ( l ) {
 				if ( l.pos !== pos ) { return; }

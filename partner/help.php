@@ -61,7 +61,7 @@ $guide = [
     ], 'partner/bulk.php', 'Upload Excel'],
     ['Orders from your Shopify', 'നിങ്ങളുടെ Shopify ഓർഡറുകൾ', [
         ['Shopify orders use the print sizes saved on the product (set when you import or create it). Only if a product has none, its order shows “Choose print size”: pick front / back / sleeve and Save — they are saved on the product for its next orders.', 'Shopify ഓർഡറുകൾ പ്രോഡക്റ്റിൽ സേവ് ചെയ്ത പ്രിന്റ് സൈസ് എടുക്കും (ഇമ്പോർട്ട് ചെയ്യുമ്പോഴോ ഉണ്ടാക്കുമ്പോഴോ). സൈസ് ഇല്ലാത്ത പ്രോഡക്റ്റിന്റെ ഓർഡറിൽ മാത്രം “Choose print size” വരും: front / back / sleeve തിരഞ്ഞെടുത്ത് Save — അടുത്ത ഓർഡറുകൾക്കായി പ്രോഡക്റ്റിൽ സേവ് ആകും.'],
-        ['Looma takes the order only after that. Size: bigger than A4 = A3, smaller than A4 = A5, smaller than A5 = A6, smaller than A6 = Pocket.', 'അതിന് ശേഷം മാത്രമേ Looma ഓർഡർ എടുക്കൂ. സൈസ്: A4-നേക്കാൾ വലുത് = A3, A4-നേക്കാൾ ചെറുത് = A5, A5-നേക്കാൾ ചെറുത് = A6, A6-നേക്കാൾ ചെറുത് = Pocket.'],
+        ['Looma takes the order only after that. Size goes by the design’s printed area (width × height); a long design is at least A5 (over 8.3 in) or A4 (over 11.7 in).', 'അതിന് ശേഷം മാത്രമേ Looma ഓർഡർ എടുക്കൂ. സൈസ് ഡിസൈനിന്റെ പ്രിന്റ് ഏരിയ (വീതി × ഉയരം) നോക്കി; നീളമുള്ള ഡിസൈൻ കുറഞ്ഞത് A5 (8.3 in-ൽ കൂടുതൽ) അല്ലെങ്കിൽ A4 (11.7 in-ൽ കൂടുതൽ).'],
     ], 'partner/index.php', 'Orders'],
     ['Change or cancel', 'മാറ്റുക / ക്യാൻസൽ', [
         ['While the order is “Waiting for Looma”, open it and tap ✎ Change or ✕ Cancel at the top.', 'ഓർഡർ “Waiting for Looma” ആയിരിക്കുമ്പോൾ തുറന്ന് മുകളിലെ ✎ Change അല്ലെങ്കിൽ ✕ Cancel അമർത്തുക.'],

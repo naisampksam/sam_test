@@ -50,6 +50,10 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   await t.waitForFunction(() => window.ptStudio.layers() === 2);
   await t.fill('[data-tx="text"]', 'CREW');
   ok(await t.evaluate(() => window.ptStudio.sides().join(',')) === 'front,back', 'design on both sides');
+  // size goes by printed area, with a minimum for long designs (a long thin line of text is not an A3)
+  const thin = await t.evaluate(() => { const l = window.ptStudio.state.layers.find(x => x.pos === 'back'); const out = {};
+    for (const w of [7, 10, 13]) { l.w = w; const m = window.ptStudio.printSizes().back; out[w] = m.size + ' ' + m.w + 'x' + m.h; } l.w = 3; return out; });
+  ok(/^A6 /.test(thin[7]) && /^A5 /.test(thin[10]) && /^A4 /.test(thin[13]), 'thin text by area: 7 in wide → A6, 10 in → A5 (longer than 8.3), 13 in → A4 (longer than 11.7) — ' + JSON.stringify(thin));
   // colour change in the form changes the studio's T-shirt
   await t.locator(`#pdColors .pt-sw:has(input[value="${c2}"])`).click();
   ok(await t.evaluate(() => window.ptStudio.state.colour) === c2, 'changing the colour changes the studio T-shirt');
