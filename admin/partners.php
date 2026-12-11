@@ -388,6 +388,7 @@ $portal = partner_portal_url();
     <div class="table-wrap"><table class="table compact pm-shoplog"><thead><tr><th>When</th><th>Shopify order</th><th>What happened</th></tr></thead><tbody>
       <?php foreach ($slog as [$at, $no, $what, $good, $topic]): ?><tr><td class="small"><?= h(fmt_date($at, true)) ?></td><td><?= h($no !== '' ? '#' . $no : '—') ?> <small class="muted"><?= h($topic === 'orders/cancelled' ? 'cancel' : 'new') ?></small></td><td class="<?= $good ? '' : 'err-text' ?>"><?= h($what) ?></td></tr><?php endforeach; ?>
     </tbody></table></div>
+    <?php else: ?><p class="small muted">Messages from their Shopify are listed here with what Looma did — none since this list was added. Place a real order in their store to see one.</p>
     <?php endif; ?>
     <?php $shopOrders = q("SELECT ref, status, created_at FROM partner_orders WHERE partner_id = ? AND source <> 'portal' ORDER BY id DESC LIMIT 5", [$id])->fetchAll(); ?>
     <p class="small"><?= $shopOrders ? 'Latest Shopify orders here: ' . implode(' · ', array_map(fn($o) => h($o['ref']) . ' <span class="badge pt-' . h($o['status']) . '">' . h(PARTNER_STATUS[$o['status']] ?? $o['status']) . '</span>', $shopOrders)) . ' — <a href="' . h(base_url('partner_orders.php?partner=' . $id)) . '">open</a>' : 'No Shopify order here yet.' ?></p>

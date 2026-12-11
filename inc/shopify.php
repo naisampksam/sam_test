@@ -218,11 +218,15 @@ function shop_order_row(array $p, array $j): array
 /** Keep the last 15 messages from a partner's Shopify (when, what, what Looma did) — shown on their Shopify settings. */
 function shop_log(array $p, string $topic, array $j, string $result): void
 {
-    $key = 'shop_log_' . (int)$p['id'];
-    $log = json_decode((string)q('SELECT v FROM settings WHERE k = ?', [$key])->fetchColumn(), true) ?: [];
-    array_unshift($log, ['at' => now(), 'topic' => mb_substr($topic, 0, 40), 'no' => mb_substr(ltrim((string)($j['name'] ?? ($j['order_number'] ?? '')), '#'), 0, 40),
-        'test' => !empty($j['test']) ? 1 : 0, 'result' => mb_substr($result, 0, 120)]);
-    set_setting($key, json_encode(array_slice($log, 0, 15), JSON_UNESCAPED_UNICODE));
+    try { // the list is only a help: it never stops an order
+        $key = 'shop_log_' . (int)$p['id'];
+        $log = json_decode((string)q('SELECT v FROM settings WHERE k = ?', [$key])->fetchColumn(), true) ?: [];
+        array_unshift($log, ['at' => now(), 'topic' => mb_substr($topic, 0, 40), 'no' => mb_substr(ltrim((string)($j['name'] ?? ($j['order_number'] ?? '')), '#'), 0, 40),
+            'test' => !empty($j['test']) ? 1 : 0, 'result' => mb_substr($result, 0, 120)]);
+        set_setting($key, json_encode(array_slice($log, 0, 15), JSON_UNESCAPED_UNICODE));
+    } catch (Throwable $e) {
+        error_log('Looma Shopify log: ' . $e->getMessage());
+    }
 }
 
 /** The log above in plain words: [when, order no., what happened, ok?]. */
