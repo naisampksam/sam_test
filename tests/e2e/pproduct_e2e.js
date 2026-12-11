@@ -41,6 +41,11 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   await t.locator('[data-presets] button:has-text("Left chest")').click();
   const w = await t.evaluate(() => window.ptStudio.state.layers[0].w);
   ok(w > 0 && w < 4, 'preset “Left chest” sizes it: ' + w.toFixed(1) + ' in');
+  // the other way round: picking a print size resizes the design on the mock-up
+  for (const sz of ['A6', 'A4', 'A5']) {
+    await t.selectOption('#newDesign [data-pf]', sz); await t.waitForTimeout(900);
+    ok(await t.evaluate(() => window.ptStudio.printSizes().front.size) === sz && await t.inputValue('#newDesign [data-pf]') === sz, `Front print ${sz} picked → the design is resized to ${sz} on the mock-up`);
+  }
   await t.click('[data-view="back"]'); await t.click('[data-add-text]');
   await t.waitForFunction(() => window.ptStudio.layers() === 2);
   await t.fill('[data-tx="text"]', 'CREW');

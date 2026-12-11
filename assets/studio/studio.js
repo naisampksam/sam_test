@@ -1378,6 +1378,24 @@
 			} );
 			return out;
 		},
+		// The other way round: a print size picked in the form (Logo / A6 / A5 / A4 / A3 / A2) resizes that side's design
+		// to the biggest it can be inside that size (proportions kept, top edge and centre kept), within the print area.
+		// Returns false when there is nothing on that side.
+		fitSize: function ( pos, key ) {
+			var box = { LOGO: [ 3, 3 ], POCKET: [ 3, 3 ], A6: [ 4.1, 5.8 ], A5: [ 5.8, 8.2 ], A4: [ 8.2, 11.6 ], A3: [ 11.6, 16.4 ], A2: [ 16.4, 23.2 ] }[ String( key || '' ).toUpperCase() ];
+			var b = bbox( pos ); if ( ! box || ! b || b.w < 0.01 || b.h < 0.01 ) { return false; }
+			var z = zone( pos ), W = box[ 0 ] * 0.99, H = box[ 1 ] * 0.99;
+			var k = Math.max( Math.min( W / b.w, H / b.h ), Math.min( H / b.w, W / b.h ) ); // upright or turned, whichever is bigger
+			k = Math.min( k, ( z.wi - 0.2 ) / b.w, ( z.hi - 0.2 ) / b.h ); // never past the T-shirt's print area
+			var cx = ( b.x0 + b.x1 ) / 2, top = b.y0, tg = [];
+			state.layers.forEach( function ( l ) {
+				if ( l.pos !== pos ) { return; }
+				tg.push( { l: l, w: l.w * k, dx: cx + ( l.dx - cx ) * k, dy: top + ( l.dy - top ) * k } );
+			} );
+			if ( state.view !== pos && POS.indexOf( pos ) >= 0 ) { state.view = pos; update(); }
+			springTo( tg, function () { commit(); } );
+			return true;
+		},
 		sides: function () { return usedViews(); },
 		// Finished mock-ups of the sides with a design (front only when plain): data: URLs, 1200 px wide, WebP.
 		mockups: function () {

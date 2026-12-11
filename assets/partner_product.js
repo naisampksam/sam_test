@@ -35,6 +35,7 @@
 
   // The print size follows the design: the studio measures it, the Front / Back print boxes are set to match
   // (they can still be changed). A side with no design is left as chosen.
+  var fromDesign = false; // true while the sizes are being set from the design (not picked by the partner)
   var hint = document.createElement('p'); hint.className = 'pt-hint pt-autosize'; hint.hidden = true;
   var prints = form.querySelector('[data-prints]'); if (prints) prints.after(hint);
   function autoSize() {
@@ -49,9 +50,15 @@
     if (sz.front && !sz.back) { var b = prints.querySelector('[data-pb]'); if (b && !b.value) { b.value = 'none'; changed = true; } }
     hint.textContent = parts.length ? 'Your design: ' + parts.join(' · ') + '. Print size set from it.' : '';
     hint.hidden = !parts.length;
-    if (changed) prints.querySelector('[data-pf]').dispatchEvent(new Event('change', { bubbles: true }));
+    if (changed) { fromDesign = true; prints.querySelector('[data-pf]').dispatchEvent(new Event('change', { bubbles: true })); fromDesign = false; }
   }
   if (S()) S().onChange = autoSize; else window.addEventListener('load', function () { if (S()) S().onChange = autoSize; });
+  // …and the other way: picking a size in Front / Back print resizes the design on the mock-up to that size.
+  if (prints) prints.addEventListener('change', function (e) {
+    if (fromDesign || !S() || !S().fitSize || upload()) return; // only the partner's own choice (not the one set from the design)
+    var side = e.target.matches('[data-pf]') ? 'front' : e.target.matches('[data-pb]') ? 'back' : '';
+    if (side && e.target.value && e.target.value !== 'none') S().fitSize(side, e.target.value);
+  });
 
   // Make it here / Upload photos
   var make = document.getElementById('pdMake'), drop = document.getElementById('ptDrop');
