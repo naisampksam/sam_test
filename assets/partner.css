@@ -1217,3 +1217,6 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 /* money held for orders waiting for Looma */
 .pt-held { display: block; margin-top: 4px; font-size: 13px; opacity: .85; }
 .pt-wallet small { font-weight: 500; opacity: .75; }
+/* Products: room between the header buttons and the price calculator below them */
+.pt .pt-head + .pt-calc, .pt .pt-head + .pt-imp-cta { margin-top: 18px; }
+@media (max-width: 640px) { .pt .pt-head + .pt-calc, .pt .pt-head + .pt-imp-cta { margin-top: 14px; } }
