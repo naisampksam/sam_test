@@ -205,7 +205,7 @@ function cartWith(items) {
 const GLOBALS = (c) => { const g = c && c.getAll ? c.getAll() : c; const { section, block, ...rest } = g; return rest; };
 function baseCtx(pageType, extra) {
   return {
-    settings, linklists, collections, all_products: byHandle, pages: { contact: { id: 1 }, 'nobori-ryu': { id: 2 } },
+    settings, linklists, collections, all_products: byHandle, pages: { contact: { id: 1 }, 'nobori-ryu': { id: 2 }, 'storm-drop': { id: 3 } },
     shop: { name: 'HAIKUFIT', money_format: 'Rs. {{amount}}', enabled_payment_types: ['visa', 'master', 'rupay', 'upi'], customer_accounts_enabled: true, url: 'https://haikufit.in', description: '' },
     routes: { root_url: '/', cart_url: '/cart', cart_add_url: '/cart/add', cart_change_url: '/cart/change', all_products_collection_url: '/collections/all', collections_url: '/collections', search_url: '/search', account_url: '/account', account_login_url: '/account/login', product_recommendations_url: '/recommendations/products' },
     request: { locale: { iso_code: 'en' }, page_type: pageType, origin: 'https://haikufit.in' },
@@ -247,6 +247,9 @@ await renderPage('page-dojo-unlock-member', 'page.dojo-unlock', 'page', { page: 
 // Nobori-Ryū drop page: before launch (product not published) and after
 await renderPage('page-nobori-ryu', 'page.nobori-ryu', 'page', { page: { title: 'Nobori-Ryū', content: '' } });
 await renderPage('page-nobori-ryu-live', 'page.nobori-ryu', 'page', { page: { title: 'Nobori-Ryū', content: '' }, all_products: { ...byHandle, 'noboriryu-oversized-tee': ronin } });
+// Storm Drop page: before launch, and with all four products published
+await renderPage('page-storm-drop', 'page.storm-drop', 'page', { page: { title: 'The Storm Drop', content: '' } });
+await renderPage('page-storm-drop-live', 'page.storm-drop', 'page', { page: { title: 'The Storm Drop', content: '' }, all_products: { ...byHandle, 'noboriryu-oversized-tee': ronin, 'peace-in-war-oversized-tee': ronin, 'seiryu-oversized-tee': ronin, 'fukutsu-oversized-tee': ronin } });
 await renderPage('notfound', '404', '404', {});
 await renderPage('search', 'search', 'search', { search: { performed: true, terms: 'ronin', results: products.slice(0, 4), results_count: 4 } });
 console.log(errors.length ? 'ERRORS:\n' + [...new Set(errors)].join('\n') : 'rendered with no Liquid errors');

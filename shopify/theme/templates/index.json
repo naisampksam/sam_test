@@ -32,14 +32,14 @@
         "s0": {
           "type": "slide",
           "settings": {
-            "asset_image": "hero-nobori-ryu.jpg",
+            "asset_image": "hero-storm-drop.jpg",
             "vertical_text": "",
-            "subheading": "新作 · New drop: Nobori-Ryū",
-            "heading": "The dragon is rising",
+            "subheading": "嵐 · New drop: four designs",
+            "heading": "The Storm Drop",
             "button_label": "See the drop",
             "position": "left",
-            "text_color": "light",
-            "link_path": "/pages/nobori-ryu"
+            "text_color": "dark",
+            "link_path": "/pages/storm-drop"
           }
         }
       },
@@ -96,7 +96,7 @@
         "m_drop": {
           "type": "text",
           "settings": {
-            "text": "昇り龍 · New drop: Nobori-Ryū"
+            "text": "嵐 · The Storm Drop: four new designs"
           }
         }
       },
@@ -141,20 +141,20 @@
             "collection_handle": "acid-wash"
           }
         },
-        "c4": {
+        "t_storm": {
           "type": "collection",
           "settings": {
-            "title": "New Drops 新作",
-            "asset_image": "tile-essentials.jpg",
-            "collection_handle": "new-arrivals"
+            "title": "Storm Drop 嵐",
+            "asset_image": "tile-storm-drop.jpg",
+            "collection_handle": "storm-drop"
           }
         }
       },
       "block_order": [
+        "t_storm",
         "c1",
         "c2",
-        "c3",
-        "c4"
+        "c3"
       ],
       "settings": {
         "kanji": "品揃え",

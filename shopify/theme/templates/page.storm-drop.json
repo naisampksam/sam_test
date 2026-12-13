@@ -1,0 +1,143 @@
+{
+  "sections": {
+    "banner": {
+      "type": "page-banner",
+      "settings": {
+        "kanji": "嵐",
+        "eyebrow": "New drop · four designs",
+        "heading": "The Storm Drop",
+        "text": "<p>Two dragons in the clouds, a samurai at rest and one who will not bend. Four new oversized tees about staying calm when everything is moving.</p>",
+        "watermark": "嵐",
+        "style": "ink"
+      }
+    },
+    "noboriryu": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "昇り龍",
+        "asset_image": "drop-nobori-ryu-lifestyle.jpg",
+        "image_right": false,
+        "subheading": "Nobori-Ryū · ₹999",
+        "heading": "The rising dragon",
+        "text": "<p>A hand-drawn dragon climbs the left side through cloud and black flame. ウォリアー, warrior, is slashed across the chest, and an embroidered sakura blooms on the sleeve. In Japan, a rising dragon means rising fortune.</p>",
+        "button_label": "Shop Nobori-Ryū",
+        "button_link_path": "/products/noboriryu-oversized-tee",
+        "product_handle": "noboriryu-oversized-tee",
+        "pending_label": "Drops 26 December · 7 PM"
+      }
+    },
+    "peaceinwar": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "勇気",
+        "asset_image": "drop-storm-peaceinwar.jpg",
+        "image_right": true,
+        "subheading": "Peace in War · ₹999",
+        "heading": "Peace in war",
+        "text": "<p>An oni-masked samurai rests his blades before a red sun, with 勇気, courage, brushed beside him. On the front: an embroidered dragon crest, a branch on the shoulder and a red chrysanthemum at the hem.</p>",
+        "button_label": "Shop Peace in War",
+        "button_link_path": "/products/peace-in-war-oversized-tee",
+        "product_handle": "peace-in-war-oversized-tee",
+        "pending_label": "Drops 26 December · 7 PM"
+      }
+    },
+    "seiryu": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "青龍",
+        "asset_image": "drop-storm-seiryu.jpg",
+        "image_right": false,
+        "subheading": "Seiryū · ₹899",
+        "heading": "The azure dragon",
+        "text": "<p>Seiryū, the blue dragon of the east and guardian of spring, twists through curling clouds across the chest in porcelain blue. Clouds drift at the front and back hems.</p>",
+        "button_label": "Shop Seiryū",
+        "button_link_path": "/products/seiryu-oversized-tee",
+        "product_handle": "seiryu-oversized-tee",
+        "pending_label": "Drops 26 December · 7 PM"
+      }
+    },
+    "fukutsu": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "不屈",
+        "asset_image": "drop-storm-fukutsu.jpg",
+        "image_right": true,
+        "subheading": "Fukutsu · ₹999",
+        "heading": "The calm in the storm",
+        "text": "<p>A skull-faced samurai under a blood-red moon, 不屈, unyielding, in weathered gold. On the chest, 嵐の中の静けさ: the calm in the storm. Black, heavyweight, oversized.</p>",
+        "button_label": "Shop Fukutsu",
+        "button_link_path": "/products/fukutsu-oversized-tee",
+        "product_handle": "fukutsu-oversized-tee",
+        "pending_label": "Drops 26 December · 7 PM"
+      }
+    },
+    "faq": {
+      "type": "faq",
+      "blocks": {
+        "q0": {
+          "type": "question",
+          "settings": {
+            "question": "How do they fit?",
+            "answer": "<p>Oversized with dropped shoulders. Take your usual size for the relaxed look, or one size down for a closer fit. Measurements for XS to XXL are under each size on the product page.</p>"
+          }
+        },
+        "q1": {
+          "type": "question",
+          "settings": {
+            "question": "Are the designs printed or embroidered?",
+            "answer": "<p>The large artwork is printed (DTF or heat transfer) so fine lines stay sharp. Nobori-Ryū's sakura sleeve and Peace in War's chest crest are embroidered.</p>"
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "question": "Will there be more designs?",
+            "answer": "<p>Yes. More designs join the Storm Drop over the coming weeks. Join the clan at the bottom of this page to hear first.</p>"
+          }
+        },
+        "q3": {
+          "type": "question",
+          "settings": {
+            "question": "What do the Japanese words mean?",
+            "answer": "<p>昇り龍 rising dragon · 勇気 courage · 青龍 azure dragon · 不屈 unyielding · 嵐の中の静けさ the calm in the storm. Each product page explains its design.</p>"
+          }
+        },
+        "q4": {
+          "type": "question",
+          "settings": {
+            "question": "Can I use my Dojo Run reward?",
+            "answer": "<p>Yes. Score 1000 in <a href=\"/pages/dojo-run\">Dojo Run</a> to win up to ₹150 off, on orders of ₹999 or more.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "q0",
+        "q1",
+        "q2",
+        "q3",
+        "q4"
+      ],
+      "settings": {
+        "heading": "About the Storm Drop",
+        "kanji": "質問",
+        "contact_text": "Still have questions?",
+        "contact_link_path": "/pages/contact"
+      }
+    },
+    "main": {
+      "type": "main-page",
+      "settings": {
+        "show_title": false
+      }
+    }
+  },
+  "order": [
+    "banner",
+    "noboriryu",
+    "peaceinwar",
+    "seiryu",
+    "fukutsu",
+    "faq",
+    "main"
+  ]
+}

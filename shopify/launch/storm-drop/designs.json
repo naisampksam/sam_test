@@ -1,0 +1,240 @@
+{
+  "drop": {
+    "name": "The Storm Drop",
+    "kanji": "嵐",
+    "romaji": "arashi",
+    "tag": "storm-drop",
+    "collection_handle": "storm-drop",
+    "page_handle": "storm-drop",
+    "launch": "2026-12-26T19:00:00+05:30",
+    "launch_label": "Drops 26 December · 7 PM"
+  },
+  "designs": [
+    {
+      "key": "noboriryu",
+      "handle": "noboriryu-oversized-tee",
+      "name": "Nobori-Ryū",
+      "kanji": "昇り龍",
+      "romaji": "nobori-ryū",
+      "subtitle": "The rising dragon",
+      "colours": [
+        "White"
+      ],
+      "tee": "white",
+      "kind": "front",
+      "price": "999.00",
+      "meaning": "The rising dragon: a dragon climbing through the clouds toward the sky. In Japan, a symbol of rising fortune, courage and ambition.",
+      "story": "A hand-drawn dragon climbs the left side of the tee through clouds and black flame, claws out, from the hem almost to the chest. Above it, ウォリアー (woriā, \"warrior\") is slashed across the chest in red. On the left sleeve, an embroidered sakura blooms in a burst of ink: the warrior's flower, a reminder that every moment passes.",
+      "haiku": [
+        "Out of the dark cloud",
+        "a dragon of ink and fire",
+        "no chain holds the storm"
+      ],
+      "features": [
+        "Front print: left-side dragon, approx. 10 × 18 in (DTF) + chest ウォリアー",
+        "Embroidered sakura on the left sleeve · clean back",
+        "Rib crew neck · double-stitched sleeve and bottom hems"
+      ],
+      "images_ready": true,
+      "image_names": [
+        "01-hero",
+        "02-lifestyle",
+        "03-lifestyle",
+        "04-meaning",
+        "05-placement",
+        "06-detail",
+        "07-back"
+      ],
+      "web_image": "drop-nobori-ryu-lifestyle.jpg"
+    },
+    {
+      "key": "peaceinwar",
+      "handle": "peace-in-war-oversized-tee",
+      "name": "Peace in War",
+      "kanji": "勇気",
+      "romaji": "yūki",
+      "subtitle": "Courage",
+      "colours": [
+        "White"
+      ],
+      "tee": "white",
+      "kind": "back",
+      "price": "999.00",
+      "meaning": "Courage: 勇 (bravery) and 気 (spirit). The spirit to act while afraid.",
+      "story": "An oni-masked samurai rests two blades across his knees before a red sun, wrapped in sakura and peonies: the stillness before the fight. 勇気 is brushed beside him in black ink. On the front, an embroidered dragon crest sits at the chest, a dark branch climbs the shoulder, and a red chrysanthemum, Japan's flower of long life, blooms at the hem.",
+      "haiku": [
+        "Steel mask, quiet eyes",
+        "the blade rests across his knees",
+        "peace is a weapon"
+      ],
+      "features": [
+        "Back print: oni samurai, red sun and 勇気, approx. 12 × 16 in (heat transfer)",
+        "Front: embroidered dragon crest on the chest, shoulder branch and red chrysanthemum at the hem",
+        "Rib crew neck · double-stitched hems"
+      ],
+      "src": {
+        "front": "peace/front.png",
+        "back": "peace/back.png",
+        "life": [
+          "peace/life-back.jpg",
+          "peace/life-front.jpg"
+        ]
+      },
+      "hero": "back",
+      "details": [
+        {
+          "src": "peace/life-back.jpg",
+          "box": [
+            330,
+            230,
+            900,
+            880
+          ],
+          "label": "Back: oni samurai and 勇気"
+        },
+        {
+          "src": "peace/life-front.jpg",
+          "box": [
+            430,
+            280,
+            520,
+            1130
+          ],
+          "label": "Front: dragon crest and chrysanthemum"
+        }
+      ],
+      "web_life": {
+        "src": "peace/life-back.jpg",
+        "box": [
+          0,
+          120,
+          1229,
+          1229
+        ]
+      }
+    },
+    {
+      "key": "seiryu",
+      "handle": "seiryu-oversized-tee",
+      "name": "Seiryū",
+      "kanji": "青龍",
+      "romaji": "seiryū",
+      "subtitle": "The azure dragon",
+      "colours": [
+        "White"
+      ],
+      "tee": "white",
+      "kind": "front",
+      "price": "899.00",
+      "meaning": "The azure dragon of the east: one of the four guardians of the sky in Japanese and Chinese myth, ruling spring and the east.",
+      "story": "A dragon twists between curling clouds across the chest in porcelain blue, like the old blue-and-white ware called sometsuke. A blue cloud drifts at the front hem and another at the back.",
+      "haiku": [
+        "Blue as river ice",
+        "the dragon of the east wakes",
+        "clouds bow as he climbs"
+      ],
+      "features": [
+        "Front print: blue dragon in clouds across the chest, approx. 11 × 6 in (DTF)",
+        "Blue cloud at the front hem and on the back",
+        "Rib crew neck · double-stitched hems"
+      ],
+      "src": {
+        "front": "seiryu/front.png",
+        "back": "seiryu/back.png",
+        "life": [
+          "seiryu/life-a.jpg",
+          "seiryu/life-b.jpg"
+        ]
+      },
+      "hero": "front",
+      "details": [
+        {
+          "src": "seiryu/front.png",
+          "box": [
+            400,
+            230,
+            520,
+            360
+          ],
+          "label": "Chest: the azure dragon"
+        },
+        {
+          "src": "seiryu/back.png",
+          "box": [
+            180,
+            560,
+            420,
+            912
+          ],
+          "label": "Back: a blue cloud at the hem"
+        }
+      ],
+      "web_life": {
+        "src": "seiryu/life-b.jpg",
+        "box": [
+          0,
+          120,
+          1794,
+          1794
+        ]
+      },
+      "hold": "The three outlined kanji down the front side are not a real word. Fix them before printing (suggested: 青龍), then re-render this design's images."
+    },
+    {
+      "key": "fukutsu",
+      "handle": "fukutsu-oversized-tee",
+      "name": "Fukutsu",
+      "kanji": "不屈",
+      "romaji": "fukutsu",
+      "subtitle": "The calm in the storm",
+      "colours": [
+        "Black"
+      ],
+      "tee": "black",
+      "kind": "back",
+      "price": "999.00",
+      "meaning": "Unyielding: a spirit that will not bend or break. On the chest, 嵐の中の静けさ (arashi no naka no shizukesa): the calm in the storm.",
+      "story": "A skull-faced samurai in black armour stares out under a blood-red moon, eyes burning red, a katana across his chest and sakura fading into smoke. 永遠の平和, eternal peace, runs down beside him in red, and 不屈 stands at the bottom in weathered gold. On the front, the calm in the storm in red brush script, with vertical text down the side.",
+      "haiku": [
+        "Red moon, bones of steel",
+        "the storm screams and I stay still",
+        "nothing bends me now"
+      ],
+      "features": [
+        "Back print: skull samurai, red moon, 永遠の平和 and 不屈, approx. 12 × 16 in (DTF)",
+        "Front: 嵐の中の静けさ · THE CALM IN THE STORM, vertical side text",
+        "Rib crew neck · double-stitched hems"
+      ],
+      "src": {
+        "front": "fukutsu/front.png",
+        "back": "fukutsu/back.png",
+        "life": []
+      },
+      "hero": "back",
+      "details": [
+        {
+          "src": "fukutsu/back.png",
+          "box": [
+            420,
+            40,
+            1160,
+            1360
+          ],
+          "label": "Back: the skull samurai and 不屈"
+        },
+        {
+          "src": "fukutsu/front.png",
+          "box": [
+            650,
+            120,
+            560,
+            1220
+          ],
+          "label": "Chest: 嵐の中の静けさ"
+        }
+      ],
+      "web_life": null,
+      "hold": "Part of the vertical side text is unreadable in the mockup (\"…者のために作ら…\"). Confirm the full text before printing."
+    }
+  ]
+}

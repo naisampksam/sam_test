@@ -54,10 +54,10 @@
     "countdown-bar": {
       "type": "countdown-bar",
       "settings": {
-        "text": "Nobori-Ryū, the rising dragon, drops in",
+        "text": "The Storm Drop lands in",
         "ends_at": "2026-12-26T19:00:00+05:30",
         "link_label": "See the drop",
-        "link_path": "/pages/nobori-ryu",
+        "link_path": "/pages/storm-drop",
         "background": "#0E0E0E",
         "text_color": "#F3EFE6"
       }
