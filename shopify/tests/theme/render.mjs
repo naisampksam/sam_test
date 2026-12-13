@@ -205,7 +205,7 @@ function cartWith(items) {
 const GLOBALS = (c) => { const g = c && c.getAll ? c.getAll() : c; const { section, block, ...rest } = g; return rest; };
 function baseCtx(pageType, extra) {
   return {
-    settings, linklists, collections, all_products: byHandle, pages: { contact: { id: 1 } },
+    settings, linklists, collections, all_products: byHandle, pages: { contact: { id: 1 }, 'nobori-ryu': { id: 2 } },
     shop: { name: 'HAIKUFIT', money_format: 'Rs. {{amount}}', enabled_payment_types: ['visa', 'master', 'rupay', 'upi'], customer_accounts_enabled: true, url: 'https://haikufit.in', description: '' },
     routes: { root_url: '/', cart_url: '/cart', cart_add_url: '/cart/add', cart_change_url: '/cart/change', all_products_collection_url: '/collections/all', collections_url: '/collections', search_url: '/search', account_url: '/account', account_login_url: '/account/login', product_recommendations_url: '/recommendations/products' },
     request: { locale: { iso_code: 'en' }, page_type: pageType, origin: 'https://haikufit.in' },
@@ -244,6 +244,9 @@ for (const [n, t] of [['faq', 'FAQ'], ['size-guide', 'Size guide'], ['shipping',
 await renderPage('page-dojo-member', 'page.dojo', 'page', { page: { title: 'Dojo Run', content: '' }, request: { locale: { iso_code: 'en' }, page_type: 'page', origin: 'https://haikufit.in', path: '/pages/dojo-run' }, customer: { id: 7001, first_name: 'Arjun' } });
 await renderPage('page-dojo-unlock', 'page.dojo-unlock', 'page', { page: { title: 'Unlock your bonus battle', content: '' } });
 await renderPage('page-dojo-unlock-member', 'page.dojo-unlock', 'page', { page: { title: 'Unlock your bonus battle', content: '' }, request: { locale: { iso_code: 'en' }, page_type: 'page', origin: 'https://haikufit.in', path: '/pages/dojo-unlock' }, customer: { id: 7001, first_name: 'Arjun' } });
+// Nobori-Ryū drop page: before launch (product not published) and after
+await renderPage('page-nobori-ryu', 'page.nobori-ryu', 'page', { page: { title: 'Nobori-Ryū', content: '' } });
+await renderPage('page-nobori-ryu-live', 'page.nobori-ryu', 'page', { page: { title: 'Nobori-Ryū', content: '' }, all_products: { ...byHandle, 'noboriryu-oversized-tee': ronin } });
 await renderPage('notfound', '404', '404', {});
 await renderPage('search', 'search', 'search', { search: { performed: true, terms: 'ronin', results: products.slice(0, 4), results_count: 4 } });
 console.log(errors.length ? 'ERRORS:\n' + [...new Set(errors)].join('\n') : 'rendered with no Liquid errors');

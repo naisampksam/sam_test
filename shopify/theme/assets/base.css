@@ -1604,3 +1604,4 @@ html.fx-on:not(.fx-intro-seen) .slideshow__content > *:nth-child(3) { animation-
   .dojo-unlock__tee { flex-wrap: wrap; }
   .dojo-unlock__tee .button { width: 100%; }
 }
+.image-text__pending { display: inline-flex; cursor: default; pointer-events: none; }

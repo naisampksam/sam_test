@@ -28,9 +28,23 @@
             "text_color": "light",
             "link_path": "/collections/all"
           }
+        },
+        "s0": {
+          "type": "slide",
+          "settings": {
+            "asset_image": "hero-nobori-ryu.jpg",
+            "vertical_text": "",
+            "subheading": "新作 · New drop: Nobori-Ryū",
+            "heading": "The dragon is rising",
+            "button_label": "See the drop",
+            "position": "left",
+            "text_color": "light",
+            "link_path": "/pages/nobori-ryu"
+          }
         }
       },
       "block_order": [
+        "s0",
         "s1",
         "s2"
       ],
@@ -78,9 +92,16 @@
           "settings": {
             "text": "COD available"
           }
+        },
+        "m_drop": {
+          "type": "text",
+          "settings": {
+            "text": "昇り龍 · New drop: Nobori-Ryū"
+          }
         }
       },
       "block_order": [
+        "m_drop",
         "m0",
         "m1",
         "m2",

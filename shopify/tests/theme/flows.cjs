@@ -72,7 +72,13 @@ const mock = (pj) => {
     // ---- home: mobile menu, popup, countdown
     p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
     await p.goto('file://' + R + '/out/home.html'); await p.waitForTimeout(500);
-    ok(`[${w}] no fake sale countdown (honest pricing)`, await p.evaluate(() => ![...document.querySelectorAll('[data-countdown]')].some((el) => !el.hidden && el.offsetParent !== null)));
+    ok(`[${w}] no fake sale countdown (honest pricing)`, await p.evaluate(() => ![...document.querySelectorAll('[data-countdown]')].some((el) => el.dataset.countdownKind !== 'launch' && !el.hidden && el.offsetParent !== null)));
+    // a launch countdown is allowed: it counts to a real drop, links to its page and says nothing about a sale
+    ok(`[${w}] launch countdown is honest`, await p.evaluate(() => [...document.querySelectorAll('[data-countdown-kind="launch"]')].every((el) => {
+      const bar = el.closest('[data-countdown-container]');
+      const link = bar && bar.querySelector('a');
+      return !/sale|off|ends/i.test(el.textContent.replace(/\b(days|hrs|mins|secs)\b/gi, '')) && link && /\/pages\//.test(link.getAttribute('href'));
+    })));
     if (w < 990) { await p.click('.header__icon--menu'); await p.waitForTimeout(200); ok(`[${w}] mobile menu opens`, await p.isVisible('.drawer')); await p.click('.header__icon--menu'); }
     await p.waitForTimeout(8600);
     const popup = await p.$eval('#NewsletterPopup', (d) => { const r = d.getBoundingClientRect(); return { open: d.open, l: Math.round(r.left), r: Math.round(r.right) }; }).catch(() => null);

@@ -1,6 +1,6 @@
 <div class="countdown-bar" data-countdown-container hidden style="--cb-bg: {{ section.settings.background }}; --cb-text: {{ section.settings.text_color }};">
   <div class="page-width countdown-bar__inner">
-    {% render 'countdown', label: section.settings.text %}
+    {% render 'countdown', label: section.settings.text, ends: section.settings.ends_at %}
     {%- if section.settings.link_label != blank -%}
       <a href="{% render 'safe-url', url: section.settings.link, fallback: section.settings.link_path %}" class="countdown-bar__link">{{ section.settings.link_label | escape }} →</a>
     {%- endif -%}
@@ -15,6 +15,12 @@
     {
       "type": "paragraph",
       "content": "The end time comes from Theme settings → Offers & conversion. The bar hides itself once the sale is over."
+    },
+    {
+      "type": "text",
+      "id": "ends_at",
+      "label": "Counts down to (optional)",
+      "info": "Its own end time, e.g. a drop: 2026-12-26T19:00:00+05:30. Empty: the sale end time from Theme settings. The bar hides itself afterwards."
     },
     {
       "type": "text",

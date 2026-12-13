@@ -20,10 +20,19 @@
       {% render 'kanji-kicker', text: section.settings.kanji %}
       <h2 class="section__heading">{{ section.settings.heading | escape }}</h2>
       <div class="rte">{{ section.settings.text }}</div>
-      {%- if section.settings.button_label != blank -%}
+      {%- liquid
+        assign show_button = true
+        assign wait_for = section.settings.product_handle | strip
+        if wait_for != blank and all_products[wait_for].id == blank
+          assign show_button = false
+        endif
+      -%}
+      {%- if section.settings.button_label != blank and show_button -%}
         <a href="{% render 'safe-url', url: section.settings.button_link, fallback: section.settings.button_link_path %}" class="button">
           {{ section.settings.button_label | escape }}
         </a>
+      {%- elsif show_button == false and section.settings.pending_label != blank -%}
+        <p class="button button--secondary image-text__pending" aria-disabled="true">{{ section.settings.pending_label | escape }}</p>
       {%- endif -%}
     </div>
   </div>
@@ -91,6 +100,17 @@
       "id": "button_link_path",
       "label": "Or link path",
       "info": "e.g. /collections/bushido or /pages/our-story. Used when the link above is empty; falls back safely if the page doesn't exist yet."
+    },
+    {
+      "type": "text",
+      "id": "product_handle",
+      "label": "Show the button only once this product is live (handle)",
+      "info": "Optional, e.g. noboriryu-oversized-tee. Until that product is published, the button is replaced by the text below."
+    },
+    {
+      "type": "text",
+      "id": "pending_label",
+      "label": "Text shown before the product is live"
     }
   ],
   "presets": [

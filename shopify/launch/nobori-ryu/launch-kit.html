@@ -1,0 +1,530 @@
+<title>Nobori-Ryū launch kit</title>
+<meta name="claude:search" content="A launch plan for HAIKUFIT's Nobori-Ryū rising dragon tee: a dated campaign timeline, fixes to make before launch, product and website copy, a social content calendar with captions, reel scripts, a photoshoot brief with shot list and budget, ad, email and WhatsApp copy, creator brief, targets and a launch-night run sheet. Ink, washi paper and red in the brand's style, like a printed campaign brief.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Assistant:wght@400;600;700&display=swap">
+<style>
+/* VOICE work: a campaign brief the team, photographer and creators read and act on
+   IDEA a printed HAIKUFIT campaign book: ink cover, washi pages, red seal marks for what matters
+   PICTURE the campaign timeline from today to the restock call, launch night marked in red
+   COLOUR washi ground, ink text, shu red accent, gold for automatic/after-launch phases
+   TYPE Oswald display (the store's heading face) + Assistant text (the store's body face)
+   LAYOUT laptop: ink band with title, ask and timeline full width; then washi sections with text beside images. Phone: stacked, timeline scrolls sideways */
+:root{color-scheme:light dark;--bg:light-dark(#F3EFE6,#121110);--paper:light-dark(#FBF9F4,#1B1917);--ink:light-dark(#141210,#EFE9DF);--muted:light-dark(#625B51,#A9A094);--line:light-dark(#DCD3C4,#34302B);--shu:light-dark(#C8102E,#F0485C);--shu-soft:light-dark(#F6DDE0,#3A1A1E);--gold:light-dark(#8A5E0F,#E0B45A);--band:#0E0E0E;--band-ink:#F3EFE6;--band-muted:#B5AC9E}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Assistant","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto}
+h1,h2,h3{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:600;line-height:1.08;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5.4vw,58px)}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:14px}
+h3{font-size:20px;margin-bottom:8px}
+p{margin:0 0 12px}
+a{color:var(--shu)}
+.top{background:var(--band);color:var(--band-ink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem)}
+.top .lead{font-size:clamp(18px,2vw,21px);max-width:62ch;color:#E2DACD;margin-top:14px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:20px}
+.facts span{border:1px solid #3a3631;padding:5px 12px;border-radius:3px;font-size:15px;white-space:nowrap}
+.facts b{color:#fff}
+.seal{display:inline-grid;place-items:center;width:46px;height:46px;background:#C8102E;color:#fff;font:600 22px "Oswald";border-radius:4px;transform:rotate(-4deg);margin-bottom:14px}
+.tl{margin-top:30px;overflow-x:auto;padding-bottom:6px}
+.tl-in{position:relative;min-width:860px;height:272px}
+.tl-days{position:absolute;left:0;right:0;top:172px;height:26px;border-top:1px solid #3a3631}
+.tl-day{position:absolute;top:4px;font-size:12.5px;color:var(--band-muted);transform:translateX(-50%);white-space:nowrap}
+.tl-ph{position:absolute;top:132px;height:30px;border-radius:3px;font:600 13px "Oswald";letter-spacing:.04em;text-transform:uppercase;padding:6px 8px;white-space:nowrap;overflow:hidden;color:#141210}
+.tl-pin{position:absolute;bottom:140px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.tl-pin i{width:2px;background:#5a544c;flex:none}
+.tl-pin b{font-weight:600;font-size:13px;white-space:nowrap;background:#1d1b19;border:1px solid #3a3631;padding:2px 7px;border-radius:3px}
+.tl-pin.edge{transform:none;align-items:flex-start}
+.tl-pin.key b{background:#C8102E;border-color:#C8102E;color:#fff}
+.tl-today{position:absolute;top:126px;height:76px;border-left:2px dashed #F3EFE6}
+.tl-note{position:absolute;top:208px;left:0;font-size:13.5px;color:var(--band-muted)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:26px;font-size:15px}
+.toc a{color:var(--band-ink);text-decoration-color:#5a544c;text-underline-offset:3px}
+section{border-bottom:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px}
+.fixes{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.fixes li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.chip{align-self:start;justify-self:start;font:600 12px "Oswald";letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:3px;border:1.5px solid var(--muted);color:var(--muted)}
+.chip.must{border-color:var(--shu);color:var(--shu);background:var(--shu-soft)}
+.fixes b{display:block}
+.jp{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.kanji{font:700 clamp(64px,9vw,110px)/1 "Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;color:var(--shu);writing-mode:vertical-rl;float:left;margin:0 22px 8px 0}
+.haiku{font-style:italic;font-size:21px;line-height:1.5;border-left:3px solid var(--shu);padding-left:16px;margin:16px 0}
+.copy{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:10px 0;white-space:pre-line}
+.copy small{display:block;font:600 12.5px "Oswald";letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;white-space:normal}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gal figure{margin:0}
+.gal img{width:100%;display:block;border-radius:4px;border:1px solid var(--line)}
+.gal figcaption{font-size:13.5px;color:var(--muted);margin-top:5px}
+.posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.post{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px}
+.post img{width:110px;border-radius:3px;display:block}
+.post .when{font:600 13px "Oswald";letter-spacing:.06em;text-transform:uppercase;color:var(--shu)}
+.post p{font-size:15px;margin:4px 0 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th{text-align:left;font:600 13px "Oswald";letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.key td{background:var(--shu-soft)}
+.reels{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.reels ol{margin:8px 0 0;padding-left:20px;font-size:15px}
+.reels li{margin-bottom:4px}
+.dur{font:600 13px "Oswald";color:var(--muted);letter-spacing:.06em}
+.run{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.run li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.run time{font:600 20px "Oswald";white-space:nowrap}
+.run li.key time{color:var(--shu)}
+.small{font-size:14px;color:var(--muted)}
+.files code{font-size:14px;overflow-wrap:anywhere}
+footer{padding-block:28px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 6px 6px 0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--muted);font-size:13px;flex:none}.fixes li{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:90px minmax(0,1fr)}.post img{width:90px}.run li{grid-template-columns:78px minmax(0,1fr)}}
+</style>
+
+<header class="band top">
+  <div class="wrap">
+    <div class="seal">昇</div>
+    <h1>Nobori-Ryū launch kit</h1>
+    <p class="lead">Launch the rising dragon tee on Friday 26 December at 7 PM: a week of teasers on Instagram and WhatsApp, a launch night with email, ads and creators, then three weeks of photos, reviews and a New Year push. The website and listing are built; nine fixes come first.</p>
+    <div class="facts">
+      <span><b>₹999</b> · white · XS–XXL</span>
+      <span>Front dragon print + embroidered sleeve</span>
+      <span>First batch: <b>120 pcs</b> suggested</span>
+      <span>Launch: <b>Fri 26 Dec, 7 PM IST</b></span>
+    </div>
+    <div class="tl" aria-label="Campaign timeline from 13 December to 16 January">
+      <div class="tl-in" id="tl"></div>
+    </div>
+    <nav class="toc" aria-label="Contents">
+      <a href="#fix">Fix first</a><a href="#tee">The tee</a><a href="#web">Website</a><a href="#campaign">Campaign</a><a href="#calendar">Calendar</a><a href="#posts">Posts &amp; captions</a><a href="#reels">Reels</a><a href="#shoot">Photoshoot</a><a href="#ads">Ads</a><a href="#messages">Email &amp; WhatsApp</a><a href="#creators">Creators</a><a href="#targets">Targets</a><a href="#night">Launch night</a><a href="#files">Files</a>
+    </nav>
+  </div>
+</header>
+
+<section class="band" id="fix">
+  <div class="wrap">
+    <h2>Fix these before launch</h2>
+    <p class="small">The dates assume tees can be sampled by 17 December and stocked by 24 December. If production runs later, move the whole plan with launch day: every step is keyed to it.</p>
+    <ol class="fixes">
+      <li><span class="chip must">Must</span><div><b>Don't use the page 5 mockup.</b> Its chest text is garbled katakana, not ウォリアー. Use the flats and the two lifestyle photos, and never send that mockup to the printer.</div></li>
+      <li><span class="chip must">Must</span><div><b>Get a strike-off sample of the sleeve.</b> Fine ink splatter with grey tones doesn't embroider cleanly. Embroider the red sakura and the solid black marks, and print the finest splatter, or simplify it. Approve the sample before the shoot.</div></li>
+      <li><span class="chip must">Must</span><div><b>Have 昇り龍 and ウォリアー checked by a native speaker</b> on the final print file. Your FAQ promises it.</div></li>
+      <li><span class="chip must">Must</span><div><b>Install the Meta pixel</b> (Shopify's Facebook &amp; Instagram app). The live-site check found no tracking, so ads can't retarget or report sales without it.</div></li>
+      <li><span class="chip must">Must</span><div><b>Switch on the bundle discount or remove the banner.</b> The site says "Buy 2 get 10% off · Buy 3 get 15% off", but three tees still cost full price.</div></li>
+      <li><span class="chip">Should</span><div><b>Decide on the haiku.</b> The home page says every tee carries its haiku on the back, and this back is plain. The haiku is on the product page and the box card; for a few rupees more, a small back-neck print keeps the promise exactly.</div></li>
+      <li><span class="chip">Should</span><div><b>Replace the concept photos after the shoot.</b> The page 6 photos look AI-made. They're fine for teasers; real photos of the real tee belong on the product page and in ads, since what people buy should match what they saw.</div></li>
+      <li><span class="chip">Should</span><div><b>Correct "LOOM APPARELS"</b> on page 1 of the design file to LOOMA APPARELS before it goes to the manufacturer.</div></li>
+      <li><span class="chip">Should</span><div><b>Publish the store policies and add a home page description</b> (Settings → Policies, Online Store → Preferences). Both were missing in the last live check.</div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="tee">
+  <div class="wrap grid2">
+    <div>
+      <h2>The tee: Nobori-Ryū 昇り龍</h2>
+      <div class="kanji">昇り龍</div>
+      <p><b>Nobori-ryū, the rising dragon.</b> A dragon climbing through the clouds toward the sky: in Japan, a sign of rising fortune, courage and ambition. It's a classic motif, and exactly what the artwork shows. The name keeps it apart from your existing Ryū 龍 tee.</p>
+      <p><b>Chest:</b> <span class="jp">ウォリアー</span> (woriā), "warrior" in katakana, in red. <b>Sleeve:</b> an embroidered sakura, the warrior's flower: beautiful, and over quickly.</p>
+      <div class="haiku">Out of the dark cloud<br>a dragon of ink and fire<br>no chain holds the storm</div>
+      <p class="small">5-7-5. For the product page and the haiku card in the box.</p>
+      <div class="copy"><small>One-liner (ads, bio, WhatsApp)</small>The rising dragon: hand-drawn dragon, embroidered sakura sleeve, heavyweight oversized cotton. ₹999.</div>
+      <div class="copy"><small>Product description (already in the import file)</small>A hand-drawn dragon climbs the left side of the tee through clouds and black flame, claws out, from the hem almost to the chest. Above it, ウォリアー ("warrior") is slashed across the chest in red. On the left sleeve, an embroidered sakura blooms in a burst of ink.</div>
+      <div class="copy"><small>SEO</small>Title: Nobori-Ryū 昇り龍 Rising Dragon Oversized T-Shirt | HAIKUFIT
+Description: Nobori-Ryū (昇り龍): the rising dragon, a Japanese symbol of rising fortune and courage. Hand-drawn dragon print, embroidered sakura sleeve, heavyweight oversized cotton. COD available.</div>
+      <p class="small">Print sizes in the listing are approximate (about 10 × 18 in dragon, 8 × 2.5 in chest type, 3.5 × 4.5 in sleeve). Correct them from the final print file.</p>
+    </div>
+    <div class="gal">
+      <figure><img src="img/hero.jpg" alt="Listing hero: the white tee on black"><figcaption>01 Hero</figcaption></figure>
+      <figure><img src="img/life-a.jpg" alt="Two models in the tee against a grey wall"><figcaption>02 Lifestyle (concept)</figcaption></figure>
+      <figure><img src="img/life-b.jpg" alt="Two models back to back on blue"><figcaption>03 Lifestyle (concept)</figcaption></figure>
+      <figure><img src="img/meaning.jpg" alt="What 昇り龍 means card"><figcaption>04 Meaning</figcaption></figure>
+      <figure><img src="img/placement.jpg" alt="Print placement diagram"><figcaption>05 Placement</figcaption></figure>
+      <figure><img src="img/detail.jpg" alt="Dragon, sleeve and chest details"><figcaption>06 Details</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="web">
+  <div class="wrap grid2">
+    <div>
+      <h2>Website: built and tested</h2>
+      <p><b>Drop page</b> (<code>/pages/nobori-ryu</code>): the story, the sleeve, the haiku and five FAQs. Before launch its button reads "Drops 26 December · 7 PM"; the moment the product is published it becomes "Shop Nobori-Ryū · ₹999". No 404s while you tease.</p>
+      <p><b>Home page:</b> a new first slide, "The dragon is rising", and a marquee line "昇り龍 · New drop: Nobori-Ryū".</p>
+      <p><b>Countdown bar</b> across the top: "Nobori-Ryū, the rising dragon, drops in 13 days…". It counts to 26 Dec 7 PM and hides itself after. It has its own end time, so no product page shows a fake "sale ends" timer.</p>
+      <p><b>Product import</b> (<code>products-nobori-ryu.csv</code>): title, description with meaning and haiku, six sizes at ₹999, seven images with alt text, SEO. It imports as a <b>draft</b>, so nothing shows until you publish.</p>
+    </div>
+    <div class="card">
+      <h3>To put it live</h3>
+      <ol>
+        <li>Install the new theme (I'll merge your store settings into it, as before).</li>
+        <li>Pages → Add page: title "Nobori-Ryū", handle <code>nobori-ryu</code>, template <code>page.nobori-ryu</code>.</li>
+        <li>Products → Import → <code>products-nobori-ryu.csv</code>. Set stock per size.</li>
+        <li>Add it to New Arrivals. On 26 Dec at 6:55 PM, set it to Active.</li>
+      </ol>
+      <img src="img/web-hero.jpg" alt="Home page banner: white-line dragon beside the models" style="width:100%;border-radius:4px;margin-top:8px">
+    </div>
+  </div>
+</section>
+
+<section class="band" id="campaign">
+  <div class="wrap grid2">
+    <div>
+      <h2>Campaign: "The dragon is rising"</h2>
+      <p>A New Year story told the HAIKUFIT way. The rising dragon means rising fortune, the drop lands the week before 2027, and the message is simple: <b>rise into the new year.</b></p>
+      <h3>Who it's for</h3>
+      <p>18–28, metros and big tier-2 cities, into anime, Japanese culture and oversized streetwear. They buy on Instagram, pay by UPI or COD, and want a story they can explain when someone asks what the shirt says.</p>
+      <h3>Three things to say every time</h3>
+      <ol>
+        <li><b>The meaning:</b> 昇り龍, rising fortune and courage. ウォリアー, warrior.</li>
+        <li><b>The craft:</b> a hand-drawn dragon, an embroidered sleeve, heavyweight cotton.</li>
+        <li><b>The ritual:</b> a haiku card in every box, and Dojo Run for up to ₹150 off.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Lines to use</h3>
+      <ul>
+        <li>The dragon is rising.</li>
+        <li>Rise into 2027.</li>
+        <li>ウォリアー. Woriā. Warrior.</li>
+        <li>Power on the front. A flower on the sleeve.</li>
+        <li>Something is rising. (teaser only)</li>
+      </ul>
+      <h3>Hashtags</h3>
+      <p class="small">#HAIKUFIT #NoboriRyu #昇り龍 #JapaneseStreetwear #OversizedTee #StreetwearIndia #DragonTee #AnimeFashionIndia #IndianStreetwear</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="calendar">
+  <div class="wrap">
+    <h2>Content calendar</h2>
+    <p class="small">L = launch day (Fri 26 Dec). Post times are IST, chosen for evening Instagram use.</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Date</th><th>Day</th><th>Channel</th><th>What</th><th>Asset</th></tr></thead>
+        <tbody id="cal"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="posts">
+  <div class="wrap">
+    <h2>Posts and captions</h2>
+    <div class="posts" id="postlist"></div>
+  </div>
+</section>
+
+<section class="band" id="reels">
+  <div class="wrap">
+    <h2>Reel scripts</h2>
+    <p class="small">Shoot vertical 9:16 at 4K/60 where you can, so slow motion stays sharp. Keep on-screen text inside the middle 80% of the frame.</p>
+    <div class="reels">
+      <div class="card"><h3>1 · Something is rising</h3><span class="dur">10 s · L-4</span><ol><li>Black screen, a single taiko hit.</li><li>Close-up: the dragon's eye on the fabric, smoke drifting across.</li><li>Pull back slowly as the model turns their left side to camera.</li><li>Cut to black. Text: "The dragon is rising · 26.12 · 7 PM".</li></ol></div>
+      <div class="card"><h3>2 · The sleeve</h3><span class="dur">8 s · L-5</span><ol><li>Slow motion: the model lifts an arm, the sleeve fills the frame.</li><li>Macro on the embroidered sakura, thread texture visible.</li><li>Sakura petals fall through the frame.</li><li>Text: "Embroidered. 26.12".</li></ol></div>
+      <div class="card"><h3>3 · Launch</h3><span class="dur">15 s · L</span><ol><li>Walk toward camera, dragon side lit.</li><li>Five quick cuts on the beat: chest ウォリアー, sleeve, dragon claws, back-to-back couple, the turn.</li><li>Hold on the couple.</li><li>End card: "Nobori-Ryū · ₹999 · haikufit.in".</li></ol></div>
+      <div class="card"><h3>4 · What does it say?</h3><span class="dur">20 s · L+2</span><ol><li>Hook on screen: "What does ウォリアー mean?"</li><li>Point at the chest: "Woriā. It's 'warrior' in katakana."</li><li>Turn: "And this is 昇り龍, the rising dragon: rising fortune."</li><li>Sleeve: "The sakura reminds you it doesn't last. So go."</li></ol></div>
+      <div class="card"><h3>5 · Win the dragon cheaper</h3><span class="dur">12 s · L+3</span><ol><li>Phone screen recording of Dojo Run, score climbing.</li><li>1000 points, "₹150 OFF UNLOCKED".</li><li>Cut to the tee in a cart, ₹150 off applied.</li><li>Text: "Play at haikufit.in".</li></ol></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="shoot">
+  <div class="wrap">
+    <h2>Photoshoot brief</h2>
+    <div class="grid2">
+      <div>
+        <p><b>Concept: ink and storm.</b> Hard, directional light on concrete and night blue, like the two concept photos. The dragon side of the tee always faces the light. Calm, unsmiling, confident: warriors, not models.</p>
+        <p><b>Date:</b> Sat 20 Dec (L-6), half a day, after the sample is approved. Edits by Wed 24 Dec.</p>
+        <p><b>Cast:</b> two models, 20–26, a man and a woman, cast to look like your customers. Write down height and size worn for each ("5′10″, wears L") for the product page.</p>
+        <p><b>Locations:</b> a raw concrete wall or underpass, and a rooftop or street at blue hour (about 5:45–6:30 PM in December). A grey seamless paper backdrop as a fallback.</p>
+        <p><b>Light:</b> one hard key from the wearer's left, so the dragon side is lit; a cool blue rim from behind; a little haze or fog for depth.</p>
+        <p><b>Styling:</b> black or washed-black wide jeans or cargos, chunky sneakers, a silver chain, a bandana or durag, a black hoodie to layer. No other logos. Tees steamed, sleeve embroidery to camera.</p>
+        <p><b>Bring:</b> two tees per size worn, a steamer, lint roller, fog spray or a small fog machine, a bag of artificial sakura petals, the haiku card and a box for the unboxing shots.</p>
+      </div>
+      <div class="gal" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <figure><img src="img/life-a.jpg" alt="Reference: grey concrete, hooded model and model in the tee"><figcaption>Reference: concrete, side light</figcaption></figure>
+        <figure><img src="img/life-b.jpg" alt="Reference: night blue, back-to-back couple"><figcaption>Reference: night blue, back to back</figcaption></figure>
+      </div>
+    </div>
+    <h3 style="margin-top:22px">Shot list</h3>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>#</th><th>Shot</th><th>Framing</th><th>Used for</th></tr></thead>
+        <tbody id="shots"></tbody>
+      </table>
+    </div>
+    <div class="grid2" style="margin-top:22px">
+      <div>
+        <h3>Deliverables</h3>
+        <ul>
+          <li>25 edited photos: 4:5 (1080×1350) and 1:1 (1600×1600) crops of each</li>
+          <li>6 product-page photos on plain grey, front and back</li>
+          <li>Vertical video: the reel clips above, plus 10 loose 3–5 s clips</li>
+          <li>Raw files kept for later crops; behind-the-scenes phone clips</li>
+          <li>Signed model releases covering web, social and ads</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Budget, about</h3>
+        <table>
+          <tbody id="budget"></tbody>
+        </table>
+        <p class="small">Typical half-day rates for an Indian metro. Get two quotes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ads">
+  <div class="wrap grid2">
+    <div>
+      <h2>Paid ads (Meta)</h2>
+      <p class="small">Needs the Meta pixel first (fix 4). About ₹20,000 over three weeks.</p>
+      <table>
+        <thead><tr><th>Campaign</th><th>When</th><th>Budget</th></tr></thead>
+        <tbody>
+          <tr><td>Teaser reach: reel 1 to new people</td><td class="n">L-7 to L-1</td><td class="n">₹300/day</td></tr>
+          <tr><td>Sales: launch reel and carousel</td><td class="n">L to L+14</td><td class="n">₹1,000/day</td></tr>
+          <tr><td>Retarget: site visitors 14 days, Instagram engagers 30 days, add-to-carts 7 days</td><td class="n">L to L+14</td><td class="n">₹300/day</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:12px"><b>Audience:</b> 18–30, India, interests in anime, Japanese culture, streetwear and oversized tees, plus a lookalike of past buyers once you have 100.</p>
+    </div>
+    <div>
+      <div class="copy"><small>Primary text A</small>The rising dragon. Hand-drawn dragon, embroidered sakura sleeve, heavyweight oversized cotton. ₹999 · COD available.</div>
+      <div class="copy"><small>Primary text B</small>ウォリアー means warrior. Wear it. Nobori-Ryū by HAIKUFIT, ₹999.</div>
+      <div class="copy"><small>Primary text C</small>In Japan, a rising dragon means rising fortune. Start 2027 in one.</div>
+      <div class="copy"><small>Headlines</small>Nobori-Ryū · ₹999
+The rising dragon tee
+Wear the warrior</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="messages">
+  <div class="wrap grid2">
+    <div>
+      <h2>Email</h2>
+      <div class="copy"><small>Teaser · Mon 22 Dec, 7 PM</small>Subject: Something is rising on 26.12
+Preview: A new HAIKUFIT drop, Friday at 7 PM.
+Body: The dragon has been drawn, scale by scale. Nobori-Ryū, the rising dragon, drops this Friday at 7 PM. Set a reminder: haikufit.in/pages/nobori-ryu</div>
+      <div class="copy"><small>Launch · Fri 26 Dec, 7:00 PM</small>Subject: Nobori-Ryū is live: the rising dragon
+Preview: Hand-drawn dragon, embroidered sakura, ₹999.
+Body: In Japan, a rising dragon means rising fortune. Ours climbs the left side of a heavyweight white tee, with ウォリアー (warrior) across the chest and an embroidered sakura on the sleeve. ₹999, XS–XXL, COD available. Score 1000 in Dojo Run for up to ₹150 off.</div>
+      <div class="copy"><small>New Year · Wed 31 Dec, 11 AM</small>Subject: Rise into 2027
+Preview: The rising dragon, for the year ahead.
+Body: One last thing before midnight: the rising dragon is a wish for rising fortune. Here's to yours. haikufit.in/products/noboriryu-oversized-tee</div>
+      <p class="small">Send to subscribers who accepted email marketing. The review request after delivery is automatic (Judge.me), and a review unlocks a bonus Dojo battle.</p>
+    </div>
+    <div>
+      <h2>WhatsApp</h2>
+      <div class="copy"><small>Teaser · Tue 23 Dec</small>HAIKUFIT: something is rising. A new drop lands this Friday, 26 Dec, at 7 PM. Reply YES and we'll send you the link the moment it's live.</div>
+      <div class="copy"><small>Launch · Fri 26 Dec, 7 PM (to everyone who replied YES)</small>It's live. Nobori-Ryū 昇り龍, the rising dragon: hand-drawn dragon, embroidered sakura sleeve. ₹999, XS–XXL, COD available. haikufit.in/products/noboriryu-oversized-tee</div>
+      <p class="small">Broadcast only to people who opted in. Use the launch post image (ig-04) as the picture.</p>
+      <h2 style="margin-top:18px">Haiku card (in the box)</h2>
+      <div class="copy" style="text-align:center;font-style:italic">昇り龍 · Nobori-Ryū
+
+Out of the dark cloud
+a dragon of ink and fire
+no chain holds the storm
+
+Review your tee and unlock a bonus Dojo Run battle: haikufit.in/pages/dojo-unlock</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="creators">
+  <div class="wrap grid2">
+    <div>
+      <h2>Creator brief</h2>
+      <p><b>Who:</b> 6–8 Indian creators with 5,000–50,000 followers in anime, streetwear, gym or Japanese-culture content, whose comments are real conversations.</p>
+      <p><b>What they get:</b> the tee in their size, the haiku card, and a flat fee if they ask for one (₹1,000–3,000 is common at this size).</p>
+      <p><b>What we ask:</b> one reel and three stories between L and L+3, the tee shown front, side and sleeve, the meaning in their own words, and their personal link.</p>
+      <p><b>Please don't:</b> call it Chinese, show other brands' logos, or crop out the sleeve.</p>
+      <p><b>Must include:</b> #ad or "paid partnership" when paid or gifted, as Indian advertising rules require.</p>
+    </div>
+    <div class="card">
+      <h3>Tracking link for each creator</h3>
+      <p class="files"><code>haikufit.in/products/noboriryu-oversized-tee?utm_source=instagram&amp;utm_medium=creator&amp;utm_campaign=noboriryu&amp;utm_content=CREATORNAME</code></p>
+      <p class="small">Shopify's Analytics → Sessions by UTM shows who sent the visits and sales.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="targets">
+  <div class="wrap">
+    <h2>Targets for the first three weeks</h2>
+    <p class="small">Starting points: adjust them to your past drops.</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Measure</th><th>Target</th><th>Where to see it</th></tr></thead>
+        <tbody id="kpis"></tbody>
+      </table>
+    </div>
+    <h3 style="margin-top:20px">Suggested first batch: 120 pieces</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Size</th><th>XS</th><th>S</th><th>M</th><th>L</th><th>XL</th><th>XXL</th></tr></thead>
+      <tbody><tr><td data-l="Size">Pieces</td><td class="n" data-l="XS">8</td><td class="n" data-l="S">20</td><td class="n" data-l="M">35</td><td class="n" data-l="L">32</td><td class="n" data-l="XL">18</td><td class="n" data-l="XXL">7</td></tr></tbody></table></div>
+    <p class="small">A typical oversized-tee size curve. Your own order history is the better guide.</p>
+  </div>
+</section>
+
+<section class="band" id="night">
+  <div class="wrap grid2">
+    <div>
+      <h2>Launch night, Friday 26 December</h2>
+      <ol class="run" id="run"></ol>
+    </div>
+    <div class="card">
+      <h3>The next morning</h3>
+      <ul>
+        <li>Post the carousel (ig-05 to ig-08).</li>
+        <li>Repost every tag and story from buyers and creators.</li>
+        <li>Answer every DM; most size questions are answered by the measurements under each size.</li>
+        <li>Check stock by size and the ads' cost per purchase.</li>
+      </ul>
+      <h3>On 9 January</h3>
+      <p>If more than 60% has sold, reorder the sizes that sold fastest. If less than 30%, put the budget behind reel 4 and the creators who worked best.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="files">
+  <div class="wrap">
+    <h2>Files</h2>
+    <p>All in the repository on branch <code>claude/gallant-mccarthy-c7q5hk</code>, under <code>shopify/</code>:</p>
+    <ul class="files">
+      <li><code>products-nobori-ryu.csv</code>: product import (draft)</li>
+      <li><code>product-images/etsy/noboriryu/</code>: the seven listing images and the variant image</li>
+      <li><code>launch/nobori-ryu/social/</code>: eight feed posts (1080×1350) and three stories (1080×1920)</li>
+      <li><code>theme/templates/page.nobori-ryu.json</code> and four <code>theme/assets/*nobori-ryu*</code> images: the drop page and banner</li>
+      <li><code>launch/nobori-ryu/boards.html</code>: the source of every image, to change a date or a line and re-render</li>
+    </ul>
+    <div class="gal" style="margin-top:14px">
+      <figure><img src="img/st1.jpg" alt="Story: 3 days countdown"><figcaption>Story · countdown</figcaption></figure>
+      <figure><img src="img/st2.jpg" alt="Story: out now"><figcaption>Story · launch</figcaption></figure>
+      <figure><img src="img/st3.jpg" alt="Story: Dojo Run, win ₹150 off"><figcaption>Story · Dojo Run</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap small">HAIKUFIT · a brand of LOOMA APPARELS LLP. Prices, dates and budgets are proposals to adjust. Photos marked "concept" are the designer's renders, not the produced tee.</div></footer>
+
+<script>
+{
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // timeline: 13 Dec 2026 to 16 Jan 2027
+  const start = Date.UTC(2026, 11, 13), days = 35;
+  const pos = (m, d) => ((Date.UTC(m === 0 ? 2027 : 2026, m, d) - start) / 864e5 + 0.5) / days * 100;
+  const phases = [
+    ['Prepare', 11, 13, 11, 18, '#B5AC9E'], ['Tease', 11, 19, 11, 25, '#E9B25A'], ['Drop', 11, 26, 11, 26, '#C8102E'],
+    ['Push', 11, 27, 0, 4, '#F3EFE6'], ['Proof and reviews', 0, 5, 0, 16, '#8FA3B8']
+  ];
+  const pins = [
+    [11, 13, 'Today: approve', 0, 60], [11, 17, 'Samples ready', 0, 30], [11, 19, 'Teaser 1', 0, 78], [11, 20, 'Photoshoot', 0, 50],
+    [11, 22, 'Countdown bar live', 0, 20], [11, 26, 'Launch · 7 PM', 1, 70], [11, 31, 'Rise into 2027', 0, 40],
+    [0, 2, 'First reviews', 0, 72], [0, 9, 'Restock call', 0, 30]
+  ];
+  const tl = document.getElementById('tl');
+  let h = '';
+  phases.forEach(([n, m1, d1, m2, d2, c]) => {
+    const l = pos(m1, d1) - 0.5 / days * 100, r = pos(m2, d2) + 0.5 / days * 100;
+    h += `<div class="tl-ph" style="left:${l}%;width:${r - l}%;background:${c}" title="${esc(n)}">${n === 'Drop' ? '' : esc(n)}</div>`;
+  });
+  pins.forEach(([m, d, t, key, up]) => {
+    h += `<div class="tl-pin${key ? ' key' : ''}${pos(m, d) < 6 ? ' edge' : ''}" style="left:${pos(m, d)}%"><b>${esc(t)}</b><i style="height:${up}px"></i></div>`;
+  });
+  h += '<div class="tl-days">';
+  for (let i = 0; i < days; i += 3) {
+    const dt = new Date(start + i * 864e5);
+    h += `<span class="tl-day" style="left:${(i + 0.5) / days * 100}%">${dt.getUTCDate()} ${dt.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })}</span>`;
+  }
+  h += '</div><div class="tl-today" style="left:' + pos(11, 13) + '%"></div><div class="tl-note">Deliveries reach buyers 3–6 days after launch, so reviews start around 2 January.</div>';
+  tl.innerHTML = h;
+
+  const cal = [
+    ['Sat 13 Dec', 'L-13', 'Team', 'Approve name, haiku and copy; order samples with the sleeve strike-off', '–'],
+    ['Wed 17 Dec', 'L-9', 'Team', 'Samples in hand; book models, photographer, location; native check of the Japanese', '–'],
+    ['Fri 19 Dec', 'L-7', 'Instagram feed', 'Teaser 1: Something is rising', 'ig-01'],
+    ['Sat 20 Dec', 'L-6', 'Shoot', 'Photoshoot, half day, blue hour at the end', 'Brief below'],
+    ['Sun 21 Dec', 'L-5', 'Instagram feed + reel', 'Teaser 2: the sleeve; reel 2', 'ig-02'],
+    ['Mon 22 Dec', 'L-4', 'Site, email, reel', 'Theme with countdown bar goes live; teaser email; reel 1; teaser ads start', 'Theme, reel 1'],
+    ['Tue 23 Dec', 'L-3', 'Instagram, WhatsApp', 'Teaser 3: ウォリアー; 3-day countdown story; WhatsApp "reply YES"; creators get their tees', 'ig-03, story-01'],
+    ['Wed 24 Dec', 'L-2', 'Team', 'Edited photos in; import product as draft; set stock; ads ready', 'CSV'],
+    ['Thu 25 Dec', 'L-1', 'Stories', '"Tomorrow, 7 PM" story with reminder sticker', 'story-01'],
+    ['Fri 26 Dec', 'L', 'Everything', 'Launch at 7 PM: post, reel 3, email, WhatsApp, sales ads', 'ig-04, story-02', 1],
+    ['Sat 27 Dec', 'L+1', 'Instagram feed', 'Carousel: the story in four slides', 'ig-05 to ig-08'],
+    ['Sun 28 Dec', 'L+2', 'Reel', 'Reel 4: what does ウォリアー mean?', 'Shoot clips'],
+    ['Mon 29 Dec', 'L+3', 'Stories, reel', 'Dojo Run story and reel 5; creator posts land', 'story-03'],
+    ['Wed 31 Dec', 'L+5', 'Feed, email', 'Rise into 2027: couple photo post; New Year email', 'Shoot photo'],
+    ['Fri 2 Jan', 'L+7', 'Stories', 'Repost first buyer photos and reviews', 'UGC'],
+    ['Fri 9 Jan', 'L+14', 'Team', 'Sell-through check, restock decision, ads review', '–']
+  ];
+  document.getElementById('cal').innerHTML = cal.map(([d, l, c, w, a, k]) => `<tr${k ? ' class="key"' : ''}><td class="n" data-l="Date">${esc(d)}</td><td class="n" data-l="Day">${esc(l)}</td><td data-l="Channel">${esc(c)}</td><td data-l="What">${esc(w)}</td><td data-l="Asset">${esc(a)}</td></tr>`).join('');
+
+  const posts = [
+    ['ig1', 'Fri 19 Dec · 7 PM', 'Something is rising. 昇 26.12 · 7 PM. Turn on post notifications so you see it first.'],
+    ['ig2', 'Sun 21 Dec · 7 PM', 'A sakura on the sleeve, embroidered. The cherry blossom is the warrior\'s flower: beautiful, and over quickly. 26.12 · 7 PM.'],
+    ['ig3', 'Tue 23 Dec · 7 PM', 'ウォリアー. Woriā. Warrior. Written in katakana and cut in red across the chest. Three days.'],
+    ['ig4', 'Fri 26 Dec · 7 PM', 'Nobori-Ryū 昇り龍 is here. In Japan, a rising dragon is a sign of rising fortune and courage. Hand-drawn dragon, embroidered sakura sleeve, heavyweight oversized cotton. ₹999 · XS–XXL · COD available. Link in bio.'],
+    ['ig5', 'Sat 27 Dec · 1 PM', 'The rising dragon, in four slides. Swipe for what it means, the haiku and the details. Cargos or wide jeans with it?'],
+    ['ig7', 'Carousel slide 3', 'Out of the dark cloud / a dragon of ink and fire / no chain holds the storm. On the card in every box.'],
+    ['st3', 'Mon 29 Dec · story', 'Score 1000 in Dojo Run and win up to ₹150 off the dragon. Link sticker: haikufit.in/pages/dojo-run'],
+    ['st1', 'Tue 23 Dec · story', 'Add the Instagram countdown sticker set to 26 Dec, 7 PM, so followers get a reminder.']
+  ];
+  document.getElementById('postlist').innerHTML = posts.map(([img, w, t]) => `<div class="post"><img src="img/${img}.jpg" alt="" loading="lazy"><div><span class="when">${esc(w)}</span><p>${esc(t)}</p></div></div>`).join('');
+
+  const shots = [
+    ['Hero: full body, front, dragon side lit', 'Vertical 4:5 + square', 'Product page, ads'],
+    ['Three-quarter turn so the dragon wraps the side', 'Vertical', 'Product page 2nd image'],
+    ['Couple back to back, his front, her sleeve (like reference 2)', 'Vertical + 16:9 wide', 'Launch post, banner, New Year'],
+    ['Over-the-shoulder look, hood up (like reference 1)', 'Vertical', 'Teasers, stories'],
+    ['Arm raised, sleeve sakura sharp', 'Square, close', 'Sleeve post, detail'],
+    ['Chest ウォリアー with chain', 'Square, close', 'Detail, reel 4'],
+    ['Dragon macro showing fabric weave', 'Square, macro', 'Detail image, teaser'],
+    ['Walking at blue hour, motion blur behind', 'Vertical', 'Reel 3, ads'],
+    ['Seated on steps, oversized drape', 'Vertical', 'Carousel, fit'],
+    ['Two body types side by side, sizes noted', 'Vertical', 'Fit help on product page'],
+    ['Fog and back light: dragon emerging from haze', 'Vertical', 'Teaser, reel 1'],
+    ['Flat lay on concrete with petals and the haiku card', 'Square, top-down', 'Carousel, WhatsApp'],
+    ['Unboxing: hands, box, card, folded tee', 'Vertical video', 'Stories, reel'],
+    ['On a hanger or ghost mannequin, front and back, grey', 'Square', 'Product page'],
+    ['Reel clips: turn, sleeve lift, walk to camera, couple turn', '9:16 video', 'Reels 1–3'],
+    ['Behind the scenes on a phone', '9:16 video', 'Stories']
+  ];
+  document.getElementById('shots').innerHTML = shots.map(([s, f, u], i) => `<tr><td class="n" data-l="#">${i + 1}</td><td data-l="Shot">${esc(s)}</td><td data-l="Framing">${esc(f)}</td><td data-l="Used for">${esc(u)}</td></tr>`).join('');
+
+  const budget = [['Photographer + video, half day', '₹10,000–18,000'], ['Two models', '₹6,000–12,000'], ['Hair and make-up', '₹2,000–4,000'], ['Location and permits', '₹0–3,000'], ['Props, fog, petals', '₹1,500'], ['Food and travel', '₹2,000'], ['Total', '₹21,500–40,500']];
+  document.getElementById('budget').innerHTML = budget.map(([a, b], i) => `<tr${i === budget.length - 1 ? ' style="font-weight:700"' : ''}><td>${esc(a)}</td><td class="n" style="text-align:right">${esc(b)}</td></tr>`).join('');
+
+  const kpis = [
+    ['Drop-alert sign-ups before launch (WhatsApp YES + email)', '300', 'WhatsApp, Shopify customers'],
+    ['Teaser reach on Instagram', '30,000', 'Instagram insights'],
+    ['Orders in the first 48 hours', '30', 'Shopify orders'],
+    ['First batch sold in three weeks', '60% (72 of 120)', 'Shopify inventory'],
+    ['Product page conversion', '2.5%', 'Shopify analytics'],
+    ['Return on ad spend', '2.5× or better', 'Meta Ads Manager'],
+    ['Returns and exchanges', 'under 8%', 'Shopify returns'],
+    ['Reviews', '15', 'Judge.me']
+  ];
+  document.getElementById('kpis').innerHTML = kpis.map(([a, b, c]) => `<tr><td data-l="Measure">${esc(a)}</td><td class="n" data-l="Target">${esc(b)}</td><td data-l="Where">${esc(c)}</td></tr>`).join('');
+
+  const run = [
+    ['5:00 PM', 'Final check: product draft complete, seven images, stock per size, test checkout up to payment.'],
+    ['6:30 PM', 'Story: "30 minutes."'],
+    ['6:55 PM', 'Set the product to Active. Open the drop page: the button now says "Shop Nobori-Ryū".', 1],
+    ['7:00 PM', 'Post ig-04 and reel 3. Send the email and the WhatsApp broadcast. Switch on the sales ads.', 1],
+    ['7:00–8:00', 'Answer every comment and DM within minutes. The first hour sets the reach.'],
+    ['9:00 PM', 'Story: buyers\' reactions and real numbers only, nothing invented.'],
+    ['11:00 PM', 'Check stock, site speed and ad spend.']
+  ];
+  document.getElementById('run').innerHTML = run.map(([t, w, k]) => `<li${k ? ' class="key"' : ''}><time>${esc(t)}</time><span>${esc(w)}</span></li>`).join('');
+}
+</script>

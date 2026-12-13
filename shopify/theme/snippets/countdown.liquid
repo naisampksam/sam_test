@@ -1,10 +1,11 @@
 {%- comment -%}
   Countdown to Theme settings > Offers & conversion > Sale ends at.
   Hidden by JS when the date is missing or in the past.
-  Accepts: label (optional), style (optional: 'inline' | 'boxes')
+  Accepts: label (optional), style (optional: 'inline' | 'boxes'), ends (optional: its own end time instead of the sale's)
 {%- endcomment -%}
-{%- if settings.sale_end != blank -%}
-  <div class="countdown countdown--{{ style | default: 'inline' }}" data-countdown="{{ settings.sale_end | escape }}" hidden>
+{%- assign ends_at = ends | default: settings.sale_end | strip -%}
+{%- if ends_at != blank -%}
+  <div class="countdown countdown--{{ style | default: 'inline' }}" data-countdown="{{ ends_at | escape }}" data-countdown-kind="{% if ends != blank %}launch{% else %}sale{% endif %}" hidden>
     {%- assign text = label | default: settings.sale_label -%}
     {%- if text != blank -%}<span class="countdown__label">{{ text | escape }}</span>{%- endif -%}
     <span class="countdown__time">

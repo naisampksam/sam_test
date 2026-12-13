@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nobori-Ryū boards</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root { --ink: #0E0E0E; --ink2: #17181C; --washi: #F3EFE6; --washi2: #E8E1D3; --shu: #C8102E; --shu2: #E8344C; --muted: #7A7268; --line: #D6CDBE; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #555; font-family: "Assistant", sans-serif; padding: 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.board { position: relative; overflow: hidden; flex: none; }
+.ink { background: radial-gradient(ellipse at 55% 45%, #1e1f24 0%, #0b0b0d 75%); color: var(--washi); }
+.paper { background: radial-gradient(ellipse at 50% 40%, #F8F5EE 0%, #EAE3D5 100%); color: var(--ink); }
+.white { background: #fff; color: var(--ink); }
+.abs { position: absolute; }
+.osw { font-family: "Oswald", sans-serif; text-transform: uppercase; }
+.yuji { font-family: "Yuji Syuku", serif; line-height: 1; }
+.jp { font-family: "Noto Sans JP", sans-serif; }
+.kick { font-family: "Oswald", sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .3em; }
+.crop { position: absolute; overflow: hidden; }
+.crop img { position: absolute; max-width: none; }
+.inv img { filter: invert(1) brightness(.8) contrast(2.4); }
+.inv { mix-blend-mode: screen; }
+.inv { -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 58%, transparent 100%); mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 58%, transparent 100%); }
+.clean img { filter: brightness(1.06) contrast(1.35); }
+.mult img { mix-blend-mode: multiply; }
+.tee { position: absolute; }
+.badge { display: inline-block; border: 2px solid var(--shu); color: var(--shu); font: 600 22px "Oswald", sans-serif; letter-spacing: .1em; padding: 6px 14px; border-radius: 4px; text-transform: uppercase; }
+.box { position: absolute; border: 4px solid var(--shu); background: rgba(200,16,46,.12); }
+.lbl { position: absolute; font: 600 30px "Assistant", sans-serif; color: var(--ink); white-space: nowrap; }
+.shade-b { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, rgba(8,8,10,0) 0%, rgba(8,8,10,.86) 62%, rgba(8,8,10,.95) 100%); }
+.rule { width: 90px; height: 6px; background: var(--shu); border-radius: 3px; }
+.haiku { font-family: "Assistant", sans-serif; font-style: italic; font-weight: 400; }
+</style>
+</head>
+<body>
+
+<!-- ================= LISTING (1600 × 1600) ================= -->
+<div class="board ink" data-name="listing/01-hero" style="width:1600px;height:1600px">
+  <img class="tee" src="src/front.png" style="height:1150px;left:245px;top:110px" alt="">
+  <div class="abs yuji" style="right:90px;top:90px;font-size:120px;writing-mode:vertical-rl;color:var(--washi)">昇り龍</div>
+  <div class="abs osw" style="left:90px;bottom:120px;font-size:96px;font-weight:700;letter-spacing:.04em">Nobori-Ryū</div>
+  <div class="abs" style="left:94px;bottom:82px;font-size:36px;font-style:italic;color:#BDB4A6">nobori-ryū · the rising dragon</div>
+  <div class="abs osw" style="right:90px;bottom:90px;font-size:30px;letter-spacing:.12em;text-align:right;color:#BDB4A6">Front print · embroidered sleeve</div>
+</div>
+
+<div class="board" data-name="listing/02-lifestyle" style="width:1600px;height:1600px">
+  <div class="crop" data-src="src/i-008.jpg" data-nat="1340,1692" data-box="0,150,1340,1340" style="inset:0"></div>
+</div>
+
+<div class="board" data-name="listing/03-lifestyle" style="width:1600px;height:1600px">
+  <div class="crop" data-src="src/i-009.jpg" data-nat="1346,1684" data-box="0,110,1346,1346" style="inset:0"></div>
+</div>
+
+<div class="board paper" data-name="listing/04-meaning" style="width:1600px;height:1600px">
+  <div class="abs jp" style="left:110px;top:150px;font-size:230px;line-height:1.05;color:var(--shu);writing-mode:vertical-rl;font-weight:700">昇り龍</div>
+  <div class="abs" style="left:470px;top:170px;right:110px">
+    <div class="kick" style="font-size:30px;color:var(--muted)">What it means</div>
+    <div class="osw" style="font-size:150px;font-weight:700;line-height:1;margin-top:14px">Nobori-Ryū</div>
+    <div style="font-size:44px;font-style:italic;color:var(--muted);margin-top:8px">nobori-ryū</div>
+    <div style="height:3px;background:var(--line);margin:44px 0"></div>
+    <div style="font-size:52px;line-height:1.3;font-weight:600">The rising dragon: a dragon climbing through the clouds toward the sky. In Japan, a symbol of rising fortune, courage and ambition.</div>
+    <div style="font-size:38px;line-height:1.45;color:#5e574e;margin-top:36px">On the chest, <span class="jp" style="color:var(--shu);font-weight:700">ウォリアー</span> (woriā) means warrior, slashed in red. On the left sleeve, an embroidered sakura: the warrior's flower, a reminder that every moment passes.</div>
+  </div>
+  <img class="tee" src="src/front.png" style="height:420px;left:1060px;top:1080px;filter:drop-shadow(0 18px 24px rgba(0,0,0,.18))" alt="">
+  <div class="abs" style="left:470px;top:1390px"><span class="badge">Real Japanese · meaning checked</span></div>
+</div>
+
+<div class="board paper" data-name="listing/05-placement" style="width:1600px;height:1600px">
+  <div class="abs osw center" style="left:0;right:0;top:90px;text-align:center;font-size:84px;font-weight:700;letter-spacing:.06em">Print placement</div>
+  <div class="abs" style="left:0;right:0;top:200px;text-align:center;font-size:34px;color:var(--muted)">Approximate sizes, from the design file</div>
+  <img class="tee" src="src/front.png" style="height:900px;left:120px;top:400px;opacity:.55" alt="">
+  <!-- boxes positioned over the 900px-high front flat (scale 900/1749 = 0.5146) -->
+  <div class="box" style="left:450px;top:565px;width:230px;height:100px"></div>
+  <div class="box" style="left:490px;top:690px;width:360px;height:590px"></div>
+  <div class="lbl" style="left:120px;top:1325px">Chest <span class="jp" style="color:var(--shu)">ウォリアー</span> · 8 × 2.5 in</div>
+  <div class="lbl" style="left:120px;top:1375px">Left-side dragon · 10 × 18 in (DTF)</div>
+  <img class="tee" src="src/back.png" style="height:640px;left:1010px;top:470px;opacity:.55" alt="">
+  <div class="box" style="left:1052px;top:612px;width:104px;height:150px"></div>
+  <div class="lbl" style="left:1010px;top:1140px">Left sleeve sakura · 3.5 × 4.5 in</div>
+  <div class="lbl" style="left:1010px;top:1190px">Embroidered · clean back</div>
+  <div class="abs osw" style="left:120px;top:1470px;font-size:30px;letter-spacing:.2em;color:var(--muted)">Front</div>
+  <div class="abs osw" style="left:1010px;top:1470px;font-size:30px;letter-spacing:.2em;color:var(--muted)">Back</div>
+</div>
+
+<div class="board paper" data-name="listing/06-detail" style="width:1600px;height:1600px">
+  <div class="crop mult" data-src="src/front.png" data-nat="1690,1749" data-box="700,560,680,700" style="left:60px;top:60px;width:960px;height:1000px;border-radius:8px"></div>
+  <div class="crop mult" data-src="src/back.png" data-nat="1690,1735" data-box="110,390,300,400" style="left:1060px;top:60px;width:480px;height:640px;border-radius:8px;background:#fff"></div>
+  <div class="crop mult" data-src="src/front.png" data-nat="1690,1749" data-box="640,330,420,180" style="left:1060px;top:740px;width:480px;height:320px;border-radius:8px;background:#fff"></div>
+  <div class="abs osw" style="left:60px;top:1120px;font-size:64px;font-weight:700">Hand-drawn dragon</div>
+  <div class="abs" style="left:62px;top:1210px;width:900px;font-size:36px;line-height:1.4;color:#5e574e">Fine ink line art: scales, claws, clouds and black flame, climbing the left side from hem to chest.</div>
+  <div class="abs osw" style="left:1060px;top:1120px;font-size:34px;font-weight:600;letter-spacing:.04em;white-space:nowrap">Sleeve: embroidered sakura</div>
+  <div class="abs osw" style="left:1060px;top:1178px;font-size:34px;font-weight:600;letter-spacing:.04em;white-space:nowrap">Chest: <span class="jp" style="color:var(--shu)">ウォリアー</span> in red</div>
+  <div class="abs" style="left:60px;bottom:70px;font-size:32px;color:var(--muted)">Oversized drop-shoulder · rib crew neck · double-stitched hems</div>
+</div>
+
+<div class="board paper" data-name="listing/07-back" style="width:1600px;height:1600px">
+  <img class="tee" src="src/back.png" style="height:1300px;left:166px;top:110px;filter:drop-shadow(0 20px 30px rgba(0,0,0,.12))" alt="">
+  <div class="abs osw" style="left:90px;bottom:90px;font-size:44px;font-weight:600;letter-spacing:.06em">Clean back · sakura on the left sleeve</div>
+</div>
+
+<div class="board white" data-name="listing/colour-white" style="width:1200px;height:1200px">
+  <img class="tee" src="src/front.png" style="height:1080px;left:78px;top:60px" alt="">
+</div>
+
+<!-- ================= INSTAGRAM FEED (1080 × 1350) ================= -->
+<div class="board ink" data-name="social/ig-01-teaser-rising" style="width:1080px;height:1350px">
+  <div class="crop inv" data-src="src/front.png" data-nat="1690,1749" data-box="745,560,575,640" style="left:-20px;top:130px;width:1080px;height:1200px"></div>
+  <div class="abs" style="left:0;right:0;bottom:0;height:220px;background:linear-gradient(0deg,#0b0b0d 45%,rgba(11,11,13,0))"></div>
+  <div class="abs" style="left:0;right:0;top:0;height:420px;background:linear-gradient(180deg,#0b0b0d 40%,rgba(11,11,13,0))"></div>
+  <div class="abs osw" style="left:80px;top:110px;font-size:104px;font-weight:700;line-height:1.02">Something<br>is rising.</div>
+  <div class="abs kick" style="left:84px;bottom:70px;font-size:26px;color:#BDB4A6">HAIKUFIT · 26.12 · 7 PM</div>
+  <div class="abs yuji" style="right:70px;bottom:60px;font-size:64px;color:var(--shu2)">昇</div>
+</div>
+
+<div class="board paper" data-name="social/ig-02-teaser-sleeve" style="width:1080px;height:1350px">
+  <div class="crop mult" data-src="src/back.png" data-nat="1690,1735" data-box="120,420,280,330" style="left:190px;top:260px;width:700px;height:825px"></div>
+  <div class="abs osw" style="left:80px;top:80px;font-size:64px;font-weight:700;line-height:1.05">A sakura on the sleeve.</div>
+  <div class="abs" style="left:82px;top:165px;font-size:36px;color:#5e574e">Embroidered. Because even dragons carry a flower.</div>
+  <div class="abs kick" style="left:84px;bottom:70px;font-size:26px;color:var(--muted)">HAIKUFIT · 26.12 · 7 PM</div>
+</div>
+
+<div class="board white" data-name="social/ig-03-teaser-warrior" style="width:1080px;height:1350px">
+  <div class="crop mult clean" data-src="src/front.png" data-nat="1690,1749" data-box="660,345,390,150" style="left:40px;top:430px;width:1000px;height:385px"></div>
+  <div class="abs osw" style="left:0;right:0;top:880px;text-align:center;font-size:96px;font-weight:700;letter-spacing:.2em">Warrior</div>
+  <div class="abs" style="left:0;right:0;top:1010px;text-align:center;font-size:36px;color:var(--muted)"><span class="jp">ウォリアー</span> · woriā · written in katakana</div>
+  <div class="abs kick" style="left:0;right:0;bottom:70px;text-align:center;font-size:26px;color:var(--muted)">HAIKUFIT · 26.12 · 7 PM</div>
+</div>
+
+<div class="board" data-name="social/ig-04-launch" style="width:1080px;height:1350px">
+  <div class="crop" data-src="src/i-008.jpg" data-nat="1340,1692" data-box="0,0,1340,1675" style="inset:0"></div>
+  <div class="shade-b" style="height:560px"></div>
+  <div class="abs kick" style="left:70px;bottom:330px;font-size:26px;color:var(--shu2)">New drop · out now</div>
+  <div class="abs osw" style="left:66px;bottom:200px;font-size:120px;font-weight:700;color:var(--washi);line-height:1">Nobori-Ryū</div>
+  <div class="abs" style="left:70px;bottom:140px;font-size:38px;color:#D8D0C2">The rising dragon · <span class="yuji" style="font-size:40px">昇り龍</span></div>
+  <div class="abs osw" style="left:70px;bottom:66px;font-size:32px;letter-spacing:.12em;color:var(--washi)">₹999 · XS–XXL · haikufit.in</div>
+</div>
+
+<div class="board" data-name="social/ig-05-carousel-cover" style="width:1080px;height:1350px">
+  <div class="crop" data-src="src/i-009.jpg" data-nat="1346,1684" data-box="0,0,1346,1682" style="inset:0"></div>
+  <div class="shade-b" style="height:460px"></div>
+  <div class="abs osw" style="left:66px;bottom:150px;font-size:110px;font-weight:700;color:var(--washi);line-height:1">The rising dragon</div>
+  <div class="abs osw" style="left:70px;bottom:76px;font-size:30px;letter-spacing:.2em;color:#D8D0C2">Swipe for the story →</div>
+</div>
+
+<div class="board paper" data-name="social/ig-06-carousel-meaning" style="width:1080px;height:1350px">
+  <div class="abs jp" style="left:80px;top:110px;font-size:170px;font-weight:700;color:var(--shu);writing-mode:vertical-rl;line-height:1.05">昇り龍</div>
+  <div class="abs" style="left:350px;top:120px;right:80px">
+    <div class="kick" style="font-size:24px;color:var(--muted)">What it means</div>
+    <div class="osw" style="font-size:100px;font-weight:700;line-height:1;margin-top:10px">Nobori-Ryū</div>
+    <div style="height:3px;background:var(--line);margin:34px 0"></div>
+    <div style="font-size:42px;line-height:1.3;font-weight:600">A dragon climbing through the clouds. In Japan: rising fortune, courage, ambition.</div>
+    <div style="font-size:32px;line-height:1.45;color:#5e574e;margin-top:30px">Chest: <span class="jp" style="color:var(--shu);font-weight:700">ウォリアー</span>, warrior. Sleeve: a sakura, the warrior's flower.</div>
+  </div>
+  <img class="tee" src="src/front.png" style="height:470px;right:80px;bottom:80px" alt="">
+</div>
+
+<div class="board ink" data-name="social/ig-07-carousel-haiku" style="width:1080px;height:1350px">
+  <div class="crop inv" data-src="src/front.png" data-nat="1690,1749" data-box="720,580,680,1140" style="right:-120px;top:80px;width:700px;height:1180px;opacity:.28"></div>
+  <div class="abs kick" style="left:90px;top:150px;font-size:26px;color:var(--shu2)">Every tee carries a haiku</div>
+  <div class="abs haiku" style="left:86px;top:300px;font-size:76px;line-height:1.35;color:var(--washi)">Out of the dark cloud<br>a dragon of ink and fire<br>no chain holds the storm</div>
+  <div class="abs" style="left:90px;top:700px"><div class="rule"></div></div>
+  <div class="abs" style="left:90px;top:750px;font-size:34px;color:#BDB4A6;width:760px;line-height:1.45">On the haiku card in every Nobori-Ryū box.</div>
+  <img class="abs" src="src/haikufit-logo-white.png" style="left:90px;bottom:90px;width:300px" alt="HAIKUFIT">
+</div>
+
+<div class="board paper" data-name="social/ig-08-carousel-details" style="width:1080px;height:1350px">
+  <div class="abs osw" style="left:70px;top:70px;font-size:64px;font-weight:700">The details</div>
+  <div class="crop mult" data-src="src/front.png" data-nat="1690,1749" data-box="720,560,660,860" style="left:70px;top:180px;width:600px;height:780px;background:#fff;border-radius:8px"></div>
+  <div class="crop mult" data-src="src/back.png" data-nat="1690,1735" data-box="110,390,300,400" style="left:700px;top:180px;width:310px;height:410px;background:#fff;border-radius:8px"></div>
+  <div class="crop mult" data-src="src/front.png" data-nat="1690,1749" data-box="650,250,400,440" style="left:700px;top:620px;width:310px;height:340px;background:#fff;border-radius:8px"></div>
+  <div class="abs" style="left:70px;top:1000px;right:70px;font-size:34px;line-height:1.55">
+    <b>Front:</b> hand-drawn dragon, left side, hem to chest<br>
+    <b>Chest:</b> <span class="jp" style="color:var(--shu)">ウォリアー</span> in red · <b>Sleeve:</b> embroidered sakura<br>
+    <b>Fit:</b> oversized, drop shoulder · heavyweight cotton · XS–XXL
+  </div>
+</div>
+
+<!-- ================= STORIES (1080 × 1920) ================= -->
+<div class="board ink" data-name="social/story-01-countdown" style="width:1080px;height:1920px">
+  <div class="crop inv" data-src="src/front.png" data-nat="1690,1749" data-box="740,580,620,1120" style="left:140px;top:700px;width:820px;height:1300px"></div>
+  <div class="abs" style="left:0;right:0;top:0;height:760px;background:linear-gradient(180deg,#0b0b0d 55%,rgba(11,11,13,0))"></div>
+  <div class="abs kick" style="left:0;right:0;top:260px;text-align:center;font-size:30px;color:var(--shu2)">The rising dragon drops in</div>
+  <div class="abs osw" style="left:0;right:0;top:330px;text-align:center;font-size:260px;font-weight:700;line-height:1">3 days</div>
+  <div class="abs osw" style="left:0;right:0;top:640px;text-align:center;font-size:40px;letter-spacing:.2em;color:#BDB4A6">26.12 · 7 PM · haikufit.in</div>
+</div>
+
+<div class="board" data-name="social/story-02-launch" style="width:1080px;height:1920px">
+  <div class="crop" data-src="src/i-009.jpg" data-nat="1346,1684" data-box="170,0,946,1684" style="inset:0"></div>
+  <div class="shade-b" style="height:820px"></div>
+  <div class="abs kick" style="left:0;right:0;bottom:640px;text-align:center;font-size:30px;color:var(--shu2)">Out now</div>
+  <div class="abs osw" style="left:0;right:0;bottom:480px;text-align:center;font-size:140px;font-weight:700;color:var(--washi)">Nobori-Ryū</div>
+  <div class="abs osw" style="left:0;right:0;bottom:400px;text-align:center;font-size:40px;letter-spacing:.14em;color:var(--washi)">₹999 · XS–XXL</div>
+  <div class="abs" style="left:0;right:0;bottom:330px;text-align:center;font-size:34px;color:#D8D0C2">Tap the link to shop</div>
+</div>
+
+<div class="board ink" data-name="social/story-03-dojo" style="width:1080px;height:1920px">
+  <img class="tee" src="src/front.png" style="height:880px;left:115px;top:700px" alt="">
+  <div class="abs kick" style="left:0;right:0;top:230px;text-align:center;font-size:30px;color:var(--shu2)">Dojo Run · haikufit.in</div>
+  <div class="abs osw" style="left:0;right:0;top:290px;text-align:center;font-size:110px;font-weight:700;line-height:1.05">Score 1000.<br>Win ₹150 off.</div>
+  <div class="abs" style="left:0;right:0;top:560px;text-align:center;font-size:38px;color:#BDB4A6">Play our samurai game, then wear the dragon for less.</div>
+  <div class="abs osw" style="left:0;right:0;bottom:170px;text-align:center;font-size:36px;letter-spacing:.16em;color:var(--washi)">haikufit.in/pages/dojo-run</div>
+</div>
+
+<!-- ================= WEBSITE ================= -->
+<div class="board ink" data-name="web/hero-nobori-ryu" style="width:2400px;height:1100px">
+  <div class="crop inv" data-src="src/front.png" data-nat="1690,1749" data-box="740,580,620,1120" style="left:780px;top:-30px;width:700px;height:1180px;opacity:.55"></div>
+  <div class="crop" data-src="src/i-009.jpg" data-nat="1346,1684" data-box="0,180,1346,1504" style="left:1415px;top:0;width:985px;height:1100px"></div>
+  <div class="abs" style="left:1415px;top:0;width:260px;height:1100px;background:linear-gradient(90deg,#141419,rgba(20,20,25,0))"></div>
+</div>
+
+<div class="board" data-name="web/drop-lifestyle" style="width:1200px;height:1200px">
+  <div class="crop" data-src="src/i-008.jpg" data-nat="1340,1692" data-box="0,150,1340,1340" style="inset:0"></div>
+</div>
+
+<div class="board paper" data-name="web/drop-sleeve" style="width:1200px;height:1200px">
+  <div class="crop mult" data-src="src/back.png" data-nat="1690,1735" data-box="95,405,320,360" style="left:120px;top:60px;width:960px;height:1080px"></div>
+</div>
+
+<div class="board paper" data-name="web/drop-haiku" style="width:800px;height:1200px">
+  <div class="crop mult" data-src="src/front.png" data-nat="1690,1749" data-box="705,560,660,1150" style="left:40px;top:40px;width:720px;height:1120px"></div>
+</div>
+
+<script>
+// place every crop so its box fills the frame (cover)
+document.querySelectorAll('.crop').forEach((el) => {
+  const [nw, nh] = el.dataset.nat.split(',').map(Number);
+  const [x, y, w, h] = el.dataset.box.split(',').map(Number);
+  const W = el.clientWidth, H = el.clientHeight;
+  const s = Math.max(W / w, H / h);
+  const img = new Image();
+  img.src = el.dataset.src;
+  img.style.width = `${nw * s}px`;
+  img.style.height = `${nh * s}px`;
+  img.style.left = `${-x * s + (W - w * s) / 2}px`;
+  img.style.top = `${-y * s + (H - h * s) / 2}px`;
+  el.appendChild(img);
+});
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+  return ['Oswald', 'Assistant', 'Yuji Syuku', 'Noto Sans JP'].map((f) => [f, document.fonts.check(`40px "${f}"`, f.includes('JP') || f.includes('Yuji') ? '昇' : 'A')]);
+})();
+</script>
+</body>
+</html>

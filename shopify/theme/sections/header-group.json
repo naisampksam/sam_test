@@ -54,12 +54,13 @@
     "countdown-bar": {
       "type": "countdown-bar",
       "settings": {
-        "text": "Sale ends in",
-        "link_label": "Shop now",
-        "background": "#C8102E",
+        "text": "Nobori-Ryū, the rising dragon, drops in",
+        "ends_at": "2026-12-26T19:00:00+05:30",
+        "link_label": "See the drop",
+        "link_path": "/pages/nobori-ryu",
+        "background": "#0E0E0E",
         "text_color": "#F3EFE6"
-      },
-      "disabled": true
+      }
     }
   },
   "order": [

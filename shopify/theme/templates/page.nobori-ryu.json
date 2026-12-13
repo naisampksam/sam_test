@@ -1,0 +1,127 @@
+{
+  "sections": {
+    "banner": {
+      "type": "page-banner",
+      "settings": {
+        "kanji": "昇り龍",
+        "eyebrow": "New drop · Nobori-Ryū",
+        "heading": "The rising dragon",
+        "text": "<p>A hand-drawn dragon climbing through cloud and black flame. ウォリアー, warrior, slashed across the chest. An embroidered sakura on the sleeve.</p>",
+        "watermark": "龍",
+        "style": "ink"
+      }
+    },
+    "dragon": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "昇り龍",
+        "asset_image": "drop-nobori-ryu-lifestyle.jpg",
+        "image_right": false,
+        "subheading": "Nobori-Ryū · nobori-ryū",
+        "heading": "A dragon climbs the left side",
+        "text": "<p>In Japan, the rising dragon is a sign of rising fortune, courage and ambition: a dragon climbing through the clouds toward the sky. Ours is hand-drawn in fine ink, scale by scale, from the hem almost to the chest, on a heavyweight oversized white tee.</p>",
+        "button_label": "Shop Nobori-Ryū · ₹999",
+        "button_link_path": "/products/noboriryu-oversized-tee",
+        "product_handle": "noboriryu-oversized-tee",
+        "pending_label": "Drops 26 December · 7 PM"
+      }
+    },
+    "sleeve": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "桜",
+        "asset_image": "drop-nobori-ryu-sleeve.jpg",
+        "image_right": true,
+        "subheading": "The details",
+        "heading": "A sakura on the sleeve",
+        "text": "<p>On the left sleeve, an embroidered sakura blooms in a burst of ink. The cherry blossom is the warrior's flower: beautiful, and over quickly. Power on the front, a reminder on the sleeve.</p><p>On the chest, ウォリアー (woriā) means warrior, written in katakana and cut in red.</p>",
+        "button_label": "",
+        "product_handle": "",
+        "pending_label": ""
+      }
+    },
+    "haiku": {
+      "type": "haiku-banner",
+      "settings": {
+        "style": "paper",
+        "asset_image": "drop-nobori-ryu-haiku.jpg",
+        "image_right": false,
+        "vertical_kanji": "俳句",
+        "kanji": "昇り龍",
+        "heading": "Every tee carries a haiku",
+        "haiku": "Out of the dark cloud\na dragon of ink and fire\nno chain holds the storm",
+        "haiku_caption": "昇り龍 · Nobori-Ryū",
+        "text": "<p>The Nobori-Ryū haiku comes on the card in every box.</p>",
+        "button_label": "",
+        "button_link_path": ""
+      }
+    },
+    "faq": {
+      "type": "faq",
+      "blocks": {
+        "q0": {
+          "type": "question",
+          "settings": {
+            "question": "How does it fit?",
+            "answer": "<p>Oversized with dropped shoulders. Take your usual size for the relaxed look, or one size down for a closer fit. Measurements for XS to XXL are under each size on the product page.</p>"
+          }
+        },
+        "q1": {
+          "type": "question",
+          "settings": {
+            "question": "Is the dragon printed or embroidered?",
+            "answer": "<p>The dragon and ウォリアー are printed (DTF), so the fine lines stay sharp. The sakura on the left sleeve is embroidered.</p>"
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "question": "How do I wash it?",
+            "answer": "<p>Turn it inside out, wash cold, and don't iron over the print or the embroidery. Dry in the shade.</p>"
+          }
+        },
+        "q3": {
+          "type": "question",
+          "settings": {
+            "question": "What does ウォリアー mean?",
+            "answer": "<p>Woriā: \"warrior\", the English word written in Japanese katakana. 昇り龍 (nobori-ryū) means rising dragon.</p>"
+          }
+        },
+        "q4": {
+          "type": "question",
+          "settings": {
+            "question": "Can I use my Dojo Run reward on it?",
+            "answer": "<p>Yes. Score 1000 in <a href=\"/pages/dojo-run\">Dojo Run</a> to win up to ₹150 off, on orders of ₹999 or more.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "q0",
+        "q1",
+        "q2",
+        "q3",
+        "q4"
+      ],
+      "settings": {
+        "heading": "About Nobori-Ryū",
+        "kanji": "質問",
+        "contact_text": "Still have questions?",
+        "contact_link_path": "/pages/contact"
+      }
+    },
+    "main": {
+      "type": "main-page",
+      "settings": {
+        "show_title": false
+      }
+    }
+  },
+  "order": [
+    "banner",
+    "dragon",
+    "sleeve",
+    "haiku",
+    "faq",
+    "main"
+  ]
+}
