@@ -4,7 +4,8 @@
   to use your own translation.
   Usage: {% render 'kanji-kicker', text: section.settings.kanji %}
 {%- endcomment -%}
-{%- if text != blank -%}
+{%- capture jp_page -%}{% render 'japanese-page' %}{%- endcapture -%}
+{%- if text != blank and jp_page == 'true' -%}
   {%- assign jp = text | split: '|' | first | strip -%}
   {%- capture en -%}{% render 'kanji-en', text: text %}{%- endcapture -%}
   <span class="kanji-kicker"><span lang="ja"{% if en != blank %} data-en="{{ en | escape }}"{% endif %}>{{ jp | escape }}</span>

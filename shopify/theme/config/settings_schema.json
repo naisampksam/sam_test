@@ -14,37 +14,37 @@
         "type": "color",
         "id": "color_background",
         "label": "Background",
-        "default": "#F3EFE6"
+        "default": "#FFFFFF"
       },
       {
         "type": "color",
         "id": "color_text",
         "label": "Text",
-        "default": "#0E0E0E"
+        "default": "#282C3F"
       },
       {
         "type": "color",
         "id": "color_accent",
         "label": "Accent (announcement bar, highlights)",
-        "default": "#0E0E0E"
+        "default": "#117A7A"
       },
       {
         "type": "color",
         "id": "color_sale",
         "label": "Sale badge / discount",
-        "default": "#C8102E"
+        "default": "#D8251D"
       },
       {
         "type": "color",
         "id": "color_button",
         "label": "Button background",
-        "default": "#0E0E0E"
+        "default": "#D8251D"
       },
       {
         "type": "color",
         "id": "color_button_text",
         "label": "Button text",
-        "default": "#F3EFE6"
+        "default": "#FFFFFF"
       },
       {
         "type": "color",
@@ -60,8 +60,7 @@
       {
         "type": "checkbox",
         "id": "brand_fonts",
-        "label": "Use HAIKUFIT brand fonts",
-        "info": "Oswald for headings and Shippori Mincho for Japanese text (Google Fonts). Turn off to use the font pickers below.",
+        "label": "Use the HAIKUFIT fonts (Source Sans 3; Oswald and Japanese fonts on Japanese pages)",
         "default": true
       },
       {
@@ -88,6 +87,27 @@
     "name": "Layout",
     "settings": [
       {
+        "type": "header",
+        "content": "Collections & styling"
+      },
+      {
+        "type": "paragraph",
+        "content": "HAIKUFIT sells several collections, so the store is neutral by default. The Japanese look (kanji labels, motifs, petals, brush effects) appears on products tagged \"japanese\" and on the templates listed below."
+      },
+      {
+        "type": "text",
+        "id": "japanese_templates",
+        "label": "Templates with the Japanese look",
+        "default": "japanese, storm-drop, nobori-ryu, dojo, dojo-unlock",
+        "info": "Template suffixes, comma separated. Give a collection the Japanese look by choosing the template collection.japanese for it."
+      },
+      {
+        "type": "checkbox",
+        "id": "japanese_everywhere",
+        "label": "Japanese styling on every page",
+        "default": false
+      },
+      {
         "type": "range",
         "id": "page_width",
         "label": "Page width",
@@ -110,13 +130,13 @@
       {
         "type": "checkbox",
         "id": "paper_texture",
-        "label": "Rice-paper texture background",
+        "label": "Rice-paper texture background (Japanese pages)",
         "default": true
       },
       {
         "type": "checkbox",
         "id": "brand_motifs",
-        "label": "Japanese motifs (brush dividers, seal badges, wave patterns)",
+        "label": "Japanese motifs: brush dividers, seal badges, wave patterns (Japanese pages)",
         "default": true
       },
       {
@@ -137,7 +157,7 @@
       {
         "type": "checkbox",
         "id": "war_fx",
-        "label": "Enable battle animations",
+        "label": "Battle animations (Japanese pages)",
         "info": "Scroll reveals, brush-stroke headings, katana sheen on buttons and slash effect on product cards",
         "default": true
       },
@@ -151,7 +171,7 @@
       {
         "type": "checkbox",
         "id": "fx_petals",
-        "label": "Falling sakura petals and embers",
+        "label": "Falling sakura petals and embers (Japanese pages)",
         "default": true
       },
       {
@@ -202,6 +222,12 @@
           }
         ],
         "default": "portrait"
+      },
+      {
+        "type": "checkbox",
+        "id": "card_show_type",
+        "label": "Show product type under the name (e.g. Oversized T-Shirt)",
+        "default": true
       },
       {
         "type": "checkbox",

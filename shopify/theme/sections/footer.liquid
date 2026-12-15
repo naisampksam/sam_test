@@ -3,7 +3,8 @@
     <div class="footer__about">
       {%- if section.settings.show_logo -%}
         <a href="{{ routes.root_url }}" class="footer__logo">
-          <img src="{{ 'logo-white.png' | asset_url }}" alt="{{ shop.name | escape }}" width="1200" height="373" loading="lazy">
+          {%- capture footer_jp -%}{% render 'japanese-page' %}{%- endcapture -%}
+          <img src="{% if footer_jp == 'true' %}{{ 'logo-white.png' | asset_url }}{% else %}{{ 'logo.png' | asset_url }}{% endif %}" alt="{{ shop.name | escape }}" width="1200" height="373" loading="lazy">
         </a>
       {%- else -%}
         <p class="footer__brand">{{ shop.name }}</p>
@@ -76,9 +77,9 @@
       "type": "richtext",
       "id": "about",
       "label": "About text",
-      "default": "<p>Japanese warrior-inspired oversized tees. Every design carries its own haiku.</p>"
+      "default": "<p>Heavyweight oversized tees for whatever you're into.</p>"
     },
-    { "type": "checkbox", "id": "show_logo", "label": "Show HAIKUFIT logo (white)", "default": true },
+    { "type": "checkbox", "id": "show_logo", "label": "Show HAIKUFIT logo", "default": true },
     { "type": "checkbox", "id": "show_payment_icons", "label": "Show payment icons", "default": true },
     { "type": "header", "content": "Company" },
     { "type": "text", "id": "company_prefix", "label": "Text before company name", "default": "A brand of" },

@@ -1,11 +1,20 @@
 <section class="page-width section cart">
-  <h1 class="page-title">{{ 'cart.title' | t }}</h1>
+  <h1 class="page-title{% if cart.item_count > 0 and section.settings.show_steps %} visually-hidden{% endif %}">{{ 'cart.title' | t }}</h1>
+  {%- if cart.item_count > 0 and section.settings.show_steps -%}
+    <ol class="cart-steps" aria-label="Checkout steps">
+      <li class="cart-steps__step is-current" aria-current="step">My bag</li>
+      <li class="cart-steps__step">Address</li>
+      <li class="cart-steps__step">Payment</li>
+    </ol>
+  {%- endif -%}
 
   {%- if cart.item_count > 0 -%}
     {% render 'offer-progress' %}
 
     <form action="{{ routes.cart_url }}" method="post" class="cart__form" id="CartForm">
       <div class="cart__layout">
+        <div class="cart__items-wrap">
+        <p class="cart__count">{{ cart.item_count }} {% if cart.item_count == 1 %}item{% else %}items{% endif %} in your bag <span>({{ cart.total_price | money_without_trailing_zeros }})</span></p>
         <ul class="cart__items">
           {%- for item in cart.items -%}
             <li class="cart-item">
@@ -16,6 +25,7 @@
               </a>
               <div class="cart-item__details">
                 <a href="{{ item.url }}" class="cart-item__title">{{ item.product.title | escape }}</a>
+                {%- if item.product.type != blank -%}<p class="cart-item__type">{{ item.product.type | escape }}</p>{%- endif -%}
                 {%- unless item.product.has_only_default_variant -%}
                   <p class="muted">{{ item.variant.title | escape }}</p>
                 {%- endunless -%}
@@ -52,13 +62,14 @@
                     >
                     <button type="button" class="quantity__button" data-qty-plus aria-label="{{ 'products.product.quantity_increase' | t }}">+</button>
                   </div>
-                  <a href="{{ item.url_to_remove }}" class="link-underline muted">{{ 'cart.remove' | t }}</a>
+                  <a href="{{ item.url_to_remove }}" class="cart-item__remove">{{ 'cart.remove' | t }}</a>
                 </div>
               </div>
               <div class="cart-item__total">{{ item.final_line_price | money }}</div>
             </li>
           {%- endfor -%}
         </ul>
+        </div>
 
         <aside class="cart__summary">
           {%- if section.settings.show_note -%}
@@ -71,6 +82,17 @@
           {% render 'cart-coupon', mode: 'page' %}
 
           {% render 'cart-savings' %}
+          {%- liquid
+            assign ship_threshold = settings.free_shipping_threshold | plus: 0 | times: 100
+            assign ship_free = false
+            if settings.free_shipping_threshold == blank or cart.total_price >= ship_threshold
+              assign ship_free = true
+            endif
+          -%}
+          <p class="cart__row cart__shipping">
+            <span>Shipping</span>
+            {%- if ship_free -%}<strong class="cart__free">Free</strong>{%- else -%}<span class="muted">Calculated at checkout</span>{%- endif -%}
+          </p>
           <p class="cart__subtotal">
             <span>{{ 'cart.subtotal' | t }}</span>
             <strong>{{ cart.total_price | money_with_currency }}</strong>
@@ -106,7 +128,8 @@
   "name": "Cart",
   "class": "section-main-cart",
   "settings": [
-    { "type": "checkbox", "id": "show_note", "label": "Enable order notes", "default": true }
+    { "type": "checkbox", "id": "show_note", "label": "Enable order notes", "default": true },
+    { "type": "checkbox", "id": "show_steps", "label": "Show My bag / Address / Payment steps", "default": true }
   ]
 }
 {% endschema %}

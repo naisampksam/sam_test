@@ -1,4 +1,4 @@
-<section class="trust{% if section.settings.boxed %} trust--boxed{% endif %}">
+<section class="trust{% if section.settings.boxed %} trust--boxed{% endif %}{% if section.settings.compact %} trust--compact{% endif %}">
   <div class="page-width trust__grid">
     {%- for block in section.blocks -%}
       <div class="trust__item" {{ block.shopify_attributes }}>
@@ -20,7 +20,8 @@
   "class": "section-trust",
   "max_blocks": 6,
   "settings": [
-    { "type": "checkbox", "id": "boxed", "label": "Gray background", "default": true }
+    { "type": "checkbox", "id": "boxed", "label": "Gray background", "default": true },
+    { "type": "checkbox", "id": "compact", "label": "Slim strip (one row, titles only)", "default": false }
   ],
   "blocks": [
     {

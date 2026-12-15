@@ -5,8 +5,8 @@
     "newsletter": {
       "type": "newsletter",
       "settings": {
-        "heading": "Join the clan",
-        "text": "<p>Get 10% off your first order, early access to new drops and a new haiku every month.</p>",
+        "heading": "Join the crew",
+        "text": "<p>Get 10% off your first order and early access to new drops and collections.</p>",
         "kanji": "仲間"
       }
     },
@@ -41,7 +41,7 @@
         "t1"
       ],
       "settings": {
-        "about": "<p>HAIKUFIT: Japanese warrior-inspired streetwear. Heavyweight tees, each carrying its own haiku. Wear the way of the warrior.</p>",
+        "about": "<p>HAIKUFIT: heavyweight oversized tees for whatever you're into. Japanese warrior art, trending memes and everyday essentials, with more collections on the way.</p>",
         "show_payment_icons": true,
         "show_logo": true,
         "company_prefix": "A brand of",

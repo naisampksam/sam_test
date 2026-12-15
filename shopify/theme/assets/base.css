@@ -1605,3 +1605,128 @@ html.fx-on:not(.fx-intro-seen) .slideshow__content > *:nth-child(3) { animation-
   .dojo-unlock__tee .button { width: 100%; }
 }
 .image-text__pending { display: inline-flex; cursor: default; pointer-events: none; }
+
+/* Pop banner (e.g. the trending memes collection) */
+.page-banner--pop { background: #FFD21F; color: #0E0E0E; }
+.page-banner--pop .page-banner__heading { letter-spacing: -.01em; }
+
+/* Product type line on cards */
+.card__type { font-size: 13px; color: var(--color-muted); margin: -2px 0 4px; }
+
+/* Collection names laid over the tile image */
+.tiles--overlay .tile { position: relative; }
+.tiles--overlay .tile__media::after {
+  content: ""; position: absolute; inset: 45% 0 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0));
+}
+.tiles--overlay .tile__title {
+  position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; z-index: 1;
+  justify-content: center; text-align: center; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45);
+  font-size: clamp(13px, 1.6vw, 18px); letter-spacing: .16em; padding: 0 10px;
+}
+.tiles--overlay .tile__title .icon { display: none; }
+
+/* Slim trust strip, e.g. under the homepage hero */
+.trust--compact { padding: 12px 0; }
+.trust--compact .trust__grid { display: flex; justify-content: space-around; gap: 12px 20px; flex-wrap: wrap; }
+.trust--compact .trust__item { align-items: center; gap: 8px; }
+.trust--compact .trust__icon .icon { width: 24px; height: 24px; }
+.trust--compact .trust__title { font-size: 12px; margin: 0; }
+.trust--compact .trust__text { display: none; }
+@media (max-width: 749px) {
+  .trust--compact .trust__grid { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .trust--compact .trust__title { font-size: 11px; letter-spacing: .03em; }
+}
+
+/* ==========================================================================
+   Storefront look: bright, clean and built for shopping.
+   White pages, navy headings, red for buying and offers, teal for checkout
+   and selected states. Japanese pages (body.is-japanese) keep their ink-and-
+   paper look from the brand layer above.
+   ========================================================================== */
+:root {
+  --color-teal: #117A7A;
+  --color-aqua: #E8F8F8;
+  --color-footer: #E6E7E8;
+}
+body.is-japanese { --color-bg: #F3EFE6; background-color: var(--color-bg); }
+
+h1, h2, h3, h4 { color: var(--color-text); }
+body:not(.is-japanese) .section__heading {
+  text-transform: uppercase; letter-spacing: .02em; font-size: clamp(20px, 2.2vw, 28px);
+}
+body:not(.is-japanese) .section__header--split { flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+body:not(.is-japanese) .section__header--split > a { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--color-teal); }
+body:not(.is-japanese) .section__header { text-align: center; }
+
+/* Offer strip and navigation */
+body:not(.is-japanese) .announcement-bar { background: var(--color-sale); color: #fff; }
+body:not(.is-japanese) .header__menu-item > a { font-size: 15px; letter-spacing: .02em; color: var(--color-text); }
+body:not(.is-japanese) .header__menu-item > a:hover,
+body:not(.is-japanese) .header__menu-item > a[aria-current] { text-decoration: none; box-shadow: inset 0 -3px 0 var(--color-sale); }
+
+/* Buttons: red to buy, teal outline for secondary, teal to check out */
+body:not(.is-japanese) .button--secondary { background: #fff; color: var(--color-teal); border-color: var(--color-teal); }
+body:not(.is-japanese) .button--secondary:hover { background: var(--color-teal); color: #fff; }
+.button--checkout { background: var(--color-teal); border-color: var(--color-teal); color: #fff; min-height: 54px; font-size: 15px; letter-spacing: .08em; }
+.button--checkout:hover { background: #0E6666; }
+
+/* Badges and cards */
+body:not(.is-japanese) .badge--accent { background: var(--color-teal); color: #fff; }
+body:not(.is-japanese) .card__quick-add { background: #fff; }
+body:not(.is-japanese) .card__title { font-weight: 600; color: var(--color-text); }
+body:not(.is-japanese) .price__current { color: var(--color-text); }
+
+/* Trust strip under the hero */
+.trust--compact, .trust--compact.trust--boxed { background: var(--color-aqua); border: 0; }
+.trust--compact .trust__title { color: var(--color-text); text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }
+
+/* Light footer with red headings */
+body:not(.is-japanese) .footer { background: var(--color-footer); background-image: none; color: var(--color-text); }
+body:not(.is-japanese) .footer__heading { color: var(--color-sale); }
+body:not(.is-japanese) .footer__links a, body:not(.is-japanese) .footer .rte { opacity: 1; color: #4A4D5C; }
+body:not(.is-japanese) .footer__bottom { border-top-color: rgba(0,0,0,.12); opacity: 1; color: #4A4D5C; }
+body:not(.is-japanese) .newsletter { background: #F7F7F7; }
+
+/* Cart: My bag / Address / Payment */
+.cart-steps {
+  display: flex; justify-content: center; align-items: center; flex-wrap: wrap; list-style: none;
+  margin: 0 0 24px; padding: 6px 0 18px; border-bottom: 1px solid var(--color-border);
+  font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .03em; color: var(--color-text);
+}
+.cart-steps__step + .cart-steps__step::before {
+  content: ""; display: inline-block; vertical-align: middle; width: clamp(28px, 9vw, 140px); margin: 0 14px;
+  border-top: 2px dashed currentColor; opacity: .35;
+}
+.cart-steps__step.is-current { color: var(--color-teal); }
+.cart__items-wrap { border: 1px solid var(--color-border); border-radius: 4px; }
+.cart__count { margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--color-border); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--color-text); }
+.cart__count span { color: var(--color-teal); }
+.cart__items-wrap .cart-item { padding: 20px; }
+.cart__items-wrap .cart-item:first-child { border-top: 0; }
+.cart__items-wrap .cart-item:last-child { border-bottom: 0; }
+@media (min-width: 750px) { .cart__items-wrap .cart-item { grid-template-columns: 140px 1fr auto; gap: 24px; } }
+.cart-item__title { color: var(--color-text); font-size: 16px; }
+.cart-item__type { color: var(--color-muted); font-size: 14px !important; }
+.cart-item__remove {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 18px; border: 1px solid var(--color-border); border-radius: 6px;
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text);
+}
+.cart-item__remove:hover { border-color: var(--color-text); }
+.cart__summary { background: #fff; border: 1px solid var(--color-border); border-radius: 4px; }
+.cart__row { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: 15px; }
+.cart__free { color: var(--color-teal); }
+.cart__subtotal { padding-top: 10px; border-top: 1px solid var(--color-border); color: var(--color-text); }
+
+/* Shop by colour */
+.colour-row__list { display: flex; gap: 16px; list-style: none; margin: 0; padding: 4px 0 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.colour-row__list::-webkit-scrollbar { display: none; }
+@media (min-width: 990px) { .colour-row__list { justify-content: center; gap: 28px; overflow: visible; } }
+.colour-row__item { flex: 0 0 auto; scroll-snap-align: start; }
+.colour-row__link { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 104px; text-align: center; }
+@media (min-width: 750px) { .colour-row__link { width: 132px; } }
+.colour-row__media { display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px transparent; transition: box-shadow .2s, transform .2s; }
+.colour-row__media img { width: 100%; height: 100%; object-fit: cover; }
+.colour-row__dot { display: block; width: 100%; height: 100%; background: var(--swatch, #ccc); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); border-radius: 50%; }
+.colour-row__link:hover .colour-row__media { box-shadow: 0 0 0 2px var(--color-teal, #117A7A); transform: translateY(-2px); }
+.colour-row__name { font-size: 14px; font-weight: 600; color: var(--color-text); }

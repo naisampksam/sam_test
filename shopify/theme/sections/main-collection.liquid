@@ -1,11 +1,15 @@
 {%- paginate collection.products by section.settings.per_page -%}
   <section class="page-width section collection" style="--columns: {{ section.settings.columns }}; --columns-mobile: 2;">
+    {%- if section.settings.show_title or section.settings.show_description and collection.description != blank -%}
     <header class="collection__header">
-      <h1 class="page-title">{% if collection.handle == 'all' %}Shop All{% else %}{{ collection.title | escape }}{% endif %}</h1>
+      {%- if section.settings.show_title -%}
+        <h1 class="page-title">{% if collection.handle == 'all' %}Shop All{% else %}{{ collection.title | escape }}{% endif %}</h1>
+      {%- endif -%}
       {%- if section.settings.show_description and collection.description != blank -%}
         <div class="rte collection__description">{{ collection.description }}</div>
       {%- endif -%}
     </header>
+    {%- endif -%}
 
     <form class="collection__toolbar" data-collection-filters>
       {%- if section.settings.enable_filtering and collection.filters != empty -%}
@@ -99,6 +103,7 @@
   "settings": [
     { "type": "range", "id": "per_page", "label": "Products per page", "min": 8, "max": 48, "step": 4, "default": 24 },
     { "type": "range", "id": "columns", "label": "Columns on desktop", "min": 2, "max": 5, "step": 1, "default": 4 },
+    { "type": "checkbox", "id": "show_title", "label": "Show collection title", "info": "Turn off when a banner above already shows it", "default": true },
     { "type": "checkbox", "id": "show_description", "label": "Show collection description", "default": true },
     { "type": "checkbox", "id": "enable_filtering", "label": "Enable filtering", "info": "Customize filters with the Search & Discovery app", "default": true },
     { "type": "checkbox", "id": "enable_sorting", "label": "Enable sorting", "default": true }

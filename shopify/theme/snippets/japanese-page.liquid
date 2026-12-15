@@ -1,0 +1,30 @@
+{%- comment -%}
+  Outputs "true" when the current page gets the Japanese styling (kanji labels, motifs,
+  petals, brush effects). HAIKUFIT sells several collections, so the site is neutral by
+  default and only Japanese pages carry the look:
+  - pages and collections using a template listed in Theme settings → Collections & styling
+    (e.g. collection.japanese, page.storm-drop)
+  - products tagged "japanese"
+  - every page, if "Japanese styling on every page" is switched on
+  Usage: {%- capture jp -%}{% render 'japanese-page' %}{%- endcapture -%} … {% if jp == 'true' %}
+{%- endcomment -%}
+{%- liquid
+  assign jp = settings.japanese_everywhere
+  unless jp
+    if template.suffix != blank
+      assign listed = settings.japanese_templates | default: '' | downcase | split: ','
+      for t in listed
+        assign t = t | strip
+        if t == template.suffix
+          assign jp = true
+        endif
+      endfor
+    endif
+    if template.name == 'product' and product.tags contains 'japanese'
+      assign jp = true
+    endif
+  endunless
+  if jp
+    echo 'true'
+  endif
+-%}

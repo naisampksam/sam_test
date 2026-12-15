@@ -1,41 +1,39 @@
 {
   "sections": {
     "intro": {
-      "type": "haiku-banner",
+      "type": "page-banner",
       "settings": {
-        "style": "ink",
-        "asset_image": "story-haiku.jpg",
-        "image_right": true,
-        "vertical_kanji": "俳句",
-        "kanji": "物語",
-        "heading": "The poet and the warrior",
-        "haiku": "Ink on rice paper\nsteel that remembers the forge\nboth ask: who are you?",
-        "haiku_caption": "HAIKUFIT",
-        "text": "<p>A haiku says everything in seventeen syllables. A warrior wins with a single strike. HAIKUFIT was born where the two meet: discipline, simplicity and intent, worn every day.</p>",
-        "button_label": "Shop the collection",
-        "button_link_path": "/collections/all"
+        "kanji": "",
+        "eyebrow": "Our story",
+        "heading": "Tees for whatever you're into",
+        "text": "<p>HAIKUFIT makes heavyweight oversized tees, and every collection has its own world: Japanese warrior art, the memes everyone's sharing, and plain essentials you'll wear every day.</p>",
+        "watermark": "",
+        "style": "light"
       }
     },
     "text": {
       "type": "rich-text",
+      "settings": {
+        "alignment": "center"
+      },
       "blocks": {
         "h": {
           "type": "heading",
           "settings": {
-            "heading": "Built for the fight. Written for the soul."
+            "heading": "One quality, many collections"
           }
         },
         "t": {
           "type": "text",
           "settings": {
-            "text": "<p>Our tees are heavyweight, built for training, the street and everything in between. Each design is drawn from Japanese warrior culture (the samurai's Bushidō code, the rōnin, the shinobi) and finished with an original haiku. We work with native Japanese speakers so every character means what it should.</p>"
+            "text": "<p>Every HAIKUFIT tee starts with the same base: 240 GSM combed cotton, bio-washed and pre-shrunk, with a relaxed drop-shoulder fit. What goes on it changes with each collection, and new collections are on the way.</p>"
           }
         },
         "b": {
           "type": "button",
           "settings": {
-            "label": "Shop Bushidō",
-            "link_path": "/collections/bushido"
+            "label": "Shop all",
+            "link_path": "/collections/all"
           }
         }
       },
@@ -43,95 +41,7 @@
         "h",
         "t",
         "b"
-      ],
-      "settings": {
-        "alignment": "center"
-      }
-    },
-    "virtues": {
-      "type": "virtues",
-      "blocks": {
-        "v0": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "義",
-            "romaji": "Gi",
-            "meaning": "Rectitude",
-            "link_path": "/products/bushido-gi-oversized-t-shirt"
-          }
-        },
-        "v1": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "勇",
-            "romaji": "Yū",
-            "meaning": "Courage",
-            "link_path": "/products/bushido-yu-oversized-t-shirt"
-          }
-        },
-        "v2": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "仁",
-            "romaji": "Jin",
-            "meaning": "Compassion",
-            "link_path": "/products/bushido-jin-oversized-t-shirt"
-          }
-        },
-        "v3": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "礼",
-            "romaji": "Rei",
-            "meaning": "Respect",
-            "link_path": "/products/bushido-rei-oversized-t-shirt"
-          }
-        },
-        "v4": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "誠",
-            "romaji": "Makoto",
-            "meaning": "Honesty",
-            "link_path": "/products/bushido-makoto-oversized-t-shirt"
-          }
-        },
-        "v5": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "名誉",
-            "romaji": "Meiyo",
-            "meaning": "Honour",
-            "link_path": "/products/bushido-meiyo-oversized-t-shirt"
-          }
-        },
-        "v6": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "忠義",
-            "romaji": "Chūgi",
-            "meaning": "Loyalty",
-            "link_path": "/products/bushido-chugi-oversized-t-shirt"
-          }
-        }
-      },
-      "block_order": [
-        "v0",
-        "v1",
-        "v2",
-        "v3",
-        "v4",
-        "v5",
-        "v6"
-      ],
-      "settings": {
-        "style": "light",
-        "kanji": "武士道",
-        "heading": "The seven virtues",
-        "text": "<p>The code of the samurai, one virtue on every tee. Mix any 3 and save 15%.</p>",
-        "button_label": "Shop the Bushidō collection",
-        "button_link_path": "/collections/bushido"
-      }
+      ]
     },
     "dojo": {
       "type": "dojo",
@@ -188,17 +98,58 @@
         "d6"
       ],
       "settings": {
-        "kanji": "道場",
-        "heading": "The Dojo",
-        "text": "Warriors in HAIKUFIT. Tag @haikufit to be featured.",
+        "kanji": "",
+        "heading": "Worn by you",
+        "text": "The HAIKUFIT crew. Tag @haikufit to be featured.",
         "link_label": "Follow on Instagram"
+      }
+    },
+    "c_jp": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "",
+        "asset_image": "tile-warriors.jpg",
+        "image_right": false,
+        "subheading": "Collection",
+        "heading": "Japanese Warrior",
+        "text": "<p>Where HAIKUFIT began, and where the name comes from. Original artwork drawn from Japanese warrior culture, each design with its own meaning and a 5-7-5 haiku. Every Japanese word is checked by a native speaker before printing.</p>",
+        "button_label": "Shop Japanese Warrior",
+        "button_link_path": "/collections/japanese-warrior"
+      }
+    },
+    "c_memes": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "",
+        "asset_image": "tile-trending-memes.jpg",
+        "image_right": true,
+        "subheading": "Collection",
+        "heading": "Trending Memes",
+        "text": "<p>The internet's best moments, printed while they're still funny. Fresh designs land as the timeline moves.</p>",
+        "button_label": "Shop Trending Memes",
+        "button_link_path": "/collections/trending-memes"
+      }
+    },
+    "c_ess": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "",
+        "asset_image": "tile-essentials.jpg",
+        "image_right": false,
+        "subheading": "Collection",
+        "heading": "Essentials",
+        "text": "<p>Plain heavyweight tees in every colour, the base of any outfit.</p>",
+        "button_label": "Shop Essentials",
+        "button_link_path": "/collections/essentials"
       }
     }
   },
   "order": [
     "intro",
     "text",
-    "virtues",
+    "c_jp",
+    "c_memes",
+    "c_ess",
     "dojo"
   ]
 }

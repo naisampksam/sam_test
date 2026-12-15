@@ -5,7 +5,7 @@
       <h2 class="section__heading">{{ section.settings.heading | escape }}</h2>
     </div>
   {%- endif -%}
-  <div class="tiles">
+  <div class="tiles{% if section.settings.label_style == 'overlay' %} tiles--overlay{% endif %}">
     {%- for block in section.blocks -%}
       {%- liquid
         assign collection_obj = block.settings.collection
@@ -52,6 +52,16 @@
   "class": "section-collection-tiles",
   "max_blocks": 8,
   "settings": [
+    {
+      "type": "select",
+      "id": "label_style",
+      "label": "Collection name",
+      "options": [
+        { "value": "below", "label": "Below the image" },
+        { "value": "overlay", "label": "On the image" }
+      ],
+      "default": "below"
+    },
     {
       "type": "text",
       "id": "kanji",

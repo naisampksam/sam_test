@@ -7,26 +7,13 @@
           "type": "slide",
           "settings": {
             "asset_image": "hero-warrior.jpg",
-            "vertical_text": "武士道",
-            "subheading": "新作 · The new warrior drop",
+            "vertical_text": "",
+            "subheading": "The Japanese Warrior collection",
             "heading": "Wear the way of the warrior",
             "button_label": "Shop the collection",
             "position": "left",
             "text_color": "dark",
-            "link_path": "/collections/all"
-          }
-        },
-        "s2": {
-          "type": "slide",
-          "settings": {
-            "asset_image": "hero-shinobi.jpg",
-            "vertical_text": "",
-            "subheading": "千本鳥居 · Senbon Torii",
-            "heading": "Move in silence. Strike with intent.",
-            "button_label": "Shop all designs",
-            "position": "left",
-            "text_color": "light",
-            "link_path": "/collections/all"
+            "link_path": "/collections/japanese-warrior"
           }
         },
         "s0": {
@@ -34,19 +21,32 @@
           "settings": {
             "asset_image": "hero-storm-drop.jpg",
             "vertical_text": "",
-            "subheading": "嵐 · New drop: four designs",
+            "subheading": "New drop · 26 December, 7 PM",
             "heading": "The Storm Drop",
             "button_label": "See the drop",
             "position": "left",
             "text_color": "dark",
             "link_path": "/pages/storm-drop"
           }
+        },
+        "brand": {
+          "type": "slide",
+          "settings": {
+            "asset_image": "hero-haikufit.jpg",
+            "vertical_text": "",
+            "subheading": "Heavyweight oversized tees",
+            "heading": "Wear what you're into",
+            "button_label": "Shop all",
+            "position": "left",
+            "text_color": "dark",
+            "link_path": "/collections/all"
+          }
         }
       },
       "block_order": [
-        "s0",
+        "brand",
         "s1",
-        "s2"
+        "s0"
       ],
       "settings": {
         "height": "large",
@@ -60,114 +60,107 @@
         "m0": {
           "type": "text",
           "settings": {
-            "text": "Buy 2 get 10% off"
+            "text": "Free shipping on all orders"
           }
         },
         "m1": {
           "type": "text",
           "settings": {
-            "text": "武士道 · The Bushidō drop"
+            "text": "Japanese Warrior"
           }
         },
         "m2": {
           "type": "text",
           "settings": {
-            "text": "Buy 3 get 15% off"
+            "text": "Cash on delivery"
           }
         },
         "m3": {
           "type": "text",
           "settings": {
-            "text": "Every tee carries a haiku"
+            "text": "Trending Memes"
           }
         },
         "m4": {
           "type": "text",
           "settings": {
-            "text": "Free shipping on all orders"
+            "text": "7-day easy exchange"
           }
         },
         "m5": {
           "type": "text",
           "settings": {
-            "text": "COD available"
+            "text": "Essentials"
           }
         },
-        "m_drop": {
+        "m6": {
           "type": "text",
           "settings": {
-            "text": "嵐 · The Storm Drop: four new designs"
+            "text": "240 GSM heavyweight cotton"
           }
         }
       },
       "block_order": [
-        "m_drop",
         "m0",
         "m1",
         "m2",
         "m3",
         "m4",
-        "m5"
+        "m5",
+        "m6"
       ],
       "settings": {
         "style": "dark",
         "duration": 34
-      }
+      },
+      "disabled": true
     },
     "tiles": {
       "type": "collection-tiles",
       "blocks": {
-        "c1": {
+        "c_jp": {
           "type": "collection",
           "settings": {
-            "title": "Bushidō 武士道",
-            "asset_image": "tile-bushido.jpg",
-            "collection_handle": "bushido"
-          }
-        },
-        "c2": {
-          "type": "collection",
-          "settings": {
-            "title": "Warriors 侍",
+            "title": "Japanese Warrior",
             "asset_image": "tile-warriors.jpg",
-            "collection_handle": "warriors"
+            "collection_handle": "japanese-warrior"
           }
         },
-        "c3": {
+        "c_memes": {
           "type": "collection",
           "settings": {
-            "title": "Acid Wash",
-            "asset_image": "tile-acid-wash.jpg",
-            "collection_handle": "acid-wash"
+            "title": "Trending Memes",
+            "asset_image": "tile-trending-memes.jpg",
+            "collection_handle": "trending-memes"
           }
         },
-        "t_storm": {
+        "c_ess": {
           "type": "collection",
           "settings": {
-            "title": "Storm Drop 嵐",
-            "asset_image": "tile-storm-drop.jpg",
-            "collection_handle": "storm-drop"
+            "title": "Essentials",
+            "asset_image": "tile-essentials.jpg",
+            "collection_handle": "essentials"
           }
         }
       },
       "block_order": [
-        "t_storm",
-        "c1",
-        "c2",
-        "c3"
+        "c_jp",
+        "c_memes",
+        "c_ess"
       ],
       "settings": {
-        "kanji": "品揃え",
+        "kanji": "",
         "heading": "Shop by collection",
-        "columns": 4,
+        "columns": 3,
         "columns_mobile": "2",
-        "ratio": "tall"
+        "ratio": "tall",
+        "label_style": "overlay"
       }
     },
     "bestsellers": {
       "type": "featured-collection",
       "settings": {
-        "kanji": "人気",
+        "kanji": "",
         "heading": "Bestsellers",
         "limit": 8,
         "columns": 4,
@@ -199,7 +192,7 @@
           "type": "badge",
           "settings": {
             "icon": "return",
-            "title": "Easy returns",
+            "title": "7-day easy exchange",
             "text": "7-day hassle-free exchange"
           }
         },
@@ -207,7 +200,7 @@
           "type": "badge",
           "settings": {
             "icon": "shirt",
-            "title": "Premium cotton",
+            "title": "240 GSM heavy cotton",
             "text": "100% cotton, 240+ GSM"
           }
         }
@@ -219,13 +212,14 @@
         "b4"
       ],
       "settings": {
-        "boxed": true
+        "boxed": true,
+        "compact": true
       }
     },
     "new": {
       "type": "featured-collection",
       "settings": {
-        "kanji": "新作",
+        "kanji": "",
         "heading": "New arrivals",
         "limit": 8,
         "columns": 4,
@@ -246,7 +240,8 @@
         "button_label": "Shop the offer",
         "kanji": "特価",
         "button_link_path": "/collections/all"
-      }
+      },
+      "disabled": true
     },
     "price": {
       "type": "price-tiles",
@@ -302,7 +297,7 @@
         "w0": {
           "type": "row",
           "settings": {
-            "feature": "Original Japanese warrior artwork",
+            "feature": "Original artwork, designed in-house",
             "us": true,
             "them": false
           }
@@ -310,7 +305,7 @@
         "w1": {
           "type": "row",
           "settings": {
-            "feature": "A haiku with every design",
+            "feature": "Japanese art, memes and essentials in one place",
             "us": true,
             "them": false
           }
@@ -318,7 +313,7 @@
         "w2": {
           "type": "row",
           "settings": {
-            "feature": "240+ GSM heavyweight cotton",
+            "feature": "240 GSM heavyweight cotton",
             "us": true,
             "them": false
           }
@@ -326,7 +321,7 @@
         "w3": {
           "type": "row",
           "settings": {
-            "feature": "Bundle discounts up to 20%",
+            "feature": "Free shipping on every order",
             "us": true,
             "them": false
           }
@@ -358,10 +353,10 @@
       ],
       "settings": {
         "subheading": "",
-        "heading": "The HAIKUFIT way",
+        "heading": "Why HAIKUFIT",
         "us_label": "HAIKUFIT",
         "them_label": "Regular brands",
-        "kanji": "違い"
+        "kanji": ""
       }
     },
     "reviews": {
@@ -407,7 +402,7 @@
         "subheading": "Reviews",
         "heading": "What our customers say",
         "summary": "",
-        "kanji": "お客様の声"
+        "kanji": ""
       },
       "disabled": true
     },
@@ -417,8 +412,8 @@
         "q0": {
           "type": "question",
           "settings": {
-            "question": "How does the Buy 2 / Buy 3 offer work?",
-            "answer": "<p>Add any 2 tees to get 10% off, any 3 to get 15% off, or 5+ to get 20% off. Mix and match colors, sizes and styles. The discount is applied automatically at checkout.</p>"
+            "question": "What collections do you have?",
+            "answer": "<p>Japanese Warrior (original Japanese-inspired artwork, each with its own haiku), Trending Memes (fresh from the timeline) and Essentials (plain heavyweight tees in every colour). New collections drop every few weeks, so follow @haikufit to hear first.</p>"
           }
         },
         "q1": {
@@ -453,13 +448,13 @@
           "type": "question",
           "settings": {
             "question": "Will sold-out sizes come back?",
-            "answer": "<p>Most designs are restocked within 2–3 weeks. Join the clan newsletter below to hear first when your size is back.</p>"
+            "answer": "<p>Most designs are restocked within 2–3 weeks. Join the newsletter below to hear first when your size is back.</p>"
           }
         },
         "q6": {
           "type": "question",
           "settings": {
-            "question": "What do the Japanese words on the tees mean?",
+            "question": "What do the Japanese words on the Japanese Warrior tees mean?",
             "answer": "<p>Every design comes with its meaning on the product page, for example 浪人 Rōnin, the masterless warrior, or 義 Gi, rectitude. All Japanese text is checked by a native speaker before printing.</p>"
           }
         }
@@ -476,109 +471,8 @@
       "settings": {
         "heading": "Frequently asked questions",
         "contact_text": "Still have questions?",
-        "kanji": "よくある質問",
+        "kanji": "",
         "contact_link_path": "/pages/contact"
-      }
-    },
-    "virtues": {
-      "type": "virtues",
-      "blocks": {
-        "v0": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "義",
-            "romaji": "Gi",
-            "meaning": "Rectitude",
-            "link_path": "/products/bushido-gi-oversized-t-shirt"
-          }
-        },
-        "v1": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "勇",
-            "romaji": "Yū",
-            "meaning": "Courage",
-            "link_path": "/products/bushido-yu-oversized-t-shirt"
-          }
-        },
-        "v2": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "仁",
-            "romaji": "Jin",
-            "meaning": "Compassion",
-            "link_path": "/collections/bushido"
-          }
-        },
-        "v3": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "礼",
-            "romaji": "Rei",
-            "meaning": "Respect",
-            "link_path": "/collections/bushido"
-          }
-        },
-        "v4": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "誠",
-            "romaji": "Makoto",
-            "meaning": "Honesty",
-            "link_path": "/products/bushido-makoto-oversized-t-shirt"
-          }
-        },
-        "v5": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "名誉",
-            "romaji": "Meiyo",
-            "meaning": "Honour",
-            "link_path": "/collections/bushido"
-          }
-        },
-        "v6": {
-          "type": "virtue",
-          "settings": {
-            "kanji": "忠義",
-            "romaji": "Chūgi",
-            "meaning": "Loyalty",
-            "link_path": "/collections/bushido"
-          }
-        }
-      },
-      "block_order": [
-        "v0",
-        "v1",
-        "v2",
-        "v3",
-        "v4",
-        "v5",
-        "v6"
-      ],
-      "settings": {
-        "style": "dark",
-        "kanji": "武士道",
-        "heading": "The seven virtues",
-        "text": "<p>The code of the samurai, one virtue on every tee. Mix any 3 and save 15%.</p>",
-        "button_label": "Shop the Bushidō collection",
-        "button_link_path": "/collections/bushido"
-      }
-    },
-    "haiku": {
-      "type": "haiku-banner",
-      "settings": {
-        "style": "paper",
-        "asset_image": "story-haiku.jpg",
-        "image_right": false,
-        "vertical_kanji": "俳句",
-        "kanji": "物語",
-        "heading": "Every tee carries a haiku",
-        "haiku": "Seven times I fell\neight times I rose from the dust\nstill I stand again",
-        "haiku_caption": "七転び八起き · Nana korobi ya oki",
-        "text": "<p>HAIKUFIT is the poet and the warrior in one. Every design is built around a Japanese warrior idea, and every tee carries its own 5-7-5 haiku on the back, on the label and on a card in the box.</p>",
-        "button_label": "Read our story",
-        "button_link_path": "/pages/our-story"
       }
     },
     "dojo": {
@@ -636,44 +530,183 @@
         "d6"
       ],
       "settings": {
-        "kanji": "道場",
-        "heading": "The Dojo",
-        "text": "Warriors in HAIKUFIT. Tag @haikufit to be featured.",
+        "kanji": "",
+        "heading": "Worn by you",
+        "text": "The HAIKUFIT crew. Tag @haikufit to be featured.",
         "link_label": "Follow on Instagram"
-      }
-    },
-    "game": {
-      "type": "dojo-run",
-      "settings": {
-        "dark": false,
-        "daily_runs": 0
       }
     },
     "judgeme": {
       "type": "reviews-app",
       "settings": {
         "subheading": "Reviews",
-        "kanji": "お客様の声",
+        "kanji": "",
         "heading": "What our customers say"
       }
+    },
+    "rewards": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "",
+        "asset_image": "rewards-dojo-run.jpg",
+        "image_right": true,
+        "subheading": "HAIKUFIT Rewards",
+        "heading": "Play a quick game, win up to ₹150 off",
+        "text": "<p>Score 1000 in Dojo Run, and the discount is yours on orders of ₹999 or more. Play as often as you like.</p>",
+        "button_label": "Play now",
+        "button_link_path": "/pages/dojo-run"
+      }
+    },
+    "drop": {
+      "type": "image-with-text",
+      "settings": {
+        "kanji": "",
+        "asset_image": "tile-storm-drop.jpg",
+        "image_right": false,
+        "subheading": "New drop · 26 December, 7 PM",
+        "heading": "The Storm Drop",
+        "text": "<p>Four new designs from the Japanese Warrior collection: two dragons, a samurai at rest and one who will not bend.</p>",
+        "button_label": "See the drop",
+        "button_link_path": "/pages/storm-drop"
+      }
+    },
+    "fits": {
+      "type": "collection-tiles",
+      "settings": {
+        "kanji": "",
+        "heading": "Shop by fit",
+        "columns": 4,
+        "columns_mobile": "2",
+        "ratio": "tall",
+        "label_style": "overlay"
+      },
+      "blocks": {
+        "f1": {
+          "type": "collection",
+          "settings": {
+            "title": "Oversized",
+            "asset_image": "tile-oversized.jpg",
+            "collection_handle": "oversized-t-shirts"
+          }
+        },
+        "f2": {
+          "type": "collection",
+          "settings": {
+            "title": "Regular fit",
+            "asset_image": "tile-regular.jpg",
+            "collection_handle": "regular-fit-t-shirts"
+          }
+        },
+        "f3": {
+          "type": "collection",
+          "settings": {
+            "title": "Acid wash",
+            "asset_image": "tile-acid-wash.jpg",
+            "collection_handle": "acid-wash-t-shirts"
+          }
+        },
+        "f4": {
+          "type": "collection",
+          "settings": {
+            "title": "Full sleeve",
+            "asset_image": "tile-full-sleeve.jpg",
+            "collection_handle": "full-sleeve-t-shirts"
+          }
+        }
+      },
+      "block_order": [
+        "f1",
+        "f2",
+        "f3",
+        "f4"
+      ]
+    },
+    "colours": {
+      "type": "colour-row",
+      "settings": {
+        "kanji": "",
+        "heading": "Shop by colour",
+        "collection_handle": "all"
+      },
+      "blocks": {
+        "k0": {
+          "type": "colour",
+          "settings": {
+            "colour": "Black",
+            "asset_image": "colour-black.jpg"
+          }
+        },
+        "k1": {
+          "type": "colour",
+          "settings": {
+            "colour": "Navy",
+            "asset_image": "colour-navy.jpg"
+          }
+        },
+        "k2": {
+          "type": "colour",
+          "settings": {
+            "colour": "Bottle Green",
+            "asset_image": "colour-bottle-green.jpg"
+          }
+        },
+        "k3": {
+          "type": "colour",
+          "settings": {
+            "colour": "Chocolate",
+            "asset_image": "colour-chocolate.jpg"
+          }
+        },
+        "k4": {
+          "type": "colour",
+          "settings": {
+            "colour": "Beige",
+            "asset_image": "colour-beige.jpg"
+          }
+        },
+        "k5": {
+          "type": "colour",
+          "settings": {
+            "colour": "Lavender",
+            "asset_image": "colour-lavender.jpg"
+          }
+        },
+        "k6": {
+          "type": "colour",
+          "settings": {
+            "colour": "Red",
+            "asset_image": "colour-red.jpg"
+          }
+        }
+      },
+      "block_order": [
+        "k0",
+        "k1",
+        "k2",
+        "k3",
+        "k4",
+        "k5",
+        "k6"
+      ]
     }
   },
   "order": [
     "slideshow",
-    "marquee",
+    "trust",
+    "new",
+    "tiles",
+    "fits",
+    "colours",
     "bestsellers",
+    "drop",
+    "rewards",
     "judgeme",
     "reviews",
-    "offer",
-    "tiles",
-    "new",
-    "virtues",
-    "game",
-    "haiku",
     "why",
-    "trust",
     "dojo",
+    "faq",
+    "offer",
     "price",
-    "faq"
+    "marquee"
   ]
 }

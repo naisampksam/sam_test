@@ -67,18 +67,30 @@
       }
     </style>
 
+    {%- capture jp_page -%}{% render 'japanese-page' %}{%- endcapture -%}
     {%- if settings.brand_fonts -%}
       {%- # theme-check-disable RemoteAsset -%}
       {%- assign kanji_family = settings.kanji_font | default: 'Shippori Mincho B1' -%}
       <link rel="preconnect" href="https://fonts.googleapis.com">
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-      <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family={{ kanji_family | replace: ' ', '+' }}:wght@700;800&display=swap" rel="stylesheet">
+      {%- if jp_page == 'true' -%}
+        <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;900&family=Oswald:wght@400;500;600;700&family={{ kanji_family | replace: ' ', '+' }}:wght@700;800&display=swap" rel="stylesheet">
+      {%- else -%}
+        <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;900&display=swap" rel="stylesheet">
+      {%- endif -%}
       <style>
         :root {
-          --font-heading: 'Oswald', {{ settings.type_header_font.fallback_families }};
-          --font-heading-weight: 600;
+          --font-body: 'Source Sans 3', {{ settings.type_body_font.fallback_families }};
+          --font-heading: 'Source Sans 3', {{ settings.type_header_font.fallback_families }};
+          --font-heading-weight: 700;
           --font-jp: '{{ kanji_family }}', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
         }
+        {%- if jp_page == 'true' %}
+        body.is-japanese {
+          --font-heading: 'Oswald', {{ settings.type_header_font.fallback_families }};
+          --font-heading-weight: 600;
+        }
+        {%- endif %}
       </style>
       {%- # theme-check-enable RemoteAsset -%}
     {%- endif -%}
@@ -153,8 +165,8 @@
     </script>
   {% render 'cashfree' %}</head>
 
-  <body class="template-{{ template.name | handle }}{% if settings.paper_texture %} has-paper{% endif %}{% if settings.brand_motifs %} has-motifs{% endif %}{% if settings.war_fx %} has-war-fx{% endif %}"{% if settings.war_fx and settings.fx_petals %} data-fx-petals{% endif %}>
-    {%- if settings.war_fx and settings.intro_slash -%}
+  <body class="template-{{ template.name | handle }}{% if jp_page == 'true' %} is-japanese{% if settings.paper_texture %} has-paper{% endif %}{% if settings.brand_motifs %} has-motifs{% endif %}{% if settings.war_fx %} has-war-fx{% endif %}{% endif %}"{% if jp_page == 'true' and settings.war_fx and settings.fx_petals %} data-fx-petals{% endif %}>
+    {%- if jp_page == 'true' and settings.war_fx and settings.intro_slash -%}
       <div class="fx-intro" aria-hidden="true">
         <div class="fx-intro__half fx-intro__half--a"></div>
         <div class="fx-intro__half fx-intro__half--b"></div>

@@ -108,6 +108,9 @@
     <h3 class="card__title">
       <a href="{{ card_product.url }}">{{ card_product.title | escape }}</a>
     </h3>
+    {%- if settings.card_show_type and card_product.type != blank -%}
+      <p class="card__type">{{ card_product.type | escape }}</p>
+    {%- endif -%}
     {% render 'price', product: card_product %}
 
     {%- if low_stock -%}

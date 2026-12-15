@@ -1,0 +1,38 @@
+{
+  "sections": {
+    "banner": {
+      "type": "page-banner",
+      "settings": {
+        "kanji": "",
+        "eyebrow": "Fresh from the timeline",
+        "heading": "",
+        "text": "<p>The internet's best moments, printed on heavyweight oversized tees.</p>",
+        "watermark": "",
+        "style": "pop"
+      }
+    },
+    "main": {
+      "type": "main-collection",
+      "settings": {
+        "per_page": 24,
+        "columns": 4,
+        "show_title": false,
+        "show_description": true,
+        "enable_filtering": true,
+        "enable_sorting": true
+      }
+    },
+    "recent": {
+      "type": "recently-viewed",
+      "settings": {
+        "heading": "Recently viewed",
+        "limit": 4
+      }
+    }
+  },
+  "order": [
+    "banner",
+    "main",
+    "recent"
+  ]
+}

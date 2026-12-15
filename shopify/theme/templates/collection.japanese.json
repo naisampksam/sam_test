@@ -1,0 +1,55 @@
+{
+  "sections": {
+    "banner": {
+      "type": "page-banner",
+      "settings": {
+        "kanji": "侍",
+        "eyebrow": "The Japanese Warrior collection",
+        "heading": "",
+        "text": "<p>Original Japanese-inspired artwork on heavyweight oversized tees. Every design comes with its meaning and its own haiku.</p>",
+        "watermark": "侍",
+        "style": "ink"
+      }
+    },
+    "main": {
+      "type": "main-collection",
+      "settings": {
+        "per_page": 24,
+        "columns": 4,
+        "show_title": false,
+        "show_description": true,
+        "enable_filtering": true,
+        "enable_sorting": true
+      }
+    },
+    "haiku": {
+      "type": "haiku-banner",
+      "settings": {
+        "style": "paper",
+        "asset_image": "story-haiku.jpg",
+        "image_right": false,
+        "vertical_kanji": "俳句",
+        "kanji": "物語",
+        "heading": "Every design carries a haiku",
+        "haiku": "Seven times I fell\neight times I rose from the dust\nstill I stand again",
+        "haiku_caption": "七転び八起き · Nana korobi ya oki",
+        "text": "<p>Each Japanese Warrior design is built around one idea from Japanese warrior culture, with its own 5-7-5 haiku and its meaning on the product page.</p>",
+        "button_label": "",
+        "button_link_path": ""
+      }
+    },
+    "recent": {
+      "type": "recently-viewed",
+      "settings": {
+        "heading": "Recently viewed",
+        "limit": 4
+      }
+    }
+  },
+  "order": [
+    "banner",
+    "main",
+    "haiku",
+    "recent"
+  ]
+}

@@ -1,3 +1,4 @@
+{%- capture sc_jp -%}{% render 'japanese-page' %}{%- endcapture -%}
 {%- comment -%}
   Store credit messages (Theme settings > Store credit).
   Accepts:
@@ -38,7 +39,7 @@
   {%- case mode -%}
     {%- when 'earn' -%}
       <p class="store-credit store-credit--earn">
-        <span class="store-credit__seal" lang="ja" aria-hidden="true" data-en="Reward">報</span>
+        {% if sc_jp == 'true' %}<span class="store-credit__seal" lang="ja" aria-hidden="true" data-en="Reward">報</span>{% endif %}
         <span>{{ settings.credit_earn_text | replace: '[amount]', earn_money }}</span>
         <a class="store-credit__info" href="{{ routes.root_url | append: '/pages/offers-rewards' | replace: '//', '/' }}" title="{{ settings.credit_use_text | escape }}" aria-label="{{ 'general.offer_rules' | t }}">ⓘ</a>
       </p>
@@ -47,14 +48,14 @@
       {%- if cart.item_count > 0 -%}
         {%- if base >= min_order -%}
           <p class="store-credit store-credit--cart">
-            <span class="store-credit__seal" lang="ja" aria-hidden="true" data-en="Reward">報</span>
+            {% if sc_jp == 'true' %}<span class="store-credit__seal" lang="ja" aria-hidden="true" data-en="Reward">報</span>{% endif %}
             <span>{{ settings.credit_earn_text | replace: '[amount]', earn_money }}</span>
             <a class="store-credit__info" href="{{ routes.root_url | append: '/pages/offers-rewards' | replace: '//', '/' }}" aria-label="{{ 'general.offer_rules' | t }}">ⓘ</a>
           </p>
         {%- else -%}
           {%- assign gap = min_order | minus: base | money_without_trailing_zeros -%}
           <p class="store-credit store-credit--cart store-credit--gap">
-            <span class="store-credit__seal" lang="ja" aria-hidden="true" data-en="Reward">報</span>
+            {% if sc_jp == 'true' %}<span class="store-credit__seal" lang="ja" aria-hidden="true" data-en="Reward">報</span>{% endif %}
             <span>{{ settings.credit_gap_text | replace: '[gap]', gap | replace: '[amount]', earn_money }}</span>
           </p>
         {%- endif -%}

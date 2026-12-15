@@ -1,5 +1,6 @@
-<section class="page-banner{% if section.settings.style == 'light' %} page-banner--light{% endif %}">
-  {%- if section.settings.watermark != blank -%}
+{%- capture jp_page -%}{% render 'japanese-page' %}{%- endcapture -%}
+<section class="page-banner{% if section.settings.style == 'light' %} page-banner--light{% elsif section.settings.style == 'pop' %} page-banner--pop{% endif %}">
+  {%- if section.settings.watermark != blank and jp_page == 'true' -%}
     <span class="page-banner__watermark" lang="ja" aria-hidden="true">{{ section.settings.watermark | escape }}</span>
   {%- endif -%}
   <div class="page-width page-banner__inner">
@@ -7,7 +8,7 @@
     {%- if section.settings.eyebrow != blank -%}
       <p class="eyebrow page-banner__eyebrow">{{ section.settings.eyebrow | escape }}</p>
     {%- endif -%}
-    <h1 class="page-banner__heading">{{ section.settings.heading | default: page.title | escape }}</h1>
+    <h1 class="page-banner__heading">{%- if section.settings.heading != blank -%}{{ section.settings.heading | escape }}{%- elsif collection -%}{{ collection.title | escape }}{%- else -%}{{ page.title | escape }}{%- endif -%}</h1>
     {%- if section.settings.text != blank -%}
       <div class="page-banner__text rte">{{ section.settings.text }}</div>
     {%- endif -%}
@@ -21,7 +22,7 @@
   "settings": [
     { "type": "text", "id": "kanji", "label": "Japanese subtitle (kanji)", "default": "道" },
     { "type": "text", "id": "eyebrow", "label": "Small text above heading" },
-    { "type": "text", "id": "heading", "label": "Heading", "info": "Leave empty to use the page title" },
+    { "type": "text", "id": "heading", "label": "Heading", "info": "Leave empty to use the page or collection title" },
     { "type": "richtext", "id": "text", "label": "Text" },
     { "type": "text", "id": "watermark", "label": "Large background kanji", "default": "侍" },
     {
@@ -30,7 +31,8 @@
       "label": "Style",
       "options": [
         { "value": "ink", "label": "Ink (dark)" },
-        { "value": "light", "label": "Rice paper (light)" }
+        { "value": "light", "label": "Rice paper (light)" },
+        { "value": "pop", "label": "Pop (bright yellow)" }
       ],
       "default": "ink"
     }

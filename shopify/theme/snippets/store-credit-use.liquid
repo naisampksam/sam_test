@@ -1,3 +1,4 @@
+{%- capture sc_jp -%}{% render 'japanese-page' %}{%- endcapture -%}
 {%- comment -%}
   Cart: shows a signed-in customer's store credit with a "Use ₹X" button.
   The button asks the rewards worker for a one-time code worth the credit
@@ -17,7 +18,7 @@
 {%- if customer -%}
   {%- if balance > 0 -%}
     <div class="store-credit store-credit--balance store-credit-use" data-credit-use>
-      <span class="store-credit__seal" lang="ja" aria-hidden="true" data-en="Reward">報</span>
+      {% if sc_jp == 'true' %}<span class="store-credit__seal" lang="ja" aria-hidden="true" data-en="Reward">報</span>{% endif %}
       <div class="store-credit-use__text">
         <strong>{{ settings.credit_balance_text | replace: '[amount]', balance_money }}</strong>
         {%- if api != blank and secret != blank -%}
