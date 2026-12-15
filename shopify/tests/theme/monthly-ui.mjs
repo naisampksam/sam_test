@@ -1,7 +1,9 @@
 // Dojo Run monthly rewards in the browser:
 // guest win -> sign in -> code -> order -> locked -> unlock page (review the tee) -> bonus battle -> code
 import { chromium } from 'playwright';
+import fs from 'fs';
 import worker from '../../dojo-rewards/worker.js';
+const THEME = new URL('../../theme/assets/', import.meta.url).pathname;
 const store = new Map();
 const env = { TIERS: '[{"score":300,"amount":50},{"score":600,"amount":100},{"score":1000,"amount":150}]', SHOP: 'haikufit.myshopify.com', CLIENT_ID: 'c', CLIENT_SECRET: 's', SIGNING_SECRET: 'y'.repeat(40), CREDIT_SECRET: 'credit-secret-123', JUDGEME_TOKEN: 'jm', ALLOWED_ORIGINS: '', REWARDS: { get: async (k) => store.get(k) ?? null, put: async (k, v) => store.set(k, v), delete: async (k) => store.delete(k) } };
 const discounts = new Map(); const orders = new Map(); let reviews = []; const tags = [];
@@ -37,8 +39,17 @@ await ctx.route('https://rewards.test/**', async (route) => {
   if (process.env.DEBUG) console.log('DEBUG', r.url().slice(21), res.status, (await res.clone().text()).slice(0, 160));
   route.fulfill({ status: res.status, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' }, body: await res.text() });
 });
+// Serve the rendered pages from a real origin. Under file:// Chromium sometimes binds a new page to
+// an empty, separate localStorage area, so a win held on one page vanished on the next (flaky step 2).
+await ctx.route('http://shop.test/**', (route) => {
+  const u = new URL(route.request().url());
+  if (u.pathname.startsWith('/assets/')) return route.fulfill({ path: THEME + u.pathname.slice(8) });
+  const f = 'out' + u.pathname + '.html';
+  if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: 'not rendered: ' + u.pathname });
+  route.fulfill({ contentType: 'text/html', body: fs.readFileSync(f, 'utf8').replaceAll('file://' + THEME, 'http://shop.test/assets/') });
+});
 await ctx.addInitScript(() => { try { localStorage.setItem('theme:popup-dismissed', String(Date.now())); localStorage.setItem('hf_dojo_sound', '0'); } catch (e) {} });
-const open = async (page) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto('file://' + process.cwd() + `/out/${page}.html`); await p.waitForTimeout(1500); return p; };
+const open = async (page) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(`http://shop.test/${page}`); await p.waitForTimeout(1500); return p; };
 const run = async (p, secs, score) => {
   await p.evaluate(() => { const d = document.querySelector('[data-dojo-run]').dojoRun; d.start(); d.hitTest = () => false; });
   await p.waitForTimeout(secs * 1000);
