@@ -20,6 +20,7 @@ await p.addInitScript(() => {
 });
 await p.goto('http://shop.test/');
 await p.waitForTimeout(600);
+if (!(await p.isVisible('textarea[name="note"]'))) await p.click('.cart__note summary'); // the note sits in a collapsed "Order note" row
 await p.fill('textarea[name="note"]', 'Gift wrap please');
 await p.click('#CartForm button[name="checkout"]');
 await p.waitForTimeout(600);

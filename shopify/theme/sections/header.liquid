@@ -1,3 +1,4 @@
+{%- capture header_jp -%}{% render 'japanese-page' %}{%- endcapture -%}
 {%- liquid
   assign menu = section.settings.menu
 -%}
@@ -43,7 +44,7 @@
         </div>
       </nav>
     </details>
-      {%- if section.settings.show_translate -%}
+      {%- if section.settings.show_translate and header_jp == 'true' -%}
         <button type="button" class="header__translate header__translate--mobile" data-translate-toggle aria-pressed="false" aria-label="{{ section.settings.translate_label | escape }}">EN</button>
       {%- endif -%}
     </div>
@@ -97,7 +98,7 @@
     </nav>
 
     <div class="header__icons">
-      {%- if section.settings.show_translate -%}
+      {%- if section.settings.show_translate and header_jp == 'true' -%}
         <button
           type="button"
           class="header__translate"

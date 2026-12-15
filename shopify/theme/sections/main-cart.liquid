@@ -71,14 +71,7 @@
         </ul>
         </div>
 
-        <aside class="cart__summary">
-          {%- if section.settings.show_note -%}
-            <label class="field">
-              <span class="field__label">{{ 'cart.note' | t }}</span>
-              <textarea name="note" class="field__input" rows="3">{{ cart.note }}</textarea>
-            </label>
-          {%- endif -%}
-
+        <aside class="cart__summary" id="CartSummary">
           {% render 'cart-coupon', mode: 'page' %}
 
           {% render 'cart-savings' %}
@@ -100,6 +93,13 @@
           {% render 'store-credit', mode: 'cart' %}
           <p class="muted cart__taxes">{{ 'cart.taxes_shipping' | t }}</p>
 
+          {%- if section.settings.show_note -%}
+            <details class="cart__note"{% if cart.note != blank %} open{% endif %}>
+              <summary>{{ 'cart.note' | t }}</summary>
+              <textarea name="note" class="field__input" rows="3" aria-label="{{ 'cart.note' | t }}">{{ cart.note }}</textarea>
+            </details>
+          {%- endif -%}
+
           <noscript><button type="submit" name="update" class="button button--secondary button--full">{{ 'cart.update' | t }}</button></noscript>
           <button type="submit" name="checkout" class="button button--full button--checkout">{% render 'icon', icon: 'lock' %} {{ 'cart.checkout' | t }}</button>
 
@@ -115,6 +115,13 @@
         </aside>
       </div>
     </form>
+    <div class="cart-sticky" data-cart-sticky>
+      <div class="cart-sticky__total">
+        <strong>{{ cart.total_price | money }}</strong>
+        <a href="#CartSummary" class="cart-sticky__details">View details</a>
+      </div>
+      <button type="submit" form="CartForm" name="checkout" class="button button--checkout cart-sticky__button">{{ 'cart.checkout' | t }}</button>
+    </div>
   {%- else -%}
     <div class="empty-state">
       <p>{{ 'cart.empty' | t }}</p>

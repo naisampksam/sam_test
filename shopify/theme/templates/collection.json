@@ -7,7 +7,8 @@
         "columns": 4,
         "show_description": true,
         "enable_filtering": true,
-        "enable_sorting": true
+        "enable_sorting": true,
+        "chips_menu": "t-shirt-types"
       }
     },
     "offer": {
@@ -21,7 +22,8 @@
         "coupon": "WELCOME10",
         "button_label": "",
         "kanji": "特価"
-      }
+      },
+      "disabled": true
     },
     "recent": {
       "type": "recently-viewed",

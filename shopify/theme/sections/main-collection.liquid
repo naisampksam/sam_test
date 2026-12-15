@@ -11,88 +11,88 @@
     </header>
     {%- endif -%}
 
-    <form class="collection__toolbar" data-collection-filters>
-      {%- if section.settings.enable_filtering and collection.filters != empty -%}
-        <details class="filters">
-          <summary class="button button--secondary button--small">{{ 'collections.filter' | t }} {% render 'icon', icon: 'chevron' %}</summary>
-          <div class="filters__panel">
-            {%- for filter in collection.filters -%}
-              <fieldset class="filters__group">
-                <legend>{{ filter.label | escape }}</legend>
-                {%- case filter.type -%}
-                  {%- when 'list', 'boolean' -%}
-                    {%- for value in filter.values -%}
-                      <label class="filters__option{% if value.count == 0 and value.active == false %} is-disabled{% endif %}">
-                        <input
-                          type="checkbox"
-                          name="{{ value.param_name }}"
-                          value="{{ value.value }}"
-                          {% if value.active %}checked{% endif %}
-                          {% if value.count == 0 and value.active == false %}disabled{% endif %}
-                        >
-                        {{ value.label | escape }} <span class="muted">({{ value.count }})</span>
-                      </label>
-                    {%- endfor -%}
-                  {%- when 'price_range' -%}
-                    <div class="filters__price">
-                      <input
-                        type="number"
-                        name="{{ filter.min_value.param_name }}"
-                        value="{% if filter.min_value.value %}{{ filter.min_value.value | money_without_currency | remove: ',' }}{% endif %}"
-                        placeholder="{{ 'collections.from' | t }}"
-                        min="0"
-                      >
-                      <input
-                        type="number"
-                        name="{{ filter.max_value.param_name }}"
-                        value="{% if filter.max_value.value %}{{ filter.max_value.value | money_without_currency | remove: ',' }}{% endif %}"
-                        placeholder="{{ 'collections.to' | t }}"
-                        min="0"
-                      >
-                    </div>
-                {%- endcase -%}
-              </fieldset>
-            {%- endfor -%}
-            <div class="filters__actions">
-              <a href="{{ collection.url }}?sort_by={{ collection.sort_by | default: collection.default_sort_by }}" class="link-underline">{{ 'collections.clear' | t }}</a>
-              <button type="submit" class="button button--small">{{ 'collections.apply' | t }}</button>
-            </div>
-          </div>
-        </details>
-      {%- endif -%}
-
-      <p class="collection__count muted">{{ 'collections.product_count' | t: count: collection.products_count }}</p>
-
-      {%- if section.settings.enable_sorting -%}
-        <label class="collection__sort">
-          <span class="visually-hidden">{{ 'collections.sort_by' | t }}</span>
-          <select name="sort_by" data-auto-submit>
-            {%- assign sort_by = collection.sort_by | default: collection.default_sort_by -%}
-            {%- for option in collection.sort_options -%}
-              <option value="{{ option.value | escape }}"{% if option.value == sort_by %} selected{% endif %}>{{ option.name | escape }}</option>
-            {%- endfor -%}
-          </select>
-        </label>
-      {%- endif -%}
-    </form>
-
-    {%- if collection.products.size > 0 -%}
-      <ul class="product-grid">
-        {%- for product in collection.products -%}
-          {%- liquid
-            assign lazy = true
-            if forloop.index <= 4
-              assign lazy = false
-            endif
-          -%}
-          <li class="product-grid__item">{% render 'product-card', card_product: product, lazy: lazy %}</li>
-        {%- endfor -%}
-      </ul>
-    {%- else -%}
-      <p class="empty-state">{{ 'collections.empty' | t }}</p>
+    {%- liquid
+      assign use_sidebar = false
+      if section.settings.enable_filtering and section.settings.filter_layout == 'sidebar' and collection.filters != empty
+        assign use_sidebar = true
+      endif
+      assign chips = section.settings.chips_menu
+    -%}
+    {%- if chips != blank and chips.links.size > 0 -%}
+      <nav class="collection__chips" aria-label="{{ chips.title | escape }}">
+        <ul role="list">
+          {%- for link in chips.links -%}
+            <li><a href="{{ link.url }}" class="chip{% if link.active or link.current %} is-active{% endif %}">{{ link.title | escape }}</a></li>
+          {%- endfor -%}
+        </ul>
+      </nav>
     {%- endif -%}
 
-    {% render 'pagination', paginate: paginate %}
+    <div class="collection__body{% if use_sidebar %} collection__body--sidebar{% endif %}">
+      {%- if use_sidebar -%}
+        <aside class="filters-sidebar" aria-label="{{ 'collections.filter' | t }}">
+          <form data-collection-filters>
+            <input type="hidden" name="sort_by" value="{{ collection.sort_by | default: collection.default_sort_by | escape }}">
+            <p class="filters-sidebar__title">{{ 'collections.filter' | t }}</p>
+            {% render 'collection-filter-groups', collection: collection, auto: true %}
+            <noscript><button type="submit" class="button button--small">{{ 'collections.apply' | t }}</button></noscript>
+            {%- assign any_active = false -%}
+            {%- for filter in collection.filters -%}{%- if filter.active_values.size > 0 or filter.min_value.value or filter.max_value.value -%}{%- assign any_active = true -%}{%- endif -%}{%- endfor -%}
+            {%- if any_active -%}
+              <a href="{{ collection.url }}?sort_by={{ collection.sort_by | default: collection.default_sort_by }}" class="link-underline filters-sidebar__clear">{{ 'collections.clear' | t }}</a>
+            {%- endif -%}
+          </form>
+        </aside>
+      {%- endif -%}
+      <div class="collection__main">
+        <form class="collection__toolbar" data-collection-filters>
+          {%- if section.settings.enable_filtering and collection.filters != empty -%}
+            <details class="filters{% if use_sidebar %} filters--mobile{% endif %}">
+              <summary class="button button--secondary button--small">{{ 'collections.filter' | t }} {% render 'icon', icon: 'chevron' %}</summary>
+              <div class="filters__panel">
+                {% render 'collection-filter-groups', collection: collection, auto: false %}
+                <div class="filters__actions">
+                  <a href="{{ collection.url }}?sort_by={{ collection.sort_by | default: collection.default_sort_by }}" class="link-underline">{{ 'collections.clear' | t }}</a>
+                  <button type="submit" class="button button--small">{{ 'collections.apply' | t }}</button>
+                </div>
+              </div>
+            </details>
+          {%- endif -%}
+
+          <p class="collection__count muted">{{ 'collections.product_count' | t: count: collection.products_count }}</p>
+
+          {%- if section.settings.enable_sorting -%}
+            <label class="collection__sort">
+              <span class="visually-hidden">{{ 'collections.sort_by' | t }}</span>
+              <select name="sort_by" data-auto-submit>
+                {%- assign sort_by = collection.sort_by | default: collection.default_sort_by -%}
+                {%- for option in collection.sort_options -%}
+                  <option value="{{ option.value | escape }}"{% if option.value == sort_by %} selected{% endif %}>{{ option.name | escape }}</option>
+                {%- endfor -%}
+              </select>
+            </label>
+          {%- endif -%}
+        </form>
+
+        {%- if collection.products.size > 0 -%}
+          <ul class="product-grid">
+            {%- for product in collection.products -%}
+              {%- liquid
+                assign lazy = true
+                if forloop.index <= 4
+                  assign lazy = false
+                endif
+              -%}
+              <li class="product-grid__item">{% render 'product-card', card_product: product, lazy: lazy %}</li>
+            {%- endfor -%}
+          </ul>
+        {%- else -%}
+          <p class="empty-state">{{ 'collections.empty' | t }}</p>
+        {%- endif -%}
+
+        {% render 'pagination', paginate: paginate %}
+      </div>
+    </div>
   </section>
 {%- endpaginate -%}
 
@@ -106,7 +106,19 @@
     { "type": "checkbox", "id": "show_title", "label": "Show collection title", "info": "Turn off when a banner above already shows it", "default": true },
     { "type": "checkbox", "id": "show_description", "label": "Show collection description", "default": true },
     { "type": "checkbox", "id": "enable_filtering", "label": "Enable filtering", "info": "Customize filters with the Search & Discovery app", "default": true },
-    { "type": "checkbox", "id": "enable_sorting", "label": "Enable sorting", "default": true }
+    { "type": "checkbox", "id": "enable_sorting", "label": "Enable sorting", "default": true },
+    {
+      "type": "select",
+      "id": "filter_layout",
+      "label": "Filters on desktop",
+      "options": [
+        { "value": "sidebar", "label": "Sidebar on the left" },
+        { "value": "dropdown", "label": "Filter button" }
+      ],
+      "default": "sidebar",
+      "info": "Phones always use the Filter button"
+    },
+    { "type": "link_list", "id": "chips_menu", "label": "Quick links above the products", "info": "A menu of related collections, shown as chips (e.g. Oversized, Regular fit, Acid wash)" }
   ]
 }
 {% endschema %}

@@ -285,7 +285,8 @@
         "type": "checkbox",
         "id": "offer_enable",
         "label": "Show bundle offer",
-        "default": true
+        "default": false,
+        "info": "Turn on only after you create the matching automatic discount in Shopify (Discounts → Buy X get Y / amount off). It shows the tiers on product pages and the progress bar in the cart."
       },
       {
         "type": "text",
@@ -491,7 +492,8 @@
         "type": "checkbox",
         "id": "card_show_offer",
         "label": "Show bundle offer line on cards",
-        "default": true
+        "default": false,
+        "info": "Turn on only when the bundle discount is active in Shopify"
       }
     ]
   },

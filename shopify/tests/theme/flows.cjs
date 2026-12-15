@@ -37,8 +37,10 @@ const mock = (pj) => {
     await p.click('label[for$="-0-1"]'); await p.waitForTimeout(200);
     const visibleAfter = await p.$$eval('[data-media-id]', (m) => m.filter((x) => !x.hidden).map((x) => x.dataset.mediaAlt));
     ok(`[${w}] switching to White shows White photos`, visibleAfter.length && visibleAfter.every((a) => a === 'white'), JSON.stringify(visibleAfter));
-    const tiers = await p.$$('.offer-tier'); await tiers[2].click(); await p.waitForTimeout(100);
-    ok(`[${w}] "Buy 3" tier sets quantity 3`, (await p.inputValue('input[name="quantity"]')) === '3');
+    // The bundle offer is off by default (no matching discount in Shopify yet), so its tiers must not show.
+    const tiers = await p.$$('.offer-tier');
+    ok(`[${w}] bundle tiers hidden while the bundle offer is off`, tiers.length === 0, String(tiers.length));
+    await p.fill('input[name="quantity"]', '3');
     await p.click('[data-add-to-cart]'); await p.waitForTimeout(600);
     ok(`[${w}] add to cart opens drawer`, await p.$eval('[data-cart-drawer]', (d) => d.classList.contains('is-open')));
     // the drawer slides in on a spring: measure once it has come to rest

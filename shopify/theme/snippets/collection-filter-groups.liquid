@@ -1,0 +1,56 @@
+{%- comment -%}
+  Filter groups for a collection (Shopify Search & Discovery filters).
+  Size values show as pills, colour values with a colour dot.
+  Accepts: collection, auto (true = each change submits the form right away)
+{%- endcomment -%}
+{%- for filter in collection.filters -%}
+  {%- assign f_label = filter.label | downcase -%}
+  {%- assign f_kind = 'list' -%}
+  {%- if f_label contains 'size' -%}{%- assign f_kind = 'size' -%}{%- endif -%}
+  {%- if f_label contains 'color' or f_label contains 'colour' -%}{%- assign f_kind = 'colour' -%}{%- endif -%}
+  <fieldset class="filters__group filters__group--{{ f_kind }}">
+    <legend>{{ filter.label | escape }}</legend>
+    {%- case filter.type -%}
+      {%- when 'list', 'boolean' -%}
+        <div class="filters__values">
+          {%- for value in filter.values -%}
+            {%- assign off = false -%}
+            {%- if value.count == 0 and value.active == false -%}{%- assign off = true -%}{%- endif -%}
+            <label class="filters__option{% if off %} is-disabled{% endif %}">
+              <input
+                type="checkbox"
+                name="{{ value.param_name }}"
+                value="{{ value.value }}"
+                {% if value.active %}checked{% endif %}
+                {% if off %}disabled{% endif %}
+                {% if auto %}data-auto-submit{% endif %}
+              >
+              {%- if f_kind == 'colour' -%}
+                <span class="filters__dot" style="--swatch: {% if value.swatch.color %}{{ value.swatch.color }}{% else %}{% render 'swatch-color', name: value.label %}{% endif %};" aria-hidden="true"></span>
+              {%- endif -%}
+              <span class="filters__text">{{ value.label | escape }}</span> <span class="filters__count">{{ value.count }}</span>
+            </label>
+          {%- endfor -%}
+        </div>
+      {%- when 'price_range' -%}
+        <div class="filters__price">
+          <input
+            type="number"
+            name="{{ filter.min_value.param_name }}"
+            value="{% if filter.min_value.value %}{{ filter.min_value.value | money_without_currency | remove: ',' }}{% endif %}"
+            placeholder="{{ 'collections.from' | t }}"
+            min="0"
+            {% if auto %}data-auto-submit{% endif %}
+          >
+          <input
+            type="number"
+            name="{{ filter.max_value.param_name }}"
+            value="{% if filter.max_value.value %}{{ filter.max_value.value | money_without_currency | remove: ',' }}{% endif %}"
+            placeholder="{{ 'collections.to' | t }}"
+            min="0"
+            {% if auto %}data-auto-submit{% endif %}
+          >
+        </div>
+    {%- endcase -%}
+  </fieldset>
+{%- endfor -%}

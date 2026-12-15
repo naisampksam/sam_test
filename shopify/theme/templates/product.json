@@ -67,7 +67,8 @@
         },
         "offer_tiers": {
           "type": "offer_tiers",
-          "settings": {}
+          "settings": {},
+          "disabled": true
         },
         "stock": {
           "type": "stock",
@@ -135,7 +136,7 @@
     "recommendations": {
       "type": "product-recommendations",
       "settings": {
-        "heading": "Complete your armour",
+        "heading": "You may also like",
         "limit": 4,
         "intent": "related",
         "kanji": "おすすめ"
@@ -191,13 +192,6 @@
     "faq": {
       "type": "faq",
       "blocks": {
-        "q0": {
-          "type": "question",
-          "settings": {
-            "question": "How does the Buy 2 / Buy 3 offer work?",
-            "answer": "<p>Add any 2 tees to get 10% off, any 3 to get 15% off, or 5+ to get 20% off. Mix and match colors, sizes and styles. The discount is applied automatically at checkout.</p>"
-          }
-        },
         "q1": {
           "type": "question",
           "settings": {
@@ -235,7 +229,6 @@
         }
       },
       "block_order": [
-        "q0",
         "q1",
         "q2",
         "q3",

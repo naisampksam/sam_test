@@ -116,7 +116,7 @@ async function renderSection(type, id, data, ctx) {
   const sch = schemaOf(file);
   const settings = resolveSettings(sch.settings || [], data.settings || {});
   const bdefs = Object.fromEntries((sch.blocks || []).map((b) => [b.type, b]));
-  const blocks = (data.block_order || Object.keys(data.blocks || {})).map((bid) => {
+  const blocks = (data.block_order || Object.keys(data.blocks || {})).filter((bid) => !data.blocks[bid].disabled).map((bid) => {
     const b = data.blocks[bid];
     return { id: bid, type: b.type, settings: resolveSettings((bdefs[b.type] || {}).settings || [], b.settings || {}), shopify_attributes: '' };
   });
@@ -147,6 +147,7 @@ const schemaSettings = JSON.parse(read('config/settings_schema.json'));
 const data = JSON.parse(read('config/settings_data.json'));
 const linklists = {
   'main-menu': { title: 'Main menu', links: ['New Drops', 'Bushidō', 'Warriors', 'Essentials', 'Combos', 'Custom', 'Our Story'].map((t, i) => ({ title: t, url: '#', active: false, links: i === 1 ? [{ title: 'Gi', url: '#' }, { title: 'Yū', url: '#' }] : [] })) },
+  't-shirt-types': { title: 'T-shirt types', links: ['Oversized', 'Regular fit', 'Acid wash', 'Full sleeve'].map((t, i) => ({ title: t, url: '#', active: i === 0, links: [] })) },
   footer: { title: 'Footer', links: ['Contact', 'Shipping Policy', 'Returns & Exchange', 'Track Order'].map((t) => ({ title: t, url: '#', links: [] })) },
 };
 const byHandle = Object.fromEntries(products.map((p) => [p.handle, p]));
@@ -161,6 +162,14 @@ const collections = {
   bushido: mkCollection('bushido', 'Bushidō', (p) => p.tags.includes('bushido')),
   combos: mkCollection('combos', 'Combos', (p) => p.tags.includes('combo')),
 };
+{
+  const fv = (param, vals, active = []) => vals.map(([label, count]) => ({ label, value: label, count, active: active.includes(label), param_name: param }));
+  collections.all.filters = [
+    { label: 'Size', type: 'list', values: fv('filter.v.option.size', [['XS', 4], ['S', 21], ['M', 21], ['L', 21], ['XL', 21], ['XXL', 18]], ['M']), active_values: [{}] },
+    { label: 'Color', type: 'list', values: fv('filter.v.option.color', [['Black', 16], ['White', 6], ['Beige', 2], ['Bottle Green', 1], ['Navy', 1], ['Red', 0]]), active_values: [] },
+    { label: 'Price', type: 'price_range', min_value: { param_name: 'filter.v.price.gte', value: null }, max_value: { param_name: 'filter.v.price.lte', value: null }, active_values: [] },
+  ];
+}
 function resolveSettings(defs, values) {
   const out = {};
   for (const d of defs) {

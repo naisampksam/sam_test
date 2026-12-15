@@ -116,3 +116,10 @@
 @keyframes sf-petal { to { transform: translate(-20px, 420px) rotate(calc(var(--r) + 300deg)); opacity: 0; } }
 @media (max-width: 380px) { .sf__measure { grid-template-columns: 96px 1fr; } .sf__preview .sf-fig { width: 96px; height: 180px; } .sf__result { grid-template-columns: 90px 1fr; } .sf__result-fig .sf-fig { width: 90px; height: 170px; } }
 @media (prefers-reduced-motion: reduce) { .sf__step, .sf__seal.is-stamped, .sf__petals { animation: none; display: block; } .sf__petals { display: none; } }
+
+/* Storefront look (non-Japanese pages): clean teal button */
+body:not(.is-japanese) .size-finder__cta { border: 1px solid var(--color-teal, #117A7A); background: var(--color-aqua, #E8F8F8); color: var(--color-text); box-shadow: none; border-radius: 6px; }
+body:not(.is-japanese) .size-finder__cta:hover, body:not(.is-japanese) .size-finder__cta:active { transform: none; box-shadow: 0 0 0 1px var(--color-teal, #117A7A); }
+body:not(.is-japanese) .size-finder__cta-icon { background: var(--color-teal, #117A7A); transform: none; box-shadow: none; }
+body:not(.is-japanese) .size-finder__cta-icon .icon { width: 22px; height: 22px; }
+body:not(.is-japanese) .size-finder__cta-text b { font-family: var(--font-body); letter-spacing: .02em; }

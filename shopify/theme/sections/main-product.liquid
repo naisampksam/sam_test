@@ -72,6 +72,7 @@
 
           {%- when 'title' -%}
             <h1 class="product__title" {{ block.shopify_attributes }}>{{ product.title | escape }}</h1>
+            {%- if product.type != blank and settings.card_show_type -%}<p class="product__type">{{ product.type | escape }}</p>{%- endif -%}
             {%- if block.settings.show_rating -%}
               <a href="#Reviews" class="product__rating">{% render 'stars', product: product, show_count: true %}</a>
             {%- endif -%}
@@ -354,7 +355,8 @@
               <script src="{{ 'size-finder.js' | asset_url }}" defer="defer"></script>
               <div class="size-finder" data-size-finder {{ block.shopify_attributes }}>
                 <button type="button" class="size-finder__cta" data-size-finder-open>
-                  <span class="size-finder__cta-icon" aria-hidden="true">寸</span>
+                  {%- capture sf_jp -%}{% render 'japanese-page' %}{%- endcapture -%}
+                  <span class="size-finder__cta-icon" aria-hidden="true">{% if sf_jp == 'true' %}寸{% else %}{% render 'icon', icon: 'ruler' %}{% endif %}</span>
                   <span class="size-finder__cta-text">
                     <b>{{ block.settings.label | escape }}</b>
                     <small data-size-finder-sub>{{ block.settings.sublabel | escape }}</small>
