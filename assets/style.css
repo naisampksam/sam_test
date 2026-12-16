@@ -1969,3 +1969,22 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
 .pm-join.no { background: #f3f4f6; color: #6b7280; }
 .pm-wait .pm-shot { margin-top: 6px; justify-items: start; }
 .pm-wait .pm-shot img { width: 90px; height: 150px; }
+/* Bank check: bills, each with its bank line */
+.bank-bf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 12px; }
+.bank-find { flex: 1; min-width: 200px; max-width: 320px; }
+.bank-bills { display: grid; gap: 10px; padding: 10px; }
+.bank-bill { border: 1px solid var(--border, #e5e7eb); border-left: 4px solid var(--border, #e5e7eb); border-radius: 12px; padding: 10px 12px; background: var(--surface, #fff); display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 12px; align-items: start; }
+.bank-b-check { border-left-color: var(--warn, #d97706); }
+.bank-b-none { border-left-color: var(--err, #dc2626); }
+.bank-b-in, .bank-b-other { border-left-color: var(--ok, #16a34a); }
+.bank-bill-head { display: flex; justify-content: space-between; gap: 8px; }
+.bank-bill-amt { font-weight: 700; font-size: 1.1rem; white-space: nowrap; }
+.bank-bill-body { display: grid; gap: 6px; }
+.bank-q { margin: 0; font-weight: 600; font-size: .9rem; }
+.bank-found { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bank-found form { margin-left: auto; }
+.bank-cand .bank-sugg { display: flex; gap: 10px; align-items: center; padding: 8px 10px; }
+.bank-cand.best .bank-sugg { background: var(--ok-bg, #f0fdf4); }
+.bank-tick { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ok, #16a34a); color: #fff; font-weight: 700; }
+.bank-way select, .bank-way input { max-width: 200px; }
+@media (max-width: 760px) { .bank-bill { grid-template-columns: 1fr; } }

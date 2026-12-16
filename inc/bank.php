@@ -1,7 +1,8 @@
 <?php
 // Bank check: credits from the bank statements (read in the browser — PDF, password PDF, Excel, CSV — see
-// assets/bank.js) are saved here and matched to what should have come in:
-//   orders  — an order's bill (not COD, not a partner order): the bill total or a payment typed on it,
+// assets/bank.js) are saved here and matched to what should have come in. The team works from the BILLS: each bill
+// shows the bank line that paid it, or the likely lines to tick, or “paid another way” (cash, another account).
+//   bills   — a final bill (not of a COD order, not of a partner order): the bill total or a payment typed on it,
 //   partner — a partner's wallet recharge / payment (partner_ledger), matched on its own.
 // Rules: the bank drops the paise (₹542.20 comes in as ₹542), so amounts within ₹1 match. The money usually comes in
 // on the day the order was made or the day after (order the same day or the day before the credit).
@@ -77,20 +78,22 @@ function bank_days(string $a, string $b): int
 function bank_order_candidates(string $from, string $to): array
 {
     $out = [];
-    $rows = q("SELECT o.id, DATE(o.created_at) d, o.customer_name, o.ship_name, b.id bill_id, b.total
-        FROM orders o JOIN bills b ON b.order_id = o.id AND b.status = 'final' AND b.converted_to IS NULL
-        WHERE o.deleted_at IS NULL AND IFNULL(o.payment_type, '') <> 'cod' AND DATE(o.created_at) BETWEEN ? AND ?
-          AND NOT EXISTS (SELECT 1 FROM partner_orders po WHERE po.order_id = o.id)", [$from, $to])->fetchAll();
+    $rows = q("SELECT b.id bill_id, b.number, b.order_id, COALESCE(DATE(o.created_at), b.bill_date) d, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name, b.total
+        FROM bills b LEFT JOIN orders o ON o.id = b.order_id
+        WHERE b.status = 'final' AND b.converted_to IS NULL AND COALESCE(DATE(o.created_at), b.bill_date) BETWEEN ? AND ?
+          AND (b.order_id IS NULL OR (o.id IS NOT NULL AND o.deleted_at IS NULL AND IFNULL(o.payment_type, '') <> 'cod'
+               AND NOT EXISTS (SELECT 1 FROM partner_orders po WHERE po.order_id = o.id)))
+          AND NOT EXISTS (SELECT 1 FROM bank_bill_marks m WHERE m.bill_id = b.id)", [$from, $to])->fetchAll();
     foreach ($rows as $r) {
-        $name = trim((string)($r['customer_name'] ?: $r['ship_name']));
-        $out[] = ['order_id' => (int)$r['id'], 'bill_id' => (int)$r['bill_id'], 'amount' => (float)$r['total'], 'date' => $r['d'], 'name' => $name, 'what' => 'bill'];
+        $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'amount' => (float)$r['total'], 'date' => $r['d'], 'name' => trim((string)$r['name']), 'what' => 'bill'];
     }
-    $pays = q("SELECT p.amount, p.paid_on, b.id bill_id, b.order_id, o.customer_name, o.ship_name
-        FROM bill_payments p JOIN bills b ON b.id = p.bill_id JOIN orders o ON o.id = b.order_id
-        WHERE p.mode NOT IN ('Cash', 'COD') AND p.paid_on BETWEEN ? AND ? AND o.deleted_at IS NULL", [$from, $to])->fetchAll();
+    $pays = q("SELECT p.amount, p.paid_on, b.id bill_id, b.number, b.order_id, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name
+        FROM bill_payments p JOIN bills b ON b.id = p.bill_id LEFT JOIN orders o ON o.id = b.order_id
+        WHERE p.mode NOT IN ('Cash', 'COD') AND p.paid_on BETWEEN ? AND ? AND b.status = 'final' AND (o.id IS NULL OR o.deleted_at IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM bank_bill_marks m WHERE m.bill_id = b.id)", [$from, $to])->fetchAll();
     foreach ($pays as $r) {
-        $out[] = ['order_id' => (int)$r['order_id'], 'bill_id' => (int)$r['bill_id'], 'amount' => (float)$r['amount'], 'date' => $r['paid_on'],
-            'name' => trim((string)($r['customer_name'] ?: $r['ship_name'])), 'what' => 'payment'];
+        $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'amount' => (float)$r['amount'], 'date' => $r['paid_on'],
+            'name' => trim((string)$r['name']), 'what' => 'payment'];
     }
     return $out;
 }
@@ -134,7 +137,7 @@ function bank_match_all(): void
     $from = date('Y-m-d', strtotime(min(array_column($txns, 'txn_date')) . ' -7 days'));
     $to = date('Y-m-d', strtotime(max(array_column($txns, 'txn_date')) . ' +3 days'));
     // already used by a person's match (or a match outside this run)
-    $usedOrders = array_flip(array_map('intval', q("SELECT order_id FROM bank_txns WHERE order_id IS NOT NULL AND matched_by IS NOT NULL AND status IN ('done', 'doubt')")->fetchAll(PDO::FETCH_COLUMN)));
+    $usedOrders = array_flip(array_map('intval', q("SELECT bill_id FROM bank_txns WHERE bill_id IS NOT NULL AND matched_by IS NOT NULL AND status IN ('done', 'doubt')")->fetchAll(PDO::FETCH_COLUMN))); // bills already taken
     $usedLedger = array_flip(array_map('intval', q("SELECT ledger_id FROM bank_txns WHERE ledger_id IS NOT NULL AND matched_by IS NOT NULL AND status IN ('done', 'doubt')")->fetchAll(PDO::FETCH_COLUMN)));
     $orders = bank_order_candidates($from, $to);
     $partners = bank_partner_candidates($from, $to);
@@ -162,12 +165,12 @@ function bank_match_all(): void
             // order: amount + order made the same day or the day before the credit
             $oc = [];
             foreach ($orders as $c) {
-                if (isset($usedOrders[$c['order_id']]) || !bank_amount_ok($amt, $c['amount'])) {
+                if (isset($usedOrders[$c['bill_id']]) || !bank_amount_ok($amt, $c['amount'])) {
                     continue;
                 }
                 $d = bank_days($c['date'], $t['txn_date']);
                 if ($d >= -1 && $d <= 4) {
-                    $oc[$c['order_id']] = ($oc[$c['order_id']] ?? null) && abs($oc[$c['order_id']]['d']) <= abs($d) ? $oc[$c['order_id']] : $c + ['d' => $d, 'good' => $d === 0 || $d === 1];
+                    $oc[$c['bill_id']] = ($oc[$c['bill_id']] ?? null) && abs($oc[$c['bill_id']]['d']) <= abs($d) ? $oc[$c['bill_id']] : $c + ['d' => $d, 'good' => $d === 0 || $d === 1];
                 }
             }
             $oc = array_values($oc);
@@ -176,10 +179,10 @@ function bank_match_all(): void
             if (count($good) === 1) {
                 $c = $good[0];
                 $set = ['status' => 'auto', 'kind' => 'order', 'order_id' => $c['order_id'], 'bill_id' => $c['bill_id'], 'ledger_id' => null, 'note' => ''];
-                $usedOrders[$c['order_id']] = 1;
+                $usedOrders[$c['bill_id']] = 1;
             } elseif ($oc) {
                 $c = $oc[0];
-                $why = count($good) > 1 ? count($good) . ' orders with this amount that day — check which' : 'order date ' . ($c['d'] < 0 ? 'after' : $c['d'] . ' days before') . ' the credit';
+                $why = count($good) > 1 ? count($good) . ' bills with this amount that day — check which' : 'bill date ' . ($c['d'] < 0 ? 'after' : $c['d'] . ' days before') . ' the credit';
                 $set = ['status' => 'doubt', 'kind' => 'order', 'order_id' => $c['order_id'], 'bill_id' => $c['bill_id'], 'ledger_id' => null, 'note' => $why];
             } elseif ($pc) {
                 $c = $pc[0];
@@ -216,6 +219,20 @@ function bank_decide(int $id, string $what, string $value = ''): ?string
                 [$oid, $bill['id'] ?? null, 'matched by hand', $me, now(), $id]);
             bank_match_all(); // what that order was matched to before is looked at again
             return null;
+        case 'bill': // this bank line paid that bill (the team works from the bills)
+            $b = q("SELECT id, order_id FROM bills WHERE id = ? AND status = 'final'", [(int)$value])->fetch();
+            if (!$b) {
+                return 'Bill not found.';
+            }
+            if (in_array($t['status'], BANK_MATCHED, true) && (int)$t['bill_id'] !== (int)$b['id'] && $t['matched_by']) {
+                return 'That bank line is already ticked for another bill — undo it there first.';
+            }
+            q("UPDATE bank_txns SET status = 'done', kind = 'order', order_id = ?, bill_id = ?, ledger_id = NULL, note = '', matched_by = ?, matched_at = ? WHERE id = ?",
+                [$b['order_id'], $b['id'], $me, now(), $id]);
+            // another line that was only a guess for this bill goes back to be matched again
+            q("UPDATE bank_txns SET status = 'open', kind = '', order_id = NULL, bill_id = NULL, note = '', matched_at = NULL WHERE bill_id = ? AND id <> ? AND matched_by IS NULL", [$b['id'], $id]);
+            bank_match_all();
+            return null;
         case 'partner':
             $l = q("SELECT l.id, p.name FROM partner_ledger l JOIN partners p ON p.id = l.partner_id WHERE l.id = ? AND l.kind = 'payment'", [(int)$value])->fetch();
             if (!$l) {
@@ -228,6 +245,10 @@ function bank_decide(int $id, string $what, string $value = ''): ?string
         case 'ignore':
             q("UPDATE bank_txns SET status = 'ignored', kind = '', order_id = NULL, bill_id = NULL, ledger_id = NULL, note = ?, matched_by = ?, matched_at = ? WHERE id = ?",
                 [mb_substr(trim($value) ?: 'not an order payment', 0, 255), $me, now(), $id]);
+            bank_match_all();
+            return null;
+        case 'free': // not this bill's money: the line stays free (the app does not put it back by itself)
+            q("UPDATE bank_txns SET status = 'open', kind = '', order_id = NULL, bill_id = NULL, ledger_id = NULL, note = 'unticked', matched_by = ?, matched_at = ? WHERE id = ?", [$me, now(), $id]);
             bank_match_all();
             return null;
         case 'reset':
@@ -276,14 +297,96 @@ function bank_suggest_orders(array $t, int $limit = 8): array
     $seen = [];
     $out = [];
     foreach ($c as $x) {
-        if (isset($seen[$x['order_id']])) {
+        if (isset($seen[$x['bill_id']])) {
             continue;
         }
-        $seen[$x['order_id']] = 1;
+        $seen[$x['bill_id']] = 1;
         $out[] = $x;
         if (count($out) >= $limit) {
             break;
         }
     }
     return $out;
+}
+
+/** A bill paid another way (not into the uploaded accounts): cash, another account, adjusted … ('' note = undo). */
+function bank_bill_mark(int $billId, string $note): ?string
+{
+    if (!q("SELECT 1 FROM bills WHERE id = ? AND status = 'final'", [$billId])->fetchColumn()) {
+        return 'Bill not found.';
+    }
+    $note = mb_substr(trim($note), 0, 255);
+    if ($note === '') {
+        q('DELETE FROM bank_bill_marks WHERE bill_id = ?', [$billId]);
+        bank_match_all();
+        return null;
+    }
+    q('REPLACE INTO bank_bill_marks (bill_id, note, created_by, created_at) VALUES (?, ?, ?, ?)', [$billId, $note, current_user()['id'] ?? null, now()]);
+    // a bank line only guessed for this bill is free again
+    q("UPDATE bank_txns SET status = 'open', kind = '', order_id = NULL, bill_id = NULL, note = '', matched_at = NULL WHERE bill_id = ? AND matched_by IS NULL", [$billId]);
+    bank_match_all();
+    return null;
+}
+
+/**
+ * The bills of a period that should have money in the bank (final, not of a COD order or a partner order), newest
+ * first, each with: 'in' (bank lines that paid it), 'mark' (paid another way), 'sugg' (bank lines that could be it:
+ * not ticked yet, amount within ₹1, from the day before the bill to 7 days after; the app's guess first), 'near'
+ * (other free bank lines around it, nearest amount first) and 'st' = in · other · check · none.
+ */
+function bank_bills_check(string $from, string $to, string $account = ''): array
+{
+    $rows = q("SELECT b.id, b.number, b.bill_date, b.order_id, b.total, b.paid, COALESCE(DATE(o.created_at), b.bill_date) d,
+            COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name, o.payment_type, m.note mark
+        FROM bills b LEFT JOIN orders o ON o.id = b.order_id LEFT JOIN bank_bill_marks m ON m.bill_id = b.id
+        WHERE b.status = 'final' AND b.converted_to IS NULL AND COALESCE(DATE(o.created_at), b.bill_date) BETWEEN ? AND ?
+          AND (b.order_id IS NULL OR (o.id IS NOT NULL AND o.deleted_at IS NULL AND IFNULL(o.payment_type, '') <> 'cod'
+               AND NOT EXISTS (SELECT 1 FROM partner_orders po WHERE po.order_id = o.id)))
+        ORDER BY d DESC, b.id DESC", [$from, $to])->fetchAll();
+    if (!$rows) {
+        return [];
+    }
+    $ids = implode(',', array_map(fn($r) => (int)$r['id'], $rows));
+    $in = $guess = [];
+    foreach (q("SELECT * FROM bank_txns WHERE bill_id IN ($ids) AND status IN ('auto', 'done', 'doubt') ORDER BY txn_date, id")->fetchAll() as $t) {
+        if (in_array($t['status'], BANK_MATCHED, true)) {
+            $in[(int)$t['bill_id']][] = $t;
+        } else {
+            $guess[(int)$t['bill_id']][] = $t;
+        }
+    }
+    $acc = $account !== '' ? ' AND account = ?' : '';
+    $free = q("SELECT * FROM bank_txns WHERE (status = 'open' OR (status = 'doubt' AND matched_by IS NULL)) AND kind <> 'partner' AND txn_date BETWEEN ? AND ?$acc ORDER BY txn_date, id",
+        array_merge([date('Y-m-d', strtotime($from . ' -2 days')), date('Y-m-d', strtotime($to . ' +12 days'))], $account !== '' ? [$account] : []))->fetchAll();
+    foreach ($rows as &$r) {
+        $bid = (int)$r['id'];
+        $r['in'] = $in[$bid] ?? [];
+        $sugg = $guess[$bid] ?? [];
+        $seen = array_flip(array_map(fn($t) => (int)$t['id'], $sugg));
+        $near = [];
+        foreach ($free as $t) {
+            if (isset($seen[(int)$t['id']])) {
+                continue;
+            }
+            $days = bank_days($r['d'], $t['txn_date']);
+            if (bank_amount_ok((float)$t['amount'], (float)$r['total']) && $days >= -1 && $days <= 7) {
+                $sugg[] = $t + ['days' => $days, 'hit' => bank_name_hit((string)$r['name'], $t['particulars'])];
+            } elseif ($days >= -2 && $days <= 10) {
+                $near[] = $t;
+            }
+        }
+        foreach ($sugg as &$x) {
+            $x['days'] = $x['days'] ?? bank_days($r['d'], $x['txn_date']);
+            $x['hit'] = bank_name_hit((string)$r['name'], $x['particulars']);
+        }
+        unset($x);
+        usort($sugg, fn($a, $b) => ($b['status'] === 'doubt' && (int)$b['bill_id'] === $bid) <=> ($a['status'] === 'doubt' && (int)$a['bill_id'] === $bid)
+            ?: !empty($b['hit']) <=> !empty($a['hit']) ?: abs($a['days'] ?? 0) <=> abs($b['days'] ?? 0));
+        usort($near, fn($a, $b) => abs($a['amount'] - $r['total']) <=> abs($b['amount'] - $r['total']));
+        $r['sugg'] = array_slice($sugg, 0, 4);
+        $r['near'] = array_slice($near, 0, 8);
+        $r['st'] = $r['in'] ? 'in' : ($r['mark'] !== null ? 'other' : ($r['sugg'] ? 'check' : 'none'));
+    }
+    unset($r);
+    return $rows;
 }

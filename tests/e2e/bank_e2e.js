@@ -2,8 +2,9 @@
 // Bank check: upload a bank statement (CSV here; a password-protected PDF too) → money-in lines saved (money out
 // left out), each matched: an order's bill within ₹1 (₹542.20 comes in as ₹542) made that day or the day before →
 // ✓ matched; two orders with the same amount that day → ? doubt (a person ticks ✓ Yes); nothing near → not matched
-// (choose the order by hand, or “Not an order”); a partner's recharge with their name in the bank text → ✓ (Partner
-// payments tab). The same statement again adds nothing. Orders tab: which orders' money is in the bank.
+// a partner's recharge with their name in the bank text → ✓ (Partner payments tab). The team works from the BILLS:
+// tick the bank line a bill shows, pick another line (“None of these”), mark “paid another way”, or Undo (the line
+// stays free). Left-over lines: “Not a bill”. The same statement again adds nothing.
 // Needs partner_e2e first (partner PTEST1 “Test Crew”). Needs qpdf for the password PDF (skipped without it).
 const { chromium } = require(process.env.PWPATH);
 const { execSync } = require('child_process');
@@ -19,6 +20,8 @@ const dmy = iso => iso.split('-').reverse().join('-');
   sql("DELETE FROM bank_txns WHERE account LIKE 'Test%'; DELETE FROM bank_imports WHERE account LIKE 'Test%'");
   for (const id of sql("SELECT id FROM orders WHERE customer_name LIKE 'BANKTEST%'").split('\n').filter(Boolean)) sql(`DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
   sql("DELETE FROM partner_ledger WHERE note = 'BANKTEST'");
+  execSync(`php -r 'require "${__dirname}/../../inc/bootstrap.php"; ensure_schema();'`); // the newest tables
+  sql("DELETE m FROM bank_bill_marks m JOIN bills b ON b.id = m.bill_id WHERE b.number LIKE 'BT-%'");
   // orders with their bills: A ₹542.20 (3 days ago) · B and C ₹999 the same day · D ₹1,234 ten days ago
   const mk = (name, total, d) => {
     sql(`INSERT INTO orders (customer_id, customer_name, ship_name, payment_type, created_at, updated_at) VALUES ('C1214', '${name}', '${name}', 'prepaid', '${d} 11:00:00', NOW())`);
@@ -63,35 +66,45 @@ const dmy = iso => iso.split('-').reverse().join('-');
   ok(st(2500) === `auto||${L}|partner`, `₹2,500 IMPS with “${pname}” in the text → ✓ the partner's recharge`);
   ok(st(50000) === 'open|||', 'supplier refund → not matched');
 
-  // 2. a person decides: ✓ Yes on the doubt, choose the order for ₹1,234, “Not an order” for the refund
-  const row = amt => p.locator('tr', { has: p.locator(`td.num:has-text("${Number(amt).toLocaleString('en-IN', { minimumFractionDigits: 2 })}")`) }).first();
-  await p.goto(U + 'bank.php?st=doubt');
-  ok(await p.locator('.bank-table tbody tr').count() === 1 && /2 orders with this amount/.test(await p.locator('.bank-table').innerText()), 'filter “? Doubt”: the ₹999 line with why');
-  await Promise.all([p.waitForNavigation(), row(999).locator('button:has-text("Yes, this order")').click()]);
-  ok(/^done\|/.test(st(999)), '✓ Yes → checked');
-  await p.goto(U + 'bank.php?st=open');
-  const r1234 = row(1234);
-  await r1234.locator('summary:has-text("Choose order")').click();
-  ok(await r1234.locator(`.bank-sugg:has-text("${noOf(D)}")`).count() === 1, 'Choose order: the ₹1,234 order is suggested');
-  await r1234.locator('input[name=value][placeholder="Order no."]').fill(noOf(D));
-  await Promise.all([p.waitForNavigation(), r1234.locator('button:has-text("Match")').click()]);
-  ok(st(1234) === `done|${D}||order`, `typed ${noOf(D)} → matched by hand`);
-  await p.goto(U + 'bank.php?st=open');
-  await row(50000).locator('summary').click();
-  await Promise.all([p.waitForNavigation(), row(50000).locator('button:has-text("Not an order")').click()]);
-  ok(/^ignored\|/.test(st(50000)), 'refund → “Not an order”');
-  // undo, then “Match again” finds it again
-  await p.goto(U + 'bank.php?st=matched');
-  await Promise.all([p.waitForNavigation(), row(542).locator('button:has-text("Undo")').click()]);
-  ok(/^auto\|/.test(st(542)) || /^open\|/.test(st(542)), 'Undo works');
+  // 2. Bills tab (the start page): to do = the ₹999 bills B and C and the ₹1,234 bill D; A is in the bank
+  const billOf = id => sql(`SELECT id FROM bills WHERE order_id = ${id}`);
+  const card = id => p.locator('#b' + billOf(id));
+  await p.goto(U + 'bank.php');
+  ok(await p.locator('nav.tabs a.on').innerText() === '🧾 Bills' && await card(B).count() === 1 && await card(C).count() === 1 && await card(D).count() === 1 && await card(A).count() === 0,
+    'Bills tab first; “To do”: B, C, D (A is in the bank)');
+  ok(/Which bank line|Is this the money/.test(await card(B).innerText()) && /999/.test(await card(B).locator('.bank-cand').first().innerText()), 'bill B: the ₹999 bank line to tick');
+  await Promise.all([p.waitForNavigation(), card(B).locator('.bank-cand button').first().click()]);
+  ok(st(999) === `done|${B}||order`, 'ticked on bill B → that bank line is B’s money');
+  ok(await card(C).count() === 1 && /Not in the bank/i.test(await card(C).innerText()), 'bill C (same amount): now “✗ Not in the bank” — the line is taken');
+  // D: its line came 8 days later — “Find it” lists it
+  await card(D).locator('summary:has-text("Find it")').click();
+  await Promise.all([p.waitForNavigation(), card(D).locator('.bank-sugg', { hasText: '1,234' }).first().click()]);
+  ok(st(1234) === `done|${D}||order`, 'bill D: “Find it” → picked the ₹1,234 line');
+  // C was paid in cash
+  await card(C).locator('summary').click();
+  await card(C).locator('select[name=note]').selectOption('Cash');
+  await Promise.all([p.waitForNavigation(), card(C).locator('.bank-way button').click()]);
+  ok(sql(`SELECT note FROM bank_bill_marks WHERE bill_id = ${billOf(C)}`) === 'Cash' && await card(C).count() === 0, 'bill C: “Paid another way: Cash” → off the to-do list');
+  // Undo on A: the line stays free (Match again does not put it back), then tick it again
+  await p.goto(U + 'bank.php?tab=bills&bf=in');
+  await Promise.all([p.waitForNavigation(), card(A).locator('button:has-text("Undo")').click()]);
   await p.goto(U + 'bank.php'); await Promise.all([p.waitForNavigation(), p.click('button:has-text("Match again")')]);
-  ok(st(542) === `auto|${A}||order`, '“Match again” → matched again');
+  ok(/^open\|\|\|/.test(st(542)), 'Undo → the ₹542 line is free and “Match again” leaves it');
+  await p.goto(U + 'bank.php');
+  await Promise.all([p.waitForNavigation(), card(A).locator('.bank-cand button').first().click()]);
+  ok(st(542) === `done|${A}||order`, 'ticked again on bill A');
+  // search
+  await p.goto(U + 'bank.php?tab=bills&bf=all');
+  await p.fill('[data-bank-find]', 'BANKTEST D');
+  ok(await card(D).isVisible() && !(await card(A).isVisible()), 'search finds a bill by name');
 
-  // 3. Orders tab: A, B or C, D in the bank; the other ₹999 order not found
-  await p.goto(U + 'bank.php?tab=orders');
-  const orow = id => p.locator('.bank-table tr', { has: p.locator(`a:has-text("${noOf(id)}")`) });
-  const other = st(999).split('|')[1] === B ? C : B;
-  ok(/In the bank/i.test(await orow(A).innerText()) && /In the bank/i.test(await orow(D).innerText()) && /Not found/i.test(await orow(other).innerText()), 'Orders tab: ✓ in the bank, ✗ not found for the other ₹999 order');
+  // 3. Bank lines left over: the supplier refund → “Not a bill”
+  await p.goto(U + 'bank.php?tab=credits');
+  const row = amt => p.locator('tr', { has: p.locator(`td.num:has-text("${Number(amt).toLocaleString('en-IN', { minimumFractionDigits: 2 })}")`) }).first();
+  ok(await row(50000).count() === 1, 'left over: the ₹50,000 refund (no bill)');
+  await row(50000).locator('summary').click();
+  await Promise.all([p.waitForNavigation(), row(50000).locator('button:has-text("Not a bill")').click()]);
+  ok(/^ignored\|/.test(st(50000)), 'refund → “Not a bill”');
   // 4. Partner payments tab
   await p.goto(U + 'bank.php?tab=partners');
   ok(/In the bank/i.test(await p.locator('.bank-table tr', { hasText: pname }).filter({ hasText: /2,500/ }).first().innerText()), 'Partner payments: the ₹2,500 recharge is in the bank');
@@ -143,7 +156,7 @@ const dmy = iso => iso.split('-').reverse().join('-');
   // tidy up
   sql("DELETE FROM users WHERE username = 'nobank'");
   sql("DELETE FROM bank_txns WHERE account LIKE 'Test%'; DELETE FROM bank_imports WHERE account LIKE 'Test%'; DELETE FROM partner_ledger WHERE note = 'BANKTEST'");
-  for (const id of [A, B, C, D]) sql(`DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
+  for (const id of [A, B, C, D]) sql(`DELETE FROM bank_bill_marks WHERE bill_id IN (SELECT id FROM bills WHERE order_id = ${id}); DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
   await b.close();
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
   process.exit(fails ? 1 : 0);

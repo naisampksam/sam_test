@@ -310,6 +310,9 @@ function schema_sql(): array
             kind VARCHAR(10) NOT NULL DEFAULT '', status VARCHAR(10) NOT NULL DEFAULT 'open', order_id INT NULL, bill_id INT NULL, ledger_id INT NULL,
             note VARCHAR(255) NOT NULL DEFAULT '', import_id INT NULL, matched_by INT NULL, matched_at DATETIME NULL, created_at DATETIME NOT NULL,
             UNIQUE KEY one_txn (account, txn_date, amount, ref, txn_time), INDEX (txn_date), INDEX (status), INDEX (order_id), INDEX (ledger_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        // Bank check: a bill whose money did not come into the uploaded accounts (cash, another account, adjusted …).
+        "CREATE TABLE IF NOT EXISTS bank_bill_marks (
+            bill_id INT PRIMARY KEY, note VARCHAR(255) NOT NULL DEFAULT '', created_by INT NULL, created_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS bank_imports (
             id INT AUTO_INCREMENT PRIMARY KEY, account VARCHAR(60) NOT NULL DEFAULT '', file_name VARCHAR(200) NOT NULL DEFAULT '',
             date_from DATE NULL, date_to DATE NULL, credits INT NOT NULL DEFAULT 0, added INT NOT NULL DEFAULT 0, created_by INT NULL, created_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",

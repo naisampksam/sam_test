@@ -1,6 +1,7 @@
 <?php
-// Bank check: upload the bank statements (each week, or the last 30 days) and see which money came in for which order
-// — and which orders' money is not in the bank yet. Partner wallet payments are matched on their own.
+// Bank check: upload the bank statements of all accounts (each week, or the last 30 days), then go down the BILLS:
+// each bill shows the bank line that paid it (✓), the likely lines to tick in one tap, or “paid another way”.
+// Bank lines no bill took are listed apart. Partner wallet payments are matched on their own.
 // The statement is read in the browser (assets/bank.js); only the money-in lines are saved. See inc/bank.php.
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/orders.php';
@@ -15,7 +16,7 @@ if (!$canOrders && !$canPartners) {
 }
 $errors = [];
 $keep = fn() => http_build_query(array_filter(['tab' => $_POST['tab'] ?? $_GET['tab'] ?? '', 'period' => $_POST['period'] ?? $_GET['period'] ?? '',
-    'month' => $_POST['month'] ?? $_GET['month'] ?? '', 'account' => $_POST['account_f'] ?? $_GET['account'] ?? '', 'st' => $_POST['st'] ?? $_GET['st'] ?? '']));
+    'month' => $_POST['month'] ?? $_GET['month'] ?? '', 'account' => $_POST['account_f'] ?? $_GET['account'] ?? '', 'st' => $_POST['st'] ?? $_GET['st'] ?? '', 'bf' => $_POST['bf'] ?? $_GET['bf'] ?? '']));
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $act = (string)($_POST['action'] ?? '');
@@ -35,10 +36,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect('bank.php?' . $keep());
             }
         }
-    } elseif (in_array($act, ['ok', 'order', 'partner', 'ignore', 'reset'], true)) {
+    } elseif (in_array($act, ['ok', 'order', 'bill', 'free', 'partner', 'ignore', 'reset'], true)) {
         $err = bank_decide((int)($_POST['id'] ?? 0), $act, (string)($_POST['value'] ?? ''));
-        flash($err ?? ['ok' => '✓ Checked.', 'order' => '✓ Matched to the order.', 'partner' => '✓ Matched to the partner payment.', 'ignore' => 'Marked: not an order payment.', 'reset' => 'Back to not matched.'][$act], $err ? 'err' : 'ok');
-        redirect('bank.php?' . $keep() . '#t' . (int)($_POST['id'] ?? 0));
+        flash($err ?? ['ok' => '✓ Checked.', 'order' => '✓ Matched to the order.', 'bill' => '✓ Bill matched to the bank.', 'partner' => '✓ Matched to the partner payment.', 'ignore' => 'Marked: not a bill payment.', 'reset' => 'Undone.', 'free' => 'Undone — that bank line is free again.'][$act], $err ? 'err' : 'ok');
+        redirect('bank.php?' . $keep() . (isset($_POST['bill']) ? '#b' . (int)$_POST['bill'] : '#t' . (int)($_POST['id'] ?? 0)));
+    } elseif ($act === 'mark' || $act === 'unmark') {
+        $note = $act === 'mark' ? trim((string)($_POST['note'] ?? '') === 'Other' ? (string)($_POST['other'] ?? '') : (string)($_POST['note'] ?? '')) : '';
+        if ($act === 'mark' && $note === '') {
+            $errors[] = 'Say how it was paid.';
+        } else {
+            $err = bank_bill_mark((int)($_POST['bill'] ?? 0), $note);
+            flash($err ?? ($act === 'mark' ? '✓ Marked: paid another way (' . $note . ').' : 'Undone.'), $err ? 'err' : 'ok');
+            redirect('bank.php?' . $keep() . '#b' . (int)($_POST['bill'] ?? 0));
+        }
     } elseif ($act === 'rematch') {
         bank_match_all();
         flash('Matched again.');
@@ -51,7 +61,7 @@ $period = in_array($_GET['period'] ?? '', ['7', '30', 'month'], true) ? $_GET['p
 $month = preg_match('/^\d{4}-\d{2}$/', (string)($_GET['month'] ?? '')) ? (string)$_GET['month'] : date('Y-m');
 [$from, $to] = $period === 'month' ? [$month . '-01', date('Y-m-t', strtotime($month . '-01'))] : [date('Y-m-d', strtotime('-' . ((int)$period - 1) . ' days')), today()];
 $acctF = (string)($_GET['account'] ?? '');
-$tab = in_array($_GET['tab'] ?? '', ['credits', 'orders', 'partners'], true) ? $_GET['tab'] : ($canOrders ? 'credits' : 'partners');
+$tab = ($_GET['tab'] ?? '') === 'orders' ? 'bills' : (in_array($_GET['tab'] ?? '', ['credits', 'bills', 'partners'], true) ? $_GET['tab'] : ($canOrders ? 'bills' : 'partners'));
 if (!$canOrders && $tab !== 'partners') {
     $tab = 'partners';
 }
@@ -64,8 +74,8 @@ $active = 'bank';
 require __DIR__ . '/inc/header.php';
 ?>
 <div class="page-head">
-  <div><h1>Bank check <small class="muted">money in the bank ↔ orders</small></h1>
-    <p class="muted small">Upload the bank statement each week (or the last 30 days). Each money-in line is matched to its order: same amount (the bank drops the paise) and the order made that day or the day before.
+  <div><h1>Bank check <small class="muted">is each bill’s money in the bank?</small></h1>
+    <p class="muted small">Upload the statement of each bank account (each week, or the last 30 days). Then go down the bills: the app finds the money-in line with the same amount (the bank drops the paise) from the bill’s day or just after — tick it, or say it was paid another way.
       <?php foreach ($lastImp as $li): ?><br><b><?= h($li['account']) ?></b> — statement up to <?= h(fmt_date($li['d'])) ?><?php endforeach; ?></p></div>
 </div>
 <?php if ($errors): ?><div class="alert err"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
@@ -92,13 +102,13 @@ require __DIR__ . '/inc/header.php';
 </details>
 
 <nav class="tabs" style="margin:14px 0">
-  <?php if ($canOrders): ?><a class="<?= $tab === 'credits' ? 'on' : '' ?>" href="<?= h($bankUrl(['tab' => 'credits'])) ?>">🏦 Money in</a>
-  <a class="<?= $tab === 'orders' ? 'on' : '' ?>" href="<?= h($bankUrl(['tab' => 'orders'])) ?>">🧾 Orders</a><?php endif; ?>
+  <?php if ($canOrders): ?><a class="<?= $tab === 'bills' ? 'on' : '' ?>" href="<?= h($bankUrl(['tab' => 'bills'])) ?>">🧾 Bills</a>
+  <a class="<?= $tab === 'credits' ? 'on' : '' ?>" href="<?= h($bankUrl(['tab' => 'credits'])) ?>">🏦 Bank lines left over</a><?php endif; ?>
   <a class="<?= $tab === 'partners' ? 'on' : '' ?>" href="<?= h($bankUrl(['tab' => 'partners'])) ?>">🤝 Partner payments</a>
 </nav>
 <form method="get" class="inline-form bank-filter">
   <input type="hidden" name="tab" value="<?= h($tab) ?>">
-  <select name="period" onchange="this.form.submit()"><?php foreach (['7' => 'Last 7 days', '30' => 'Last 30 days', 'month' => 'A month'] as $k => $l): ?><option value="<?= $k ?>" <?= $period === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
+  <select name="period" onchange="this.form.submit()"><?php foreach (['7' => 'Last 7 days', '30' => 'Last 30 days', 'month' => 'A month'] as $k => $l): ?><option value="<?= $k ?>" <?= $period === (string)$k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
   <?php if ($period === 'month'): ?><input type="month" name="month" value="<?= h($month) ?>" onchange="this.form.submit()"><?php endif; ?>
   <?php if ($accounts): ?><select name="account" onchange="this.form.submit()"><option value="">All accounts</option><?php foreach ($accounts as $a): ?><option <?= $acctF === $a ? 'selected' : '' ?>><?= h($a) ?></option><?php endforeach; ?></select><?php endif; ?>
   <noscript><button class="btn small">Show</button></noscript>
@@ -107,7 +117,7 @@ require __DIR__ . '/inc/header.php';
 
 <?php
 $hidden = fn(int $id) => csrf_field() . '<input type="hidden" name="id" value="' . $id . '">' . implode('', array_map(fn($k, $v) => '<input type="hidden" name="' . $k . '" value="' . h((string)$v) . '">',
-    ['tab', 'period', 'month', 'account_f', 'st'], [$tab, $period, $period === 'month' ? $month : '', $acctF, $_GET['st'] ?? '']));
+    ['tab', 'period', 'month', 'account_f', 'st', 'bf'], [$tab, $period, $period === 'month' ? $month : '', $acctF, $_GET['st'] ?? '', $_GET['bf'] ?? '']));
 $orderInfo = function (?int $oid): string {
     if (!$oid || !($o = get_order($oid))) {
         return '';
@@ -116,7 +126,8 @@ $orderInfo = function (?int $oid): string {
     return '<a href="order.php?id=' . $oid . '"><b>' . h(order_no($oid)) . '</b></a> ' . h($o['customer_name'] ?: $o['ship_name']) . ' · ' . h(fmt_date($o['created_at'])) . ($b ? ' · bill ' . h(money((float)$b['total'])) : '');
 };
 if ($tab === 'credits' && $canOrders):
-    $st = in_array($_GET['st'] ?? '', ['auto', 'doubt', 'open', 'ignored', 'matched'], true) ? $_GET['st'] : '';
+    $st = in_array($_GET['st'] ?? 'open', ['auto', 'doubt', 'open', 'ignored', 'matched', 'all'], true) ? ($_GET['st'] ?? 'open') : 'open';
+    $st = $st === 'all' ? '' : $st;
     $w = ["txn_date BETWEEN ? AND ?", "kind <> 'partner'"];
     $a = [$from, $to];
     if ($acctF !== '') { $w[] = 'account = ?'; $a[] = $acctF; }
@@ -125,12 +136,13 @@ if ($tab === 'credits' && $canOrders):
     $txns = q('SELECT * FROM bank_txns WHERE ' . implode(' AND ', $w) . ' ORDER BY txn_date DESC, id DESC LIMIT 500', $a)->fetchAll();
     $sum = fn(array $k) => array_sum(array_map(fn($x) => (int)($counts[$x] ?? 0), $k)); ?>
 <nav class="chips bank-chips">
-  <?php foreach (['' => ['All', $sum(array_keys(BANK_STATUS))], 'matched' => ['✓ Matched', $sum(['auto', 'done'])], 'doubt' => ['? Doubt', $sum(['doubt'])], 'open' => ['✗ Not matched', $sum(['open'])], 'ignored' => ['Not an order', $sum(['ignored'])]] as $k => [$l, $n]): ?>
-    <a class="<?= $st === $k ? 'on' : '' ?> <?= $k === 'doubt' && $n ? 'warn' : '' ?>" href="<?= h($bankUrl(['tab' => 'credits', 'st' => $k])) ?>"><?= $l ?> <b><?= $n ?></b></a>
+  <?php foreach (['open' => ['✗ No bill yet', $sum(['open'])], 'doubt' => ['? Guessed', $sum(['doubt'])], 'matched' => ['✓ Matched', $sum(['auto', 'done'])], 'ignored' => ['Not a bill', $sum(['ignored'])], '' => ['All', $sum(array_keys(BANK_STATUS))]] as $k => [$l, $n]): ?>
+    <a class="<?= $st === $k ? 'on' : '' ?> <?= $k === 'doubt' && $n ? 'warn' : '' ?>" href="<?= h($bankUrl(['tab' => 'credits', 'st' => $k === '' ? 'all' : $k])) ?>"><?= $l ?> <b><?= $n ?></b></a>
   <?php endforeach; ?>
   <form method="post" style="display:inline"><?= $hidden(0) ?><input type="hidden" name="action" value="rematch"><button class="btn small ghost" title="Look again for orders made after the upload">↻ Match again</button></form>
 </nav>
-<?php if (!$txns): ?><p class="empty"><?= $accounts ? 'No money-in lines here for this period.' : 'Upload a bank statement to start.' ?></p><?php else: ?>
+<p class="small muted">Money-in lines that no bill took. Usually other income (refunds, transfers) — mark it “Not a bill”, or pick the bill it paid.</p>
+<?php if (!$txns): ?><p class="empty"><?= $accounts ? 'Nothing left over for this period.' : 'Upload a bank statement to start.' ?></p><?php else: ?>
 <section class="panel"><div class="table-wrap"><table class="table compact bank-table">
   <thead><tr><th>Date</th><th class="num">Amount</th><th>From (bank details)</th><th>Order</th><th></th></tr></thead>
   <tbody>
@@ -148,15 +160,15 @@ if ($tab === 'credits' && $canOrders):
           <form method="post"><?= $hidden((int)$t['id']) ?><button class="btn small primary" name="action" value="ok">✓ Yes, this order</button></form>
         <?php endif; ?>
         <?php if (in_array($t['status'], ['open', 'doubt'], true)): ?>
-          <details class="bank-pick"><summary class="btn small"><?= $t['status'] === 'doubt' ? 'Another order' : 'Choose order' ?></summary>
+          <details class="bank-pick"><summary class="btn small"><?= $t['status'] === 'doubt' ? 'Another bill' : 'Choose bill' ?></summary>
             <div class="bank-pick-body">
               <?php foreach ($sugg as $c): ?>
-                <form method="post"><?= $hidden((int)$t['id']) ?><input type="hidden" name="action" value="order"><input type="hidden" name="value" value="<?= (int)$c['order_id'] ?>">
-                  <button class="bank-sugg <?= abs($c['amount'] - (float)$t['amount']) < 1 ? 'same' : '' ?>"><b><?= h(order_no($c['order_id'])) ?></b> <?= h($c['name']) ?> · <?= h(money($c['amount'])) ?> · <?= h(fmt_date($c['date'])) ?></button></form>
+                <form method="post"><?= $hidden((int)$t['id']) ?><input type="hidden" name="action" value="bill"><input type="hidden" name="value" value="<?= (int)$c['bill_id'] ?>">
+                  <button class="bank-sugg <?= abs($c['amount'] - (float)$t['amount']) < 1 ? 'same' : '' ?>"><b><?= h($c['no']) ?></b><?= $c['order_id'] ? ' · ' . h(order_no($c['order_id'])) : '' ?> <?= h($c['name']) ?> · <?= h(money($c['amount'])) ?> · <?= h(fmt_date($c['date'])) ?></button></form>
               <?php endforeach; ?>
               <form method="post" class="inline-form"><?= $hidden((int)$t['id']) ?><input type="hidden" name="action" value="order">
                 <input name="value" placeholder="Order no." size="10" required><button class="btn small">Match</button></form>
-              <form method="post"><?= $hidden((int)$t['id']) ?><input type="hidden" name="action" value="ignore"><button class="btn small ghost">Not an order</button></form>
+              <form method="post"><?= $hidden((int)$t['id']) ?><input type="hidden" name="action" value="ignore"><button class="btn small ghost">Not a bill</button></form>
             </div></details>
         <?php else: ?>
           <form method="post"><?= $hidden((int)$t['id']) ?><button class="btn small ghost" name="action" value="reset" title="Undo the match">Undo</button></form>
@@ -167,29 +179,72 @@ if ($tab === 'credits' && $canOrders):
 </table></div></section>
 <?php endif; ?>
 
-<?php elseif ($tab === 'orders' && $canOrders):
-    $list = bank_orders_check($from, $to);
-    $n = ['in' => 0, 'doubt' => 0, 'none' => 0];
-    foreach ($list as $r) {
-        $s = array_filter($r['txns'], fn($t) => in_array($t['status'], BANK_MATCHED, true)) ? 'in' : ($r['txns'] ? 'doubt' : 'none');
-        $n[$s]++;
-    } ?>
-<p class="bank-sum"><b><?= count($list) ?></b> orders (not COD) · <span class="ok-text">✓ <?= $n['in'] ?> in the bank</span> · <span class="warn-text">? <?= $n['doubt'] ?> to check</span> · <span class="err-text">✗ <?= $n['none'] ?> not found yet</span></p>
-<?php if (!$list): ?><p class="empty">No prepaid orders in this period.</p><?php else: ?>
-<section class="panel"><div class="table-wrap"><table class="table compact bank-table">
-  <thead><tr><th>Order</th><th>Date</th><th class="num">Bill</th><th>Money in the bank</th></tr></thead>
-  <tbody>
-  <?php foreach ($list as $r): $ok = array_values(array_filter($r['txns'], fn($t) => in_array($t['status'], BANK_MATCHED, true))); ?>
-    <tr class="<?= $ok ? 'bank-auto' : ($r['txns'] ? 'bank-doubt' : 'bank-open') ?>">
-      <td data-l="Order"><a href="order.php?id=<?= (int)$r['id'] ?>"><b><?= h(order_no($r['id'])) ?></b></a> <?= h($r['customer_name'] ?: $r['ship_name']) ?></td>
-      <td data-l="Date"><?= h(fmt_date($r['created_at'])) ?></td>
-      <td class="num" data-l="Bill"><?= h(money((float)$r['total'])) ?></td>
-      <td data-l="Bank"><?php if ($ok): foreach ($ok as $t): ?><span class="badge bank-st auto">✓ In the bank</span> <?= h(money((float)$t['amount'])) ?> · <?= h(fmt_date($t['txn_date'])) ?> · <?= h($t['account']) ?><br><?php endforeach;
-        elseif ($r['txns']): ?><a class="badge bank-st doubt" href="<?= h($bankUrl(['tab' => 'credits', 'st' => 'doubt'])) ?>#t<?= (int)$r['txns'][0]['id'] ?>">? Check</a> <?= h(money((float)$r['txns'][0]['amount'])) ?> · <?= h(fmt_date($r['txns'][0]['txn_date'])) ?>
-        <?php else: ?><span class="badge bank-st open">✗ Not found</span><?php endif; ?></td></tr>
+<?php elseif ($tab === 'bills' && $canOrders):
+    $list = bank_bills_check($from, $to, $acctF);
+    $n = ['check' => 0, 'none' => 0, 'in' => 0, 'other' => 0];
+    $tot = ['all' => 0, 'in' => 0];
+    foreach ($list as $r) { $n[$r['st']]++; $tot['all'] += (float)$r['total']; if ($r['st'] === 'in' || $r['st'] === 'other') { $tot['in'] += (float)$r['total']; } }
+    $order = ['check' => 0, 'none' => 1, 'in' => 2, 'other' => 3];
+    usort($list, fn($a, $b) => $order[$a['st']] <=> $order[$b['st']] ?: strcmp($b['d'], $a['d']) ?: $b['id'] <=> $a['id']);
+    $bf = in_array($_GET['bf'] ?? '', ['todo', 'in', 'other', 'all'], true) ? $_GET['bf'] : 'todo';
+    $line = fn(array $t) => h(fmt_date($t['txn_date'])) . ' · <b>' . h(money((float)$t['amount'])) . '</b> · ' . h($t['account']) . '<br><small class="muted">' . h(mb_substr($t['particulars'], 0, 70)) . '</small>';
+    $billHidden = fn(int $tid, int $bid) => $hidden($tid) . '<input type="hidden" name="bill" value="' . $bid . '">';
+    $ways = ['Cash', 'Another bank account', 'Adjusted / credit note', 'Not paid yet']; ?>
+<p class="bank-sum"><b><?= count($list) ?></b> bills · <span class="warn-text">? <?= $n['check'] ?> to tick</span> · <span class="err-text">✗ <?= $n['none'] ?> not in the bank</span> · <span class="ok-text">✓ <?= $n['in'] ?> in the bank</span><?= $n['other'] ? ' · ' . $n['other'] . ' paid another way' : '' ?>
+  <br><small class="muted"><?= h(money($tot['in'])) ?> of <?= h(money($tot['all'])) ?> accounted for</small></p>
+<div class="inline-form bank-bf">
+  <nav class="chips"><?php foreach (['todo' => ['To do', $n['check'] + $n['none']], 'in' => ['✓ In the bank', $n['in']], 'other' => ['Paid another way', $n['other']], 'all' => ['All', count($list)]] as $k => [$l, $c]): ?>
+    <a class="<?= $bf === $k ? 'on' : '' ?>" href="<?= h($bankUrl(['tab' => 'bills', 'bf' => $k])) ?>"><?= $l ?> <b><?= $c ?></b></a><?php endforeach; ?></nav>
+  <input type="search" class="bank-find" placeholder="🔍 Bill no., name or amount" aria-label="Find a bill" data-bank-find>
+  <form method="post" style="display:inline"><?= $hidden(0) ?><input type="hidden" name="action" value="rematch"><button class="btn small ghost" title="Look again (bills made after the upload)">↻ Match again</button></form>
+</div>
+<?php $shown = array_filter($list, fn($r) => $bf === 'all' || ($bf === 'todo' ? in_array($r['st'], ['check', 'none'], true) : $r['st'] === $bf)); ?>
+<?php if (!$list): ?><p class="empty">No bills to check in this period.</p><?php elseif (!$shown): ?><p class="empty"><?= $bf === 'todo' ? '✓ Every bill here is in the bank or marked.' : 'None here.' ?></p><?php else: ?>
+<section class="panel bank-bills">
+  <?php foreach ($shown as $r): $bid = (int)$r['id']; ?>
+  <article class="bank-bill bank-b-<?= h($r['st']) ?>" id="b<?= $bid ?>" data-find="<?= h(strtolower($r['number'] . ' ' . ($r['order_id'] ? order_no((int)$r['order_id']) : '') . ' ' . $r['name'] . ' ' . (float)$r['total'] . ' ' . number_format((float)$r['total']))) ?>">
+    <div class="bank-bill-head">
+      <div><b><?= h($r['number']) ?></b><?= $r['order_id'] ? ' · <a href="order.php?id=' . (int)$r['order_id'] . '">' . h(order_no((int)$r['order_id'])) . '</a>' : '' ?> <span class="muted">· <?= h(fmt_date($r['d'])) ?></span>
+        <br><span><?= h($r['name']) ?></span></div>
+      <div class="bank-bill-amt"><?= h(money((float)$r['total'])) ?></div>
+    </div>
+    <div class="bank-bill-body">
+    <?php if ($r['st'] === 'in'): foreach ($r['in'] as $t): ?>
+      <div class="bank-found"><span class="badge bank-st auto">✓ In the bank</span> <span><?= $line($t) ?></span>
+        <form method="post"><?= $billHidden((int)$t['id'], $bid) ?><button class="btn small ghost" name="action" value="free" title="Not this bank line">Undo</button></form></div>
+    <?php endforeach; elseif ($r['st'] === 'other'): ?>
+      <div class="bank-found"><span class="badge bank-st done">✓ Paid another way</span> <span><?= h($r['mark']) ?></span>
+        <form method="post"><?= $billHidden(0, $bid) ?><button class="btn small ghost" name="action" value="unmark">Undo</button></form></div>
+    <?php else: ?>
+      <?php if ($r['sugg']): ?>
+        <p class="bank-q"><?= count($r['sugg']) > 1 ? 'Which bank line paid this bill?' : 'Is this the money for this bill?' ?></p>
+        <?php foreach ($r['sugg'] as $k => $t): ?>
+          <form method="post" class="bank-cand<?= $k === 0 ? ' best' : '' ?>"><?= $billHidden((int)$t['id'], $bid) ?><input type="hidden" name="value" value="<?= $bid ?>">
+            <button class="bank-sugg same" name="action" value="bill"><span class="bank-tick">✓</span><span><?= $line($t) ?><?= !empty($t['hit']) ? ' <small class="ok-text">name matches</small>' : '' ?></span></button></form>
+        <?php endforeach; ?>
+      <?php else: ?>
+        <p class="bank-q"><span class="badge bank-st open">✗ Not in the bank</span> <small class="muted">no money-in line of <?= h(money((float)$r['total'])) ?> around <?= h(fmt_date($r['d'])) ?><?= $acctF !== '' ? ' in ' . h($acctF) : '' ?></small></p>
+      <?php endif; ?>
+      <details class="bank-pick"><summary class="btn small ghost"><?= $r['sugg'] ? 'None of these' : 'Find it' ?></summary>
+        <div class="bank-pick-body">
+          <?php if ($r['near']): ?><p class="small muted" style="margin:0">Other money-in lines around that day (nearest amount first):</p>
+            <?php foreach ($r['near'] as $t): ?><form method="post"><?= $billHidden((int)$t['id'], $bid) ?><input type="hidden" name="value" value="<?= $bid ?>">
+              <button class="bank-sugg" name="action" value="bill"><?= $line($t) ?></button></form><?php endforeach; ?>
+          <?php endif; ?>
+          <form method="post" class="inline-form bank-way"><?= $billHidden(0, $bid) ?><input type="hidden" name="action" value="mark">
+            <label class="small">Paid another way <select name="note" onchange="this.form.querySelector('[name=other]').hidden = this.value !== 'Other'"><?php foreach ($ways as $w0): ?><option><?= h($w0) ?></option><?php endforeach; ?><option>Other</option></select></label>
+            <input name="other" placeholder="How?" maxlength="200" hidden><button class="btn small">Save</button></form>
+        </div></details>
+    <?php endif; ?>
+    </div>
+  </article>
   <?php endforeach; ?>
-  </tbody>
-</table></div></section>
+</section>
+<script>(function () {
+  var f = document.querySelector('[data-bank-find]'); if (!f) return;
+  f.addEventListener('input', function () { var q = f.value.trim().toLowerCase().replace(/[₹,]/g, '');
+    [].forEach.call(document.querySelectorAll('.bank-bill'), function (a) { a.hidden = q !== '' && a.dataset.find.replace(/,/g, '').indexOf(q) < 0; }); });
+})();</script>
 <?php endif; ?>
 
 <?php else: // partners
