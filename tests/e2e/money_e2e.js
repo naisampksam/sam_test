@@ -113,6 +113,7 @@ const ROOT = __dirname + '/../..';
   await t.fill('[name=amount]', '1000'); await t.setInputFiles('[name=proof]', SHOT); await t.click('button:has-text("Send to Looma")'); await t.waitForLoadState();
   ok(/waiting for Looma to confirm/.test(await t.locator('.pt-balance').innerText()), 'partner: ₹1000 waiting for Looma to confirm');
   await a.goto(U + 'partner_money.php');
+  a.once('dialog', d => d.accept()); // not in the uploaded bank statements → “did you see it in the bank app?”
   await a.locator('.pm-row', { hasText: 'Money Co' }).locator('button[value=confirm]').click(); await a.waitForLoadState();
   ok(sql(`SELECT status FROM partner_ledger WHERE partner_id = ${pid} AND kind = 'payment'`) === 'ok', 'team confirms the payment');
 

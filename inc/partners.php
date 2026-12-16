@@ -132,6 +132,8 @@ function save_partner_user(int $partnerId, ?int $userId, array $in): array
     }
     if ($pass !== '') {
         $set['password_hash'] = password_hash($pass, PASSWORD_DEFAULT);
+        $set['fail_count'] = 0; // a new password unlocks a login locked by wrong passwords
+        $set['locked_until'] = null;
     }
     update_row('partner_users', $userId, $set);
     return [];
@@ -182,6 +184,9 @@ function require_partner(): array
     return $pu;
 }
 
+/** Version (date) of the partner Terms & Conditions (partner/terms.php); saved with each sign-up's “I agree”. */
+const PARTNER_TERMS_VER = '2026-12-16';
+
 /**
  * A company signs up by itself: partner (switched off, waiting for approval) + their first login.
  * Returns errors (empty = done). Bots: a hidden field must stay empty; at most 5 sign-ups an hour from one address.
@@ -192,7 +197,7 @@ function partner_register(array $in, ?int &$newId = null): array
     if (trim((string)($in['website'] ?? '')) !== '') {
         return ['Please try again.']; // hidden field filled: a bot
     }
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    $ip = client_ip();
     if ((int)q("SELECT COUNT(*) FROM partners WHERE approval = 'pending' AND created_at > ? AND signup_note LIKE ?", [date('Y-m-d H:i:s', time() - 3600), '%IP ' . $ip . '%'])->fetchColumn() >= 5) {
         return ['Too many sign-ups from this connection. Please try again later.'];
     }
@@ -223,8 +228,15 @@ function partner_register(array $in, ?int &$newId = null): array
     if ((string)($in['password'] ?? '') !== (string)($in['password2'] ?? '')) {
         $e[] = 'The two passwords are not the same.';
     }
+    if (empty($in['terms'])) {
+        $e[] = 'Please read and tick “I agree to the Terms & Conditions”.';
+    }
     if ($e) {
         return $e;
+    }
+    // one account per business: the same mobile or email cannot sign up again (spam / fake accounts)
+    if (q("SELECT 1 FROM partners WHERE approval <> 'rejected' AND (phone = ? OR LOWER(email) = ?)", [$phone, strtolower($email)])->fetchColumn()) {
+        return ['This mobile number or email already has a partner account. Log in, or contact Looma.'];
     }
     // Customer ID from the name (OUTFITCREW, OUTFITCREW2 …); the admin can change it when approving.
     $base = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $name), 0, 12)) ?: 'PARTNER';
@@ -235,10 +247,10 @@ function partner_register(array $in, ?int &$newId = null): array
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        q("INSERT INTO partners (name, code, active, approval, phone, email, gstin, slip_brand, ret_phone, ret_address, ret_pincode, signup_note, created_at)
-           VALUES (?, ?, 0, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        q("INSERT INTO partners (name, code, active, approval, phone, email, gstin, slip_brand, ret_phone, ret_address, ret_pincode, signup_note, created_at, terms_at, terms_ver)
+           VALUES (?, ?, 0, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [$name, $code, $phone, $email, $gstin, $name, $phone, trim((string)($in['address'] ?? '')), preg_match('/^\d{6}$/', (string)($in['pincode'] ?? '')) ? $in['pincode'] : '',
-                mb_substr(trim((string)($in['about'] ?? '')), 0, 1000) . "\n— signed up " . now() . ' · IP ' . $ip, now()]);
+                mb_substr(trim((string)($in['about'] ?? '')), 0, 1000) . "\n— signed up " . now() . ' · IP ' . $ip, now(), now(), PARTNER_TERMS_VER]);
         $pid = (int)$pdo->lastInsertId();
         if (partner_join_fee() > 0) {
             q("UPDATE partners SET pay_mode = 'wallet' WHERE id = ?", [$pid]); // the joining amount goes to their wallet
@@ -296,10 +308,15 @@ function partner_approve(int $id, bool $ok, string $code = ''): ?string
 /** Partner login with the same "10 wrong tries in 15 minutes" lock as staff. Returns an error or null. */
 function partner_login(string $username, string $password): ?string
 {
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    $ip = client_ip();
     q('DELETE FROM login_attempts WHERE created_at < ?', [date('Y-m-d H:i:s', time() - 900)]);
     if ((int)q('SELECT COUNT(*) FROM login_attempts WHERE ip = ?', [$ip])->fetchColumn() >= 10) {
         return 'Too many wrong attempts. Please wait 15 minutes.';
+    }
+    // one login: 5 wrong passwords in a row lock it for 15 minutes (guessing from many addresses)
+    $acc = q('SELECT id, fail_count, locked_until FROM partner_users WHERE username = ?', [strtolower(trim($username))])->fetch();
+    if ($acc && $acc['locked_until'] !== null && $acc['locked_until'] > now()) {
+        return 'This login is locked for 15 minutes after wrong passwords. Wait, or ask Looma to reset the password.';
     }
     $u = q('SELECT u.* FROM partner_users u JOIN partners p ON p.id = u.partner_id WHERE u.username = ? AND u.active = 1 AND p.active = 1',
         [strtolower(trim($username))])->fetch();
@@ -317,6 +334,13 @@ function partner_login(string $username, string $password): ?string
             return $w['approval'] === 'pending' ? 'Thanks for signing up — your account is waiting for Looma’s approval. We will contact you soon.' : 'This account was not approved. Please contact Looma Apparels.';
         }
         q('INSERT INTO login_attempts (ip, created_at) VALUES (?, ?)', [$ip, now()]);
+        if ($acc && (!$w || !password_verify($password, $w['password_hash']))) {
+            $n = (int)$acc['fail_count'] + 1;
+            q('UPDATE partner_users SET fail_count = ?, locked_until = ? WHERE id = ?', [$n >= 5 ? 0 : $n, $n >= 5 ? date('Y-m-d H:i:s', time() + 900) : null, $acc['id']]);
+            if ($n >= 5) {
+                return 'This login is locked for 15 minutes after wrong passwords. Wait, or ask Looma to reset the password.';
+            }
+        }
         return 'Wrong username or password.';
     }
     session_regenerate_id(true);
@@ -325,7 +349,7 @@ function partner_login(string $username, string $password): ?string
     if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) {
         q('UPDATE partner_users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $u['id']]);
     }
-    q('UPDATE partner_users SET last_login = ? WHERE id = ?', [now(), $u['id']]);
+    q('UPDATE partner_users SET last_login = ?, fail_count = 0, locked_until = NULL WHERE id = ?', [now(), $u['id']]);
     q('DELETE FROM login_attempts WHERE ip = ?', [$ip]);
     return null;
 }

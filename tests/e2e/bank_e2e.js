@@ -77,6 +77,14 @@ const dmy = iso => iso.split('-').reverse().join('-');
   ok(st(1234) === 'open|||', '₹1,234 eight days after the order → not matched');
   ok(st(2500) === `auto||${L}|partner`, `₹2,500 IMPS with “${pname}” in the text → ✓ the partner's recharge`);
   ok(st(50000) === 'open|||', 'supplier refund → not matched');
+  // fake screenshots: Partner money “To check” shows whether the money is in the bank
+  sql(`INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_at) VALUES (${pid}, 'payment', 777, 'pending', 'BANKTEST', '${day(2)} 11:00:00')`);
+  await p.goto(U + 'partner_money.php');
+  const chk = amt => p.locator('.pm-check', { hasText: '₹' + amt }).locator('.bank-proof');
+  ok(/In the bank/.test(await chk('2,500').innerText()) && await chk('2,500').evaluate(e => e.classList.contains('found')), 'To check: the ₹2,500 matched in the bank → ✓ In the bank');
+  ok(/Not in the uploaded bank statements/.test(await chk('777').innerText()) && await chk('777').evaluate(e => e.classList.contains('missing')), 'To check: ₹777 with no bank line → ⚠ may be fake');
+  ok(/not in the uploaded bank statements/.test(await p.locator('.pm-check', { hasText: '₹777' }).locator('button[value=confirm]').getAttribute('onclick') || '')
+    && !(await p.locator('.pm-check', { hasText: '₹2,500' }).locator('button[value=confirm]').getAttribute('onclick')), '✓ Received asks “did you see it in the bank app?” only when not in the bank');
 
   // 2. Bills tab (the start page): to do = the ₹999 bills B and C and the ₹1,234 bill D; A is in the bank
   const billOf = id => sql(`SELECT id FROM bills WHERE order_id = ${id}`);

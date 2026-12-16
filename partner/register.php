@@ -28,7 +28,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif (!$jp) {
         $newId = null;
-        $errors = partner_register($_POST, $newId);
+        // robot check: a person needs more than a few seconds to fill the form that this browser opened before
+        $t = (int)($_SESSION['reg_t'] ?? 0);
+        $errors = !$t || time() - $t < 3 ? ['Please check the form and tap Create account again.'] : partner_register($_POST, $newId);
         if (!$errors && $newId) {
             $_SESSION['partner_join'] = $newId;
             $jp = partner_by_id($newId);
@@ -36,6 +38,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $step = !$jp ? 'form' : (partner_join_due($jp) ? 'pay' : 'thanks');
+if ($step === 'form' && ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_SESSION['reg_t']) || $errors)) {
+    $_SESSION['reg_t'] = $_SESSION['reg_t'] ?? time(); // when the form was first shown
+}
 $done = $step !== 'form';
 $v = fn($k) => h($done ? '' : (string)($_POST[$k] ?? ''));
 partner_head('Create an account');
@@ -107,6 +112,8 @@ partner_head('Create an account');
         <label><span>Password again</span><input name="password2" type="password" required autocomplete="new-password"></label>
       </section>
       <div class="pt-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <label class="pt-terms"><input type="checkbox" name="terms" value="1" required<?= !$done && !empty($_POST['terms']) ? ' checked' : '' ?>>
+        <span>I have read and agree to the <a href="<?= h(base_url('partner/terms.php')) ?>" target="_blank" rel="noopener">Terms &amp; Conditions</a> — including: no copyrighted logos, brand names or offensive prints.</span></label>
       <?php if ($fee > 0): ?><p class="pt-hint">Next you pay ₹<?= h(inr_number($fee)) ?> by UPI to switch your account on. It goes into your wallet for your orders.</p><?php endif; ?>
       <button class="pt-btn filled wide pt-reg-btn">Create account</button>
       <p class="pt-sub">Already have an account? <a href="<?= h(base_url('partner/index.php')) ?>">Log in</a></p>

@@ -502,3 +502,45 @@ function bank_bills_check(string $from, string $to, string $account = ''): array
     unset($r);
     return $rows;
 }
+
+/**
+ * Fake-screenshot check for a partner payment (partner_ledger row) before staff confirm it: is the money in the
+ * uploaded bank statements? Returns ['state' => found|maybe|missing|noupload, 'text' => short line for the card].
+ *   found    a bank line is linked to it, or a line carries its UTR
+ *   maybe    a credit of the same amount (±₹1) from the day before to 3 days after, not used for something else
+ *   missing  statements cover that day but no such credit — do not confirm before checking the bank app
+ *   noupload no statement uploaded up to that day yet — check the bank app yourself
+ */
+function bank_proof_check(array $l): array
+{
+    $day = substr((string)$l['created_at'], 0, 10);
+    $utr = preg_replace('/\D/', '', (string)$l['ref']);
+    $hit = q('SELECT txn_date, account FROM bank_txns WHERE ledger_id = ? LIMIT 1', [(int)$l['id']])->fetch();
+    if (!$hit && strlen($utr) >= 6) {
+        $hit = q('SELECT txn_date, account FROM bank_txns WHERE (ref LIKE ? OR particulars LIKE ?) AND ABS(amount - ?) < 1 LIMIT 1',
+            ['%' . $utr . '%', '%' . $utr . '%', (float)$l['amount']])->fetch();
+    }
+    if ($hit) {
+        return ['state' => 'found', 'text' => '✓ In the bank on ' . fmt_date($hit['txn_date']) . ($hit['account'] !== '' ? ' (' . $hit['account'] . ')' : '')];
+    }
+    $from = date('Y-m-d', strtotime($day . ' -1 day'));
+    $to = date('Y-m-d', strtotime($day . ' +3 days'));
+    $maybe = q("SELECT txn_date FROM bank_txns WHERE ABS(amount - ?) < 1 AND txn_date BETWEEN ? AND ? AND status IN ('open', 'doubt', 'auto')
+                AND order_id IS NULL AND (ledger_id IS NULL OR ledger_id = ?) LIMIT 1", [(float)$l['amount'], $from, $to, (int)$l['id']])->fetch();
+    if ($maybe) {
+        return ['state' => 'maybe', 'text' => '? A credit of the same amount came on ' . fmt_date($maybe['txn_date']) . ' — check the name in your bank app'];
+    }
+    if ((string)q('SELECT MAX(txn_date) FROM bank_txns')->fetchColumn() >= $day) {
+        return ['state' => 'missing', 'text' => '⚠ Not in the uploaded bank statements — check your bank app before you confirm (the screenshot may be fake)'];
+    }
+    return ['state' => 'noupload', 'text' => 'Bank statement for this day not uploaded yet — check your bank app before you confirm'];
+}
+
+/** The bank check of a partner payment as a small line, plus the “are you sure” for the ✓ button when it is not found. */
+function bank_proof_html(array $l): array
+{
+    $c = bank_proof_check($l);
+    $ask = $c['state'] === 'found' ? '' : ' onclick="return confirm(' . h(json_encode($c['state'] === 'maybe'
+        ? 'Did you see this money in the bank app, with their name?' : 'This payment is not in the uploaded bank statements. Did you see it in the bank app?')) . ')"';
+    return ['<span class="bank-proof ' . $c['state'] . '">' . h($c['text']) . '</span>', $ask];
+}

@@ -18,6 +18,10 @@ if (!headers_sent()) {
     header('X-LiteSpeed-Cache-Control: no-cache');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: same-origin');
+    // no other website may show the app inside a frame (click-jacking: tricking someone into tapping Approve / Pay)
+    header('X-Frame-Options: SAMEORIGIN');
+    header("Content-Security-Policy: frame-ancestors 'self'");
+    header('Permissions-Policy: geolocation=(self), camera=(self), microphone=()');
 }
 date_default_timezone_set($CONFIG['timezone'] ?? 'Asia/Kolkata');
 
@@ -124,6 +128,37 @@ function compute_due_date(string $orderDate, ?int $days = null): string
 
 // ---------------------------------------------------------------- session & auth
 
+/**
+ * The visitor's address for wrong-password and sign-up limits. Behind Cloudflare every visitor comes from a Cloudflare
+ * address, so its CF-Connecting-IP header is used — but only when the request really comes from Cloudflare (else
+ * anyone could send that header to dodge the limits).
+ */
+function client_ip(): string
+{
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    $cf = (string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '');
+    if ($cf === '' || !filter_var($cf, FILTER_VALIDATE_IP) || ($bin = @inet_pton($ip)) === false) {
+        return $ip;
+    }
+    foreach (['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18',
+        '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+        '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22', '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32',
+        '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32'] as $range) {
+        [$net, $bits] = explode('/', $range);
+        $n = inet_pton($net);
+        if (strlen($n) !== strlen($bin)) {
+            continue;
+        }
+        $bytes = intdiv((int)$bits, 8);
+        $rest = (int)$bits % 8;
+        if (substr($n, 0, $bytes) === substr($bin, 0, $bytes)
+            && ($rest === 0 || ((ord($n[$bytes]) ^ ord($bin[$bytes])) & (0xFF << (8 - $rest)) & 0xFF) === 0)) {
+            return $cf;
+        }
+    }
+    return $ip;
+}
+
 function start_session(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -228,6 +263,26 @@ function after_response(callable $fn): void
 }
 
 /**
+ * Sign-ups that never paid the joining amount are closed after 7 days (spam / fake sign-ups): marked “not approved”,
+ * their login switched off. Nothing is deleted — the row stays in Partners. Runs once a day (housekeeping).
+ */
+function partner_signup_expire(int $days = 7): int
+{
+    if ((float)setting('partner_join_fee', '1000') <= 0) {
+        return 0;
+    }
+    $ids = q("SELECT p.id FROM partners p WHERE p.approval = 'pending' AND p.created_at < ?
+              AND NOT EXISTS (SELECT 1 FROM partner_ledger l WHERE l.partner_id = p.id AND l.kind = 'payment' AND l.status <> 'rejected')",
+        [date('Y-m-d H:i:s', strtotime('-' . $days . ' days'))])->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($ids as $id) {
+        q("UPDATE partners SET approval = 'rejected', active = 0, signup_note = CONCAT(IFNULL(signup_note, ''), ?), updated_at = ? WHERE id = ?",
+            ["\n— closed " . date('Y-m-d') . ': joining amount not paid in ' . $days . ' days', now(), $id]);
+        q('UPDATE partner_users SET active = 0 WHERE partner_id = ?', [$id]);
+    }
+    return count($ids);
+}
+
+/**
  * Partner payment screenshots are deleted from the server 30 days after they were sent, to keep space free. A payment
  * still waiting to be checked keeps its screenshot; the 30 days then count from the check. The payment itself stays,
  * with a note. Runs once a day (housekeeping). Returns how many screenshots were removed.
@@ -303,6 +358,7 @@ function housekeeping(): void
         }
         q('DELETE FROM login_attempts WHERE created_at < ?', [date('Y-m-d H:i:s', strtotime('-1 day'))]);
         partner_proof_cleanup(); // partner payment screenshots older than 30 days (space on the server)
+        partner_signup_expire(); // sign-ups that did not pay the joining amount in 7 days
     } catch (Throwable $e) {
         error_log('Looma housekeeping: ' . $e->getMessage());
     }

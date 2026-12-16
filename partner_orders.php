@@ -4,6 +4,7 @@ require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/shopify.php';
 require __DIR__ . '/inc/partner_money.php';
 require __DIR__ . '/inc/partner_stock.php';
+require_once __DIR__ . '/inc/bank.php';
 
 require_login();
 if (!cap('create') && !cap('partners')) {
@@ -237,10 +238,11 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
       $payQ = $payCache[$r['partner_id']] ??= q("SELECT * FROM partner_ledger WHERE partner_id = ? AND kind = 'payment' AND status = 'pending' ORDER BY id", [$r['partner_id']])->fetchAll();
       foreach ($payQ as $pl): ?>
         <div class="po-pay"><span>💳 <b>Payment sent ₹<?= h(inr_number((float)$pl['amount'], 2)) ?></b> · <?= h(fmt_date($pl['created_at'], true)) ?><?= (int)$pl['partner_order_id'] === (int)$r['id'] ? ' · for this order' : '' ?><?= $pl['ref'] !== '' ? ' · UTR ' . h($pl['ref']) : '' ?></span>
+          <?php [$bp, $bpAsk] = bank_proof_html($pl); ?><?= $bp ?>
           <?php if ($pl['proof'] !== ''): ?><a href="image.php?f=<?= h(urlencode($pl['proof'])) ?>" target="_blank" rel="noopener"><img class="pm-proof" src="image.php?f=<?= h(urlencode(thumb_path($pl['proof']))) ?>" alt="Payment screenshot"></a><?php endif; ?>
           <?php if (cap('billing') || cap('partners')): ?>
           <form method="post" action="partner_money.php" class="inline-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$pl['id'] ?>"><input type="hidden" name="back" value="partner_orders.php?tab=new#po<?= (int)$r['id'] ?>">
-            <button class="btn small primary" name="action" value="confirm">✓ Received</button><button class="btn small ghost" name="action" value="reject" onclick="return confirm('Not received?')">Not received</button></form>
+            <button class="btn small primary" name="action" value="confirm"<?= $bpAsk ?>>✓ Received</button><button class="btn small ghost" name="action" value="reject" onclick="return confirm('Not received?')">Not received</button></form>
           <?php endif; ?></div>
       <?php endforeach; ?>
     <?php endif; ?>

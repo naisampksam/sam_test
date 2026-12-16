@@ -3,6 +3,7 @@
 // them (tick, or upload the courier's remittance report), and each partner's statement.
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/partner_money.php';
+require_once __DIR__ . '/inc/bank.php';
 
 require_login();
 if (!cap('billing') && !cap('partners')) {
@@ -72,12 +73,13 @@ require __DIR__ . '/inc/header.php';
           <span class="small muted"><?= $l['kind'] === 'payment' ? 'says they paid' : 'asks for a payout of' ?></span></div>
         <div class="pm-checkamt">₹<?= h(inr_number((float)$l['amount'], 2)) ?></div>
         <div class="small muted"><?= h(fmt_date($l['created_at'], true)) ?><?= $forRef !== '' ? ' · for order ' . h($forRef) : '' ?><?= $l['ref'] !== '' ? ' · UTR <b>' . h($l['ref']) . '</b>' : '' ?><?= $l['note'] !== '' ? ' · ' . h($l['note']) : '' ?></div>
+        <?php [$bp, $bpAsk] = $l['kind'] === 'payment' ? bank_proof_html($l) : ['', '']; ?><?= $bp ?>
         <?php if ($l['kind'] === 'payout'): ?>
           <div class="pm-paybank"><?= $bank ? '🏦 Send to <b>' . h(partner_bank_text($bank, true)) . '</b> <button type="button" class="btn small ghost" data-copy="' . h(partner_bank_text($bank, true)) . '">Copy</button>' : '<span class="err-text">No bank account saved yet</span>' ?></div>
         <?php endif; ?>
         <form method="post" class="inline-form pm-checkacts"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$l['id'] ?>">
           <?php if ($l['kind'] === 'payment'): ?>
-            <button class="btn primary" name="action" value="confirm">✓ Received</button><button class="btn ghost" name="action" value="reject" onclick="return confirm('Not received? The partner is told.')">✗ Not received</button>
+            <button class="btn primary" name="action" value="confirm"<?= $bpAsk ?>>✓ Received</button><button class="btn ghost" name="action" value="reject" onclick="return confirm('Not received? The partner is told.')">✗ Not received</button>
           <?php else: ?>
             <input name="ref" placeholder="UTR of your transfer" maxlength="100"><button class="btn primary" name="action" value="paid">✓ Paid</button><button class="btn ghost" name="action" value="reject_payout">Turn down</button>
           <?php endif; ?></form>

@@ -1993,3 +1993,8 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
 .bank-part:first-of-type { border-top: 0; padding-top: 0; }
 .bank-part-head { font-size: .9rem; }
 .bank-warn { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--warn-bg, #fef3c7); color: var(--warn, #92400e); font-size: .88rem; }
+/* bank check of a partner payment (fake screenshots) */
+.bank-proof { display: inline-block; margin: 4px 0; font-size: .82rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #eef1f5; color: #4a5565; }
+.bank-proof.found { background: #e3f6ea; color: #15753c; }
+.bank-proof.maybe { background: #fff4d6; color: #8a5a00; }
+.bank-proof.missing { background: #fde8e8; color: #b42318; }

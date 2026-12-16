@@ -1231,3 +1231,14 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt .pt-join-ref { display: grid; gap: 6px; margin: 10px 0; font-weight: 600; font-size: 14px; }
 .pt .pt-join-ref small { font-weight: 400; color: var(--muted); }
 .pt .pt-join-ref input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--pt-line); font: inherit; font-weight: 400; background: var(--surface); }
+/* Terms & Conditions page and the “I agree” tick on sign-up */
+.pt-guide details ul { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; color: var(--text-2); line-height: 1.5; }
+.pt-terms-date { margin: -4px 0 12px; }
+.pt-terms { display: flex; gap: 10px; align-items: flex-start; margin: 14px 2px 6px; font-size: .92rem; line-height: 1.45; color: var(--text); cursor: pointer; }
+.pt-terms input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); }
+.pt-terms a { font-weight: 600; }
+/* create product: what may not be printed */
+.pt-rules { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: #fff4e5; color: #7a4a00; font-size: .9rem; line-height: 1.45; border: 1px solid #f3d19c; }
+.pt-rules a { color: inherit; font-weight: 600; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pt-rules { background: #3a2a10; color: #f5d9a8; border-color: #6b4c1c; } }
+:root[data-theme="dark"] .pt-rules { background: #3a2a10; color: #f5d9a8; border-color: #6b4c1c; }

@@ -45,6 +45,7 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
 
   // 2. creating a product: the price shows and follows the print size
   await t.goto(U + 'partner/designs.php?new=1');
+  ok(/Do not add copyrighted logos or offensive prints/.test(await t.locator('#pdRules').innerText()) && /terms\.php/.test(await t.locator('#pdRules a').getAttribute('href')), 'create product: “Do not add copyrighted logos or offensive prints” with the Terms link');
   await t.selectOption('#pdTshirt', `${gsm}|${prod}`);
   await t.selectOption('[data-pf]', 'A3'); await t.selectOption('[data-pb]', 'none');
   const gst = 1 + (+sql("SELECT IFNULL((SELECT v FROM settings WHERE k = 'inv_default_gst'), 5)")) / 100;

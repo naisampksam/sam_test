@@ -661,6 +661,12 @@ function migrate(PDO $pdo): void
         // the courier label a partner booked themselves (PDF or picture in uploads/)
         ['partner_orders', 'label_file', "VARCHAR(100) NOT NULL DEFAULT '' AFTER courier"],
         ['partners', 'signup_note', 'TEXT NULL AFTER notes'],
+        // when the partner ticked “I agree” to the Terms & Conditions (and which version)
+        ['partners', 'terms_at', 'DATETIME NULL AFTER signup_note'],
+        ['partners', 'terms_ver', "VARCHAR(20) NOT NULL DEFAULT '' AFTER terms_at"],
+        // wrong passwords in a row on one partner login → locked for 15 minutes (password guessing)
+        ['partner_users', 'fail_count', 'INT NOT NULL DEFAULT 0'],
+        ['partner_users', 'locked_until', 'DATETIME NULL'],
         ['tasks', 'needs_review', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER priority'],
         ['orders', 'photo_sent_at', 'DATETIME NULL AFTER proof_needed'],
         ['orders', 'photo_sent_by', 'INT NULL AFTER photo_sent_at'],

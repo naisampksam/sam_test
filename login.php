@@ -3,7 +3,7 @@ require __DIR__ . '/inc/bootstrap.php';
 
 start_session();
 $error = '';
-$ip = $_SERVER['REMOTE_ADDR'] ?? '';
+$ip = client_ip();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             q('DELETE FROM login_attempts WHERE ip = ?', [$ip]);
             $next = (string)($_GET['next'] ?? '');
             // Only allow local paths as the post-login destination.
-            redirect(preg_match('~^/(?!/)~', $next) ? $next : 'index.php');
+            redirect(preg_match('~^/(?![/\\\\])[^\\\\\s]*$~', $next) ? $next : 'index.php'); // not //evil.com or /\\evil.com
         }
         q('INSERT INTO login_attempts (ip, created_at) VALUES (?, ?)', [$ip, now()]);
         $error = 'Wrong username or password.';
