@@ -87,12 +87,12 @@ function bank_order_candidates(string $from, string $to): array
     foreach ($rows as $r) {
         $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'cust' => (string)$r['cust'], 'amount' => (float)$r['total'], 'date' => $r['d'], 'name' => trim((string)$r['name']), 'what' => 'bill'];
     }
-    $pays = q("SELECT p.amount, p.paid_on, b.id bill_id, b.number, b.order_id, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name
+    $pays = q("SELECT p.amount, p.paid_on, DATE(p.created_at) added, b.id bill_id, b.number, b.order_id, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name
         FROM bill_payments p JOIN bills b ON b.id = p.bill_id LEFT JOIN orders o ON o.id = b.order_id
-        WHERE p.mode NOT IN ('Cash', 'COD') AND p.paid_on BETWEEN ? AND ? AND b.status = 'final' AND (o.id IS NULL OR o.deleted_at IS NULL)
-          AND NOT EXISTS (SELECT 1 FROM bank_bill_marks m WHERE m.bill_id = b.id)", [$from, $to])->fetchAll();
+        WHERE p.mode NOT IN ('Cash', 'COD') AND (p.paid_on BETWEEN ? AND ? OR DATE(p.created_at) BETWEEN ? AND ?) AND b.status = 'final' AND (o.id IS NULL OR o.deleted_at IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM bank_bill_marks m WHERE m.bill_id = b.id)", [$from, $to, $from, $to])->fetchAll();
     foreach ($pays as $r) {
-        $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'cust' => (string)$r['cust'], 'amount' => (float)$r['amount'], 'date' => $r['paid_on'],
+        $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'cust' => (string)$r['cust'], 'amount' => (float)$r['amount'], 'date' => $r['paid_on'], 'date2' => $r['added'],
             'name' => trim((string)$r['name']), 'what' => 'payment'];
     }
     return $out;
@@ -135,9 +135,25 @@ function bank_match_all(): void
         return;
     }
     $from = date('Y-m-d', strtotime(min(array_column($txns, 'txn_date')) . ' -7 days'));
-    $to = date('Y-m-d', strtotime(max(array_column($txns, 'txn_date')) . ' +3 days'));
+    $to = date('Y-m-d', strtotime(max(array_column($txns, 'txn_date')) . ' +' . BANK_PAY_BEFORE . ' days')); // a payment may be typed in up to 2 weeks after the money came
     // already used by a person's match (or a match outside this run)
-    $usedOrders = array_flip(array_map('intval', q("SELECT bill_id FROM bank_txns WHERE bill_id IS NOT NULL AND matched_by IS NOT NULL AND status IN ('done', 'doubt')")->fetchAll(PDO::FETCH_COLUMN))); // bills already taken
+    // what each bill already has from a person's tick (a bill can be paid in parts: one bank line per payment)
+    $taken = [];
+    foreach (q("SELECT bill_id, amount FROM bank_txns WHERE bill_id IS NOT NULL AND matched_by IS NOT NULL AND status IN ('done', 'doubt')")->fetchAll() as $x) {
+        $taken[(int)$x['bill_id']][] = (float)$x['amount'];
+    }
+    $isTaken = function (array $c) use (&$taken): bool {
+        $have = $taken[$c['bill_id']] ?? [];
+        if ($c['what'] === 'bill') {
+            return (bool)$have; // part of it already found: the whole total is not looked for again
+        }
+        foreach ($have as $a) {
+            if (bank_amount_ok($a, $c['amount'])) {
+                return true; // this payment's line is already there
+            }
+        }
+        return false;
+    };
     $usedLedger = array_flip(array_map('intval', q("SELECT ledger_id FROM bank_txns WHERE ledger_id IS NOT NULL AND matched_by IS NOT NULL AND status IN ('done', 'doubt')")->fetchAll(PDO::FETCH_COLUMN)));
     $orders = bank_order_candidates($from, $to);
     $partners = bank_partner_candidates($from, $to);
@@ -165,11 +181,17 @@ function bank_match_all(): void
             // order: amount + order made the same day or the day before the credit
             $oc = [];
             foreach ($orders as $c) {
-                if (isset($usedOrders[$c['bill_id']]) || !bank_amount_ok($amt, $c['amount'])) {
+                if (!bank_amount_ok($amt, $c['amount']) || $isTaken($c)) {
                     continue;
                 }
                 $d = bank_days($c['date'], $t['txn_date']);
-                if ($d >= -1 && $d <= 4) {
+                if (!empty($c['date2'])) { // a payment: the day it was paid or the day it was added in the ERP, whichever is nearer
+                    $d2 = bank_days($c['date2'], $t['txn_date']);
+                    $d = abs($d2) < abs($d) ? $d2 : $d;
+                }
+                $pay = $c['what'] === 'payment';
+                if ($pay ? $d >= -BANK_PAY_BEFORE && $d <= BANK_PAY_AFTER : $d >= -1 && $d <= 4) { // d = credit day − candidate day (negative: the money came before it was typed)
+                    $c['good'] = $pay ? abs($d) <= 2 : ($d === 0 || $d === 1);
                     $oc[$c['bill_id']] = ($oc[$c['bill_id']] ?? null) && abs($oc[$c['bill_id']]['d']) <= abs($d) ? $oc[$c['bill_id']] : $c + ['d' => $d, 'good' => $d === 0 || $d === 1];
                 }
             }
@@ -179,7 +201,7 @@ function bank_match_all(): void
             if (count($good) === 1) {
                 $c = $good[0];
                 $set = ['status' => 'auto', 'kind' => 'order', 'order_id' => $c['order_id'], 'bill_id' => $c['bill_id'], 'ledger_id' => null, 'note' => ''];
-                $usedOrders[$c['bill_id']] = 1;
+                $taken[$c['bill_id']][] = $amt;
             } elseif ($oc) {
                 $c = $oc[0];
                 $why = count($good) > 1 ? count($good) . ' bills with this amount that day — check which' : 'bill date ' . ($c['d'] < 0 ? 'after' : $c['d'] . ' days before') . ' the credit';
@@ -229,9 +251,7 @@ function bank_decide(int $id, string $what, string $value = ''): ?string
             }
             q("UPDATE bank_txns SET status = 'done', kind = 'order', order_id = ?, bill_id = ?, ledger_id = NULL, note = '', matched_by = ?, matched_at = ? WHERE id = ?",
                 [$b['order_id'], $b['id'], $me, now(), $id]);
-            // another line that was only a guess for this bill goes back to be matched again
-            q("UPDATE bank_txns SET status = 'open', kind = '', order_id = NULL, bill_id = NULL, note = '', matched_at = NULL WHERE bill_id = ? AND id <> ? AND matched_by IS NULL", [$b['id'], $id]);
-            bank_match_all();
+            bank_match_all(); // the app's other guesses are looked at again (a bill paid in parts keeps its other lines)
             return null;
         case 'partner':
             $l = q("SELECT l.id, p.name FROM partner_ledger l JOIN partners p ON p.id = l.partner_id WHERE l.id = ? AND l.kind = 'payment'", [(int)$value])->fetch();
@@ -328,18 +348,26 @@ function bank_bill_mark(int $billId, string $note): ?string
     return null;
 }
 
+/** How far a bank line may be from a payment typed in the ERP: up to 2 weeks before it (paid first, typed later), a week after. */
+const BANK_PAY_BEFORE = 14;
+const BANK_PAY_AFTER = 7;
+
 /**
- * The bills of a period that should have money in the bank (final, not of a COD order or a partner order), newest
- * first, each with: 'in' (bank lines that paid it), 'mark' (paid another way), 'sugg' (bank lines that could be it:
- * not ticked yet, amount within ₹1, from the day before the bill to 7 days after; the app's guess first), 'near'
- * (other free bank lines around it, nearest amount first) and 'st' = in · other · check · none.
+ * The bills of a period that should have money in the bank (final, not of a COD order or a partner order). A bill's
+ * day is its LAST payment typed in the ERP (or the order / bill date when none), newest first. A bill can be paid in
+ * parts (split payments); each bill has 'parts', one per payment typed in the ERP, plus the rest of the bill:
+ *   ['label', 'amount', 'cash' (cash never reaches the bank), 'line' (the bank line that paid it), 'sugg' (free bank
+ *    lines of that amount ±₹1, from 2 weeks before to a week after its day; the app's guess first)]
+ * and 'found' (money accounted for), 'left', 'near' (other free lines, nearest amount to what is left first),
+ * 'mark' (paid another way) and 'st' = in · other · check · part · none.
  */
 function bank_bills_check(string $from, string $to, string $account = ''): array
 {
-    $rows = q("SELECT b.id, b.number, b.bill_date, b.order_id, b.total, b.paid, COALESCE(DATE(o.created_at), b.bill_date) d, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust,
-            COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name, o.payment_type, m.note mark
+    $key = "COALESCE((SELECT MAX(bp.paid_on) FROM bill_payments bp WHERE bp.bill_id = b.id), DATE(o.created_at), b.bill_date)";
+    $rows = q("SELECT b.id, b.number, b.bill_date, b.order_id, b.total, b.paid, $key d, COALESCE(DATE(o.created_at), b.bill_date) made,
+            COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name, o.payment_type, m.note mark
         FROM bills b LEFT JOIN orders o ON o.id = b.order_id LEFT JOIN bank_bill_marks m ON m.bill_id = b.id
-        WHERE b.status = 'final' AND b.converted_to IS NULL AND COALESCE(DATE(o.created_at), b.bill_date) BETWEEN ? AND ?
+        WHERE b.status = 'final' AND b.converted_to IS NULL AND $key BETWEEN ? AND ?
           AND (b.order_id IS NULL OR (o.id IS NOT NULL AND o.deleted_at IS NULL AND IFNULL(o.payment_type, '') <> 'cod'
                AND NOT EXISTS (SELECT 1 FROM partner_orders po WHERE po.order_id = o.id)))
         ORDER BY d DESC, b.id DESC", [$from, $to])->fetchAll();
@@ -347,7 +375,7 @@ function bank_bills_check(string $from, string $to, string $account = ''): array
         return [];
     }
     $ids = implode(',', array_map(fn($r) => (int)$r['id'], $rows));
-    $in = $guess = [];
+    $in = $guess = $pays = [];
     foreach (q("SELECT * FROM bank_txns WHERE bill_id IN ($ids) AND status IN ('auto', 'done', 'doubt') ORDER BY txn_date, id")->fetchAll() as $t) {
         if (in_array($t['status'], BANK_MATCHED, true)) {
             $in[(int)$t['bill_id']][] = $t;
@@ -355,37 +383,102 @@ function bank_bills_check(string $from, string $to, string $account = ''): array
             $guess[(int)$t['bill_id']][] = $t;
         }
     }
+    foreach (q("SELECT id, bill_id, amount, mode, paid_on, DATE(created_at) added FROM bill_payments WHERE bill_id IN ($ids) ORDER BY paid_on, id")->fetchAll() as $p) {
+        $pays[(int)$p['bill_id']][] = $p;
+    }
     $acc = $account !== '' ? ' AND account = ?' : '';
     $free = q("SELECT * FROM bank_txns WHERE (status = 'open' OR (status = 'doubt' AND matched_by IS NULL)) AND kind <> 'partner' AND txn_date BETWEEN ? AND ?$acc ORDER BY txn_date, id",
-        array_merge([date('Y-m-d', strtotime($from . ' -2 days')), date('Y-m-d', strtotime($to . ' +12 days'))], $account !== '' ? [$account] : []))->fetchAll();
+        array_merge([date('Y-m-d', strtotime($from . ' -' . (BANK_PAY_BEFORE + 31) . ' days')), date('Y-m-d', strtotime($to . ' +' . (BANK_PAY_AFTER + 5) . ' days'))], $account !== '' ? [$account] : []))->fetchAll();
+    $fits = function (array $t, float $amount, array $days): ?int { // days from the nearest of the part's days, or null
+        if (!bank_amount_ok((float)$t['amount'], $amount)) {
+            return null;
+        }
+        $best = null;
+        foreach ($days as $d) {
+            $dd = bank_days($d, $t['txn_date']);
+            if ($dd >= -BANK_PAY_BEFORE && $dd <= BANK_PAY_AFTER && ($best === null || abs($dd) < abs($best))) {
+                $best = $dd;
+            }
+        }
+        return $best;
+    };
     foreach ($rows as &$r) {
         $bid = (int)$r['id'];
-        $r['in'] = $in[$bid] ?? [];
-        $sugg = $guess[$bid] ?? [];
-        $seen = array_flip(array_map(fn($t) => (int)$t['id'], $sugg));
-        $near = [];
-        foreach ($free as $t) {
-            if (isset($seen[(int)$t['id']])) {
+        $total = (float)$r['total'];
+        $lines = $in[$bid] ?? [];
+        $parts = [];
+        $typed = 0.0;
+        foreach ($pays[$bid] ?? [] as $p) {
+            $typed += (float)$p['amount'];
+            $cash = in_array($p['mode'], ['Cash', 'COD'], true);
+            $parts[] = ['label' => $p['mode'] . ' · paid ' . fmt_date($p['paid_on']) . ($p['added'] !== $p['paid_on'] ? ' · added ' . fmt_date($p['added']) : ''),
+                'amount' => (float)$p['amount'], 'cash' => $cash, 'days' => array_values(array_unique([$p['paid_on'], $p['added']])), 'line' => null, 'sugg' => []];
+        }
+        if ($total - $typed >= 1) {
+            $parts[] = ['label' => $typed > 0 ? 'Rest of the bill (not typed as paid)' : 'Bill total', 'amount' => round($total - $typed, 2), 'cash' => false,
+                'days' => array_values(array_unique([$r['made'], $r['d']])), 'line' => null, 'sugg' => [], 'rest' => true];
+        }
+        // the bank lines ticked for the bill go to the part of the same amount; any other one is shown on its own
+        foreach ($lines as $t) {
+            $k = null;
+            foreach ($parts as $i => $pt) {
+                if (!$pt['cash'] && !$pt['line'] && bank_amount_ok((float)$t['amount'], $pt['amount'])) {
+                    $k = $i;
+                    break;
+                }
+            }
+            if ($k === null) {
+                $parts[] = ['label' => 'Bank line', 'amount' => (float)$t['amount'], 'cash' => false, 'days' => [], 'line' => $t, 'sugg' => [], 'extra' => true];
+            } else {
+                $parts[$k]['line'] = $t;
+            }
+        }
+        $found = 0.0;
+        foreach ($parts as $pt) {
+            $found += $pt['cash'] ? $pt['amount'] : ($pt['line'] ? (float)$pt['line']['amount'] : 0);
+        }
+        $r['found'] = round($found, 2);
+        $r['left'] = max(0.0, round($total - $found, 2));
+        $open = $r['left'] >= 1;
+        // what each part still waiting could be: the app's guess, then free lines that fit
+        $any = false;
+        foreach ($parts as &$pt) {
+            if ($pt['cash'] || $pt['line'] || !$open) {
                 continue;
             }
-            $days = bank_days($r['d'], $t['txn_date']);
-            if (bank_amount_ok((float)$t['amount'], (float)$r['total']) && $days >= -1 && $days <= 7) {
-                $sugg[] = $t + ['days' => $days, 'hit' => bank_name_hit((string)$r['name'], $t['particulars'])];
-            } elseif ($days >= -2 && $days <= 10) {
-                $near[] = $t;
+            foreach (array_merge($guess[$bid] ?? [], $free) as $t) {
+                $dd = $fits($t, $pt['amount'], $pt['days']);
+                if ($dd === null && !((int)($t['bill_id'] ?? 0) === $bid && $t['status'] === 'doubt' && bank_amount_ok((float)$t['amount'], $pt['amount']))) {
+                    continue;
+                }
+                $pt['sugg'][(int)$t['id']] = $t + ['days' => $dd ?? 0, 'hit' => bank_name_hit((string)$r['name'], $t['particulars']), 'guess' => (int)($t['bill_id'] ?? 0) === $bid && $t['status'] === 'doubt'];
             }
+            $pt['sugg'] = array_values($pt['sugg']);
+            usort($pt['sugg'], fn($a, $b) => $b['guess'] <=> $a['guess'] ?: $b['hit'] <=> $a['hit'] ?: abs($a['days']) <=> abs($b['days']));
+            $pt['sugg'] = array_slice($pt['sugg'], 0, 4);
+            $any = $any || $pt['sugg'];
         }
-        foreach ($sugg as &$x) {
-            $x['days'] = $x['days'] ?? bank_days($r['d'], $x['txn_date']);
-            $x['hit'] = bank_name_hit((string)$r['name'], $x['particulars']);
+        unset($pt);
+        $near = [];
+        if ($open) {
+            $inSugg = [];
+            foreach ($parts as $pt) {
+                foreach ($pt['sugg'] as $t) {
+                    $inSugg[(int)$t['id']] = 1;
+                }
+            }
+            foreach ($free as $t) {
+                $dn = bank_days($r['d'], $t['txn_date']);
+                if (!isset($inSugg[(int)$t['id']]) && $dn >= -BANK_PAY_BEFORE - 7 && $dn <= BANK_PAY_AFTER + 3) {
+                    $near[] = $t;
+                }
+            }
+            usort($near, fn($a, $b) => abs($a['amount'] - $r['left']) <=> abs($b['amount'] - $r['left']) ?: abs(bank_days($r['d'], $a['txn_date'])) <=> abs(bank_days($r['d'], $b['txn_date'])));
         }
-        unset($x);
-        usort($sugg, fn($a, $b) => ($b['status'] === 'doubt' && (int)$b['bill_id'] === $bid) <=> ($a['status'] === 'doubt' && (int)$a['bill_id'] === $bid)
-            ?: !empty($b['hit']) <=> !empty($a['hit']) ?: abs($a['days'] ?? 0) <=> abs($b['days'] ?? 0));
-        usort($near, fn($a, $b) => abs($a['amount'] - $r['total']) <=> abs($b['amount'] - $r['total']));
-        $r['sugg'] = array_slice($sugg, 0, 4);
-        $r['near'] = array_slice($near, 0, 8);
-        $r['st'] = $r['in'] ? 'in' : ($r['mark'] !== null ? 'other' : ($r['sugg'] ? 'check' : 'none'));
+        $r['parts'] = $parts;
+        $r['near'] = array_slice($near, 0, 10);
+        $r['split'] = count(array_filter($parts, fn($pt) => empty($pt['rest']) || count($parts) > 1)) > 1;
+        $r['st'] = !$open && $r['found'] > 0 ? 'in' : ($r['mark'] !== null ? 'other' : ($any ? 'check' : ($r['found'] > 0 ? 'part' : 'none')));
     }
     unset($r);
     return $rows;

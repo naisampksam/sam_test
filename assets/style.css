@@ -1989,3 +1989,6 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
 .bank-way select, .bank-way input { max-width: 200px; }
 @media (max-width: 760px) { .bank-bill { grid-template-columns: 1fr; } }
 .bank-cust { display: inline-block; font-size: .78rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--surface-3, #eef2f7); color: var(--text, #111); letter-spacing: .2px; }
+.bank-part { border-top: 1px dashed var(--border, #e5e7eb); padding-top: 6px; display: grid; gap: 4px; }
+.bank-part:first-of-type { border-top: 0; padding-top: 0; }
+.bank-part-head { font-size: .9rem; }

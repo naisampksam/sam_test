@@ -18,7 +18,7 @@ const dmy = iso => iso.split('-').reverse().join('-');
 (async () => {
   // clean up earlier runs
   sql("DELETE FROM bank_txns WHERE account LIKE 'Test%'; DELETE FROM bank_imports WHERE account LIKE 'Test%'");
-  for (const id of sql("SELECT id FROM orders WHERE customer_name LIKE 'BANKTEST%'").split('\n').filter(Boolean)) sql(`DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
+  for (const id of sql("SELECT id FROM orders WHERE customer_name LIKE 'BANKTEST%'").split('\n').filter(Boolean)) sql(`DELETE FROM bill_payments WHERE bill_id IN (SELECT id FROM bills WHERE order_id = ${id}); DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
   sql("DELETE FROM partner_ledger WHERE note = 'BANKTEST'");
   execSync(`php -r 'require "${__dirname}/../../inc/bootstrap.php"; ensure_schema();'`); // the newest tables
   sql("DELETE m FROM bank_bill_marks m JOIN bills b ON b.id = m.bill_id WHERE b.number LIKE 'BT-%'");
@@ -30,6 +30,10 @@ const dmy = iso => iso.split('-').reverse().join('-');
     return id;
   };
   const A = mk('BANKTEST A', 542.20, day(3)), B = mk('BANKTEST B', 999, day(5)), C = mk('BANKTEST C', 999, day(5)), D = mk('BANKTEST D', 1234, day(10));
+  // E: ₹2,000 paid in two parts typed in the ERP — ₹500 (UPI, 12 days ago) and ₹1,500 (UPI, paid 2 days ago, typed yesterday)
+  const E = mk('BANKTEST E', 2000, day(14));
+  const billE = sql(`SELECT id FROM bills WHERE order_id = ${E}`);
+  sql(`INSERT INTO bill_payments (bill_id, amount, mode, paid_on, note, created_at) VALUES (${billE}, 500, 'UPI', '${day(12)}', '', '${day(12)} 10:00:00'), (${billE}, 1500, 'UPI', '${day(2)}', '', '${day(1)} 18:00:00')`);
   const noOf = id => execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; echo order_no(${id});'`).toString();
   const pid = sql("SELECT id FROM partners WHERE code = 'PTEST1'"), pname = sql(`SELECT name FROM partners WHERE id = ${pid}`);
   sql(`INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_at) VALUES (${pid}, 'payment', 2500, 'pending', 'BANKTEST', '${day(1)} 10:00:00')`);
@@ -41,6 +45,8 @@ const dmy = iso => iso.split('-').reverse().join('-');
     `${dmy(day(2))},MB FTB/633333333333/LATE PAYER/,,,1234.00,12775.00`,
     `${dmy(day(1))},FT IMPS/IFI/644444444444/${pname.toUpperCase()} LLP/null,,,2500.00,15275.00`,
     `${dmy(day(1))},NEFT REFUND FROM SUPPLIER,,,50000.00,65275.00`,
+    `${dmy(day(13))},UPI IN/655555555555/esplit@okaxis/5699,,,500.00,65775.00`,
+    `${dmy(day(9))},UPI IN/666666666666/esplit@okaxis/5699,,,1500.00,67275.00`,
     `${dmy(day(1))},NFT/FBBT555 FABRIC SUPPLIER,,20000.00,,45275.00`].join('\n');
   fs.writeFileSync(SH + 'bank-test.csv', csv);
 
@@ -55,10 +61,13 @@ const dmy = iso => iso.split('-').reverse().join('-');
   if (!(await p.locator('#upload').evaluate(d => d.open))) await p.click('#upload summary');
   await p.setInputFiles('#bankFile', SH + 'bank-test.csv');
   await p.waitForSelector('#bankSave:not([hidden])', { timeout: 20000 });
-  ok(/6 lines read — 5 money in/.test(await p.locator('#bankMsg').innerText()) && await p.locator('#bankPrev tbody tr').count() === 5, 'statement read in the browser: 6 lines, 5 money in (money out not saved) — ' + await p.locator('#bankMsg').innerText());
+  ok(/8 lines read — 7 money in/.test(await p.locator('#bankMsg').innerText()) && await p.locator('#bankPrev tbody tr').count() === 7, 'statement read in the browser: 8 lines, 7 money in (money out not saved) — ' + await p.locator('#bankMsg').innerText());
   await p.fill('#bankAcct', 'TestBank ••0001');
   await Promise.all([p.waitForNavigation(), p.click('#bankSave button.primary')]);
-  ok(/5 money-in lines saved\. Matched: 2 ✓, 1 to check, 2 not matched/.test(await p.locator('.alert').first().innerText()), 'saved and matched: ' + await p.locator('.alert').first().innerText());
+  ok(/7 money-in lines saved\. Matched: 3 ✓, 2 to check, 2 not matched/.test(await p.locator('.alert').first().innerText()), 'saved and matched: ' + await p.locator('.alert').first().innerText());
+  ok(/^auto\|/.test(sql(`SELECT CONCAT_WS('|', status, bill_id) FROM bank_txns WHERE account = 'TestBank ••0001' AND amount = 500`)) && sql(`SELECT bill_id FROM bank_txns WHERE account = 'TestBank ••0001' AND amount = 500`) === billE,
+    'split payment: the ₹500 line (a day before it was typed) → ✓ bill E');
+  ok(sql(`SELECT CONCAT_WS('|', status, bill_id) FROM bank_txns WHERE account = 'TestBank ••0001' AND amount = 1500`) === `doubt|${billE}`, 'split payment: the ₹1,500 line came a week before it was typed → ? guessed for bill E');
   const st = amt => sql(`SELECT CONCAT_WS('|', status, IFNULL(order_id, ''), IFNULL(ledger_id, ''), kind) FROM bank_txns WHERE account = 'TestBank ••0001' AND amount = ${amt}`);
   ok(st(542) === `auto|${A}||order`, `₹542 (bill ₹542.20, order 3 days ago) → ✓ matched to ${noOf(A)}`);
   ok(/^doubt\|(\d+)\|\|order$/.test(st(999)) && [B, C].includes(st(999).split('|')[1]), '₹999 with two ₹999 orders that day → ? doubt, one of them suggested');
@@ -93,6 +102,14 @@ const dmy = iso => iso.split('-').reverse().join('-');
   await p.goto(U + 'bank.php');
   await Promise.all([p.waitForNavigation(), card(A).locator('.bank-cand button').first().click()]);
   ok(st(542) === `done|${A}||order`, 'ticked again on bill A');
+  // E: split payment shown part by part, by its last payment date; tick the ₹1,500 line
+  ok(/2 payments typed in the ERP/.test(await card(E).innerText()) && /₹500\.00 of ₹2,000\.00 found/.test(await card(E).innerText()) && /last paid/.test(await card(E).innerText()),
+    'bill E: “2 payments typed in the ERP · ₹500 of ₹2,000 found”, dated by its last payment');
+  ok(/7 days before/.test(await card(E).locator('.bank-cand').first().innerText()), 'bill E: the ₹1,500 line offered (7 days before the payment was typed)');
+  await Promise.all([p.waitForNavigation(), card(E).locator('.bank-cand button').first().click()]);
+  ok(sql(`SELECT GROUP_CONCAT(status ORDER BY amount) FROM bank_txns WHERE bill_id = ${billE}`) === 'auto,done' && await card(E).count() === 0, 'bill E: both parts in the bank → off the to-do list');
+  await p.goto(U + 'bank.php?tab=bills&bf=in');
+  ok(/In the bank[\s\S]*500[\s\S]*In the bank[\s\S]*1,500/i.test(await card(E).innerText()), 'bill E (In the bank): each part with its own bank line');
   // search
   await p.goto(U + 'bank.php?tab=bills&bf=all');
   await p.fill('[data-bank-find]', 'BANKTEST D');
@@ -116,7 +133,7 @@ const dmy = iso => iso.split('-').reverse().join('-');
   await p.setInputFiles('#bankFile', SH + 'bank-test.csv'); await p.waitForSelector('#bankSave:not([hidden])');
   await p.fill('#bankAcct', 'TestBank ••0001');
   await Promise.all([p.waitForNavigation(), p.click('#bankSave button.primary')]);
-  ok(/0 money-in lines saved \(5 already there\)/.test(await p.locator('.alert').first().innerText()) && sql("SELECT COUNT(*) FROM bank_txns WHERE account = 'TestBank ••0001'") === '5', 'same statement again: “already there”, nothing doubled');
+  ok(/0 money-in lines saved \(7 already there\)/.test(await p.locator('.alert').first().innerText()) && sql("SELECT COUNT(*) FROM bank_txns WHERE account = 'TestBank ••0001'") === '7', 'same statement again: “already there”, nothing doubled');
 
   // 6. a password-protected PDF statement (another bank's layout)
   let hasQpdf = true; try { execSync('qpdf --version'); } catch (e) { hasQpdf = false; }
@@ -159,7 +176,7 @@ const dmy = iso => iso.split('-').reverse().join('-');
   // tidy up
   sql("DELETE FROM users WHERE username = 'nobank'");
   sql("DELETE FROM bank_txns WHERE account LIKE 'Test%'; DELETE FROM bank_imports WHERE account LIKE 'Test%'; DELETE FROM partner_ledger WHERE note = 'BANKTEST'");
-  for (const id of [A, B, C, D]) sql(`DELETE FROM bank_bill_marks WHERE bill_id IN (SELECT id FROM bills WHERE order_id = ${id}); DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
+  for (const id of [A, B, C, D, E]) sql(`DELETE FROM bill_payments WHERE bill_id IN (SELECT id FROM bills WHERE order_id = ${id}); DELETE FROM bank_bill_marks WHERE bill_id IN (SELECT id FROM bills WHERE order_id = ${id}); DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
   await b.close();
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
   process.exit(fails ? 1 : 0);
