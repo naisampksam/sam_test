@@ -33,31 +33,84 @@
   sel.addEventListener('change', drawColors);
   cols.addEventListener('change', function (e) { if (e.target.name === 'color') { cols.dataset.color = e.target.value; sync(); } });
 
-  // The print size follows the design: the studio measures it, the Front / Back print boxes are set to match
-  // (they can still be changed). A side with no design is left as chosen.
-  var fromDesign = false; // true while the sizes are being set from the design (not picked by the partner)
-  var hint = document.createElement('p'); hint.className = 'pt-hint pt-autosize'; hint.hidden = true;
-  var prints = form.querySelector('[data-prints]'); if (prints) prints.after(hint);
+  // Print size and design go together. The size of each side is picked (Pocket … A2) — in the studio or in the
+  // Front / Back / Sleeve boxes — and the design on the mock-up takes that size. When the design itself changes (more
+  // text, a second picture, copy to back), the boxes follow it. Sleeves: left / right sleeve designs set the Sleeve
+  // print (Left, Right or Both) and one Sleeve size for both.
+  var fromDesign = false; // true while the boxes are being set from the design (not picked by the partner)
+  var prints = form.querySelector('[data-prints]');
+  var box = function (k) { return prints ? prints.querySelector('[data-' + k + ']') : null; };
+  var BOX = { front: 'pf', back: 'pb', left: 'ssz', right: 'ssz' };
+  var DEF = { front: 'A4', back: 'A4', left: 'Logo', right: 'Logo' };
+  var real = function (v) { return !!v && v !== 'none'; };
+  var picked = {}; // boxes whose size the partner chose (or that were saved): a new design takes that size
+  ['pf', 'pb', 'ssz'].forEach(function (k) { var s0 = prints && prints.querySelector('[data-' + k + ']'); if (s0 && real(s0.value)) picked[k] = true; });
+  var sizeOf = function (v) { var o = prints && prints.querySelector('[data-pf] option[value="' + v + '"]'); return o ? o.value : ''; };
+  var keyFor = function (v) { var u = String(v || '').toUpperCase(); return u === 'LOGO' || u === 'POCKET' ? (sizeOf('Logo') || sizeOf('Pocket') || v) : (sizeOf(u) || v); };
+  function flash(s) { s.classList.remove('pt-flash'); void s.offsetWidth; s.classList.add('pt-flash'); }
+  function quietChange(s) { fromDesign = true; s.dispatchEvent(new Event('change', { bubbles: true })); fromDesign = false; }
+  // which sleeves the Sleeve print box covers
+  function sleeveHas(side) { var v = (box('sd') || {}).value || ''; return v === 'B' || v === (side === 'left' ? 'L' : 'R'); }
+  function addSleeve(side) {
+    var sd = box('sd'); if (!sd || sleeveHas(side)) return;
+    sd.value = sd.value ? 'B' : (side === 'left' ? 'L' : 'R'); flash(sd); quietChange(sd);
+  }
+  function sidesWith(pos) {
+    var lay = (S() && S().state) ? S().state.layers : [];
+    var on = function (p) { return lay.some(function (l) { return l.pos === p; }); };
+    return pos === 'left' || pos === 'right' ? ['left', 'right'].filter(on) : (on(pos) ? [pos] : []);
+  }
   function autoSize() {
     if (!S() || !S().printSizes || !prints || upload()) return;
-    var sz = S().printSizes(), parts = [], changed = false;
-    [['front', '[data-pf]', 'Front'], ['back', '[data-pb]', 'Back']].forEach(function (x) {
-      var m = sz[x[0]], s = prints.querySelector(x[1]);
-      if (!m || !s) return;
-      parts.push(x[2] + ' ' + m.w + ' × ' + m.h + ' in → ' + (m.size === 'Logo' ? 'Pocket' : m.size));
-      if (s.value !== m.size) { s.value = m.size; changed = true; s.classList.remove('pt-flash'); void s.offsetWidth; s.classList.add('pt-flash'); }
+    var sz = S().printSizes(), changed = [];
+    ['front', 'back'].forEach(function (pos) {
+      var m = sz[pos], s = box(BOX[pos]); if (!m || !s) return;
+      var k = keyFor(m.size); if (s.value !== k) { s.value = k; flash(s); changed.push(s); }
     });
-    if (sz.front && !sz.back) { var b = prints.querySelector('[data-pb]'); if (b && !b.value) { b.value = 'none'; changed = true; } }
-    hint.textContent = parts.length ? 'Your design: ' + parts.join(' · ') + '. Print size set from it.' : '';
-    hint.hidden = !parts.length;
-    if (changed) { fromDesign = true; prints.querySelector('[data-pf]').dispatchEvent(new Event('change', { bubbles: true })); fromDesign = false; }
+    if (sz.front && !sz.back) { var b = box('pb'); if (b && !b.value) { b.value = 'none'; changed.push(b); } }
+    var sl = ['left', 'right'].filter(function (x) { return sz[x]; });
+    if (sl.length) {
+      sl.forEach(addSleeve);
+      var rank = ['LOGO', 'POCKET', 'A6', 'A5', 'A4', 'A3', 'A2'], big = sl.map(function (x) { return keyFor(sz[x].size); }).sort(function (a, b) { return rank.indexOf(String(b).toUpperCase()) - rank.indexOf(String(a).toUpperCase()); })[0];
+      var ss = box('ssz'); if (ss && ss.value !== big) { ss.value = big; flash(ss); changed.push(ss); }
+    }
+    changed.forEach(quietChange);
   }
-  if (S()) S().onChange = autoSize; else window.addEventListener('load', function () { if (S()) S().onChange = autoSize; });
-  // …and the other way: picking a size in Front / Back print resizes the design on the mock-up to that size.
+  // studio ↔ form
+  function hook() {
+    if (!S()) return false;
+    S().onChange = autoSize;
+    // the size buttons shown in the studio for a side: the choices of its box, and the one chosen
+    S().sizeChoices = function (pos) {
+      var s = box(BOX[pos]); if (!s || upload()) return null;
+      var list = [].filter.call(s.options, function (o) { return real(o.value); }).map(function (o) { return [o.value, o.textContent.replace(/\s*\(.*$/, '').replace('Pocket / Logo', 'Pocket')]; });
+      return { list: list, cur: s.value };
+    };
+    // a size picked in the studio (or by a place like Left chest): set the box, then resize the design
+    S().pickSize = function (pos, key, after) {
+      var s = box(BOX[pos]); if (!s) { if (after) after(); return; }
+      if (pos === 'left' || pos === 'right') addSleeve(pos);
+      key = keyFor(key); picked[BOX[pos]] = true; if (s.value !== key) { s.value = key; flash(s); quietChange(s); }
+      fit(pos, key, after);
+    };
+    // the first design on a side gets the size in its box, or the usual one (A4 front / back, Pocket on a sleeve)
+    S().onAdd = function (pos) {
+      var s = box(BOX[pos]), key = s && picked[BOX[pos]] && real(s.value) ? s.value : DEF[pos];
+      S().pickSize(pos, key);
+    };
+    return true;
+  }
+  function fit(pos, key, after) {
+    var list = sidesWith(pos); if (!list.length) { if (after) after(); return; }
+    list.forEach(function (x, i) { S().fitSize(x, key, i === list.length - 1 ? after : null); });
+  }
+  if (!hook()) window.addEventListener('load', hook);
+  // A size picked in the Front / Back / Sleeve size boxes resizes that side's design on the mock-up.
   if (prints) prints.addEventListener('change', function (e) {
-    if (fromDesign || !S() || !S().fitSize || upload()) return; // only the partner's own choice (not the one set from the design)
-    var side = e.target.matches('[data-pf]') ? 'front' : e.target.matches('[data-pb]') ? 'back' : '';
-    if (side && e.target.value && e.target.value !== 'none') S().fitSize(side, e.target.value);
+    if (fromDesign || !S() || !S().fitSize || upload()) return; // only the partner's own choice
+    var t = e.target, pos = t.matches('[data-pf]') ? 'front' : t.matches('[data-pb]') ? 'back' : t.matches('[data-ssz]') ? 'left' : '';
+    if (pos) picked[BOX[pos]] = real(t.value);
+    if (pos && real(t.value)) fit(pos, t.value);
   });
 
   // Make it here / Upload photos
@@ -86,6 +139,24 @@
       sending = true; btn.disabled = false; btn.textContent = label;
       form.submit();
     }, function () { btn.disabled = false; btn.textContent = label; sending = true; form.submit(); });
+  });
+  // "Need help? WhatsApp Looma": the chat opens with what is filled in so far, so Looma can make the product with them.
+  var help = document.getElementById('pdHelp');
+  if (help) help.addEventListener('click', function () {
+    var txt = function (el) { return el && el.selectedIndex >= 0 && el.value ? el.options[el.selectedIndex].textContent.trim() : ''; };
+    var val = function (n) { var el = form.querySelector('[name="' + n + '"]'); return el ? String(el.value || '').trim() : ''; };
+    var col = form.querySelector('[name=color]:checked'), lines = [];
+    if (val('name')) lines.push('Product name: ' + val('name'));
+    if (txt(sel)) lines.push('T-shirt: ' + txt(sel) + (col ? ' · ' + col.value : ''));
+    var pr = [];
+    if (box('pf') && real(box('pf').value)) pr.push('Front ' + txt(box('pf')));
+    if (box('pb') && real(box('pb').value)) pr.push('Back ' + txt(box('pb')));
+    if (box('sd') && box('sd').value) pr.push(txt(box('sd')) + (box('ssz') && box('ssz').value ? ' ' + txt(box('ssz')) : ''));
+    if (pr.length) lines.push('Print: ' + pr.join(' · '));
+    if (val('print_link')) lines.push('Print file: ' + val('print_link'));
+    if (val('note')) lines.push('Note: ' + val('note'));
+    lines.push('I will send my design / logo here.');
+    help.href = help.dataset.base + encodeURIComponent('\n' + lines.join('\n'));
   });
   drawColors(); mode();
 })();

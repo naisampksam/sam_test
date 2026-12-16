@@ -16,13 +16,16 @@ const STUDIO_TEES = [
 ];
 
 /** Print zones on the 600 × 680 photo: [centre x, centre y, width, height, rotation]. */
+// Print areas on the photos (600 × 680 photo px): [centre x, centre y, width, height, rotation°]. The sleeves are drawn on the
+// front photo: the wearer's left sleeve is on the right of the picture. A sleeve area is tilted along the sleeve.
+const STUDIO_SLEEVES_OVERSIZED = ['left' => [495, 262, 60, 108, -19], 'right' => [105, 262, 60, 108, 19]];
 const STUDIO_ZONES = [
-    'oversized-tee-250-gsm-french-terry' => ['front' => [300, 375, 300, 420, 0], 'back' => [300, 357, 300, 450, 0]],
-    'acid-wash-oversized-tee-250-gsm' => ['front' => [300, 378, 300, 420, 0], 'back' => [300, 357, 300, 450, 0]],
-    'full-sleeve-oversized-tee-250-gsm' => ['front' => [300, 375, 300, 420, 0], 'back' => [300, 357, 300, 450, 0]],
-    'oversized-tee-230-gsm' => ['front' => [300, 375, 300, 420, 0], 'back' => [300, 357, 300, 450, 0]],
-    'oversized-tee-190-gsm' => ['front' => [300, 375, 300, 420, 0], 'back' => [300, 357, 300, 450, 0]],
-    'regular-fit-tee-190-gsm' => ['front' => [300, 372, 290, 415, 0], 'back' => [300, 350, 290, 445, 0]],
+    'oversized-tee-250-gsm-french-terry' => ['front' => [300, 375, 300, 420, 0], 'back' => [300, 357, 300, 450, 0]] + STUDIO_SLEEVES_OVERSIZED,
+    'acid-wash-oversized-tee-250-gsm' => ['front' => [300, 378, 300, 420, 0], 'back' => [300, 357, 300, 450, 0]] + STUDIO_SLEEVES_OVERSIZED,
+    'full-sleeve-oversized-tee-250-gsm' => ['front' => [300, 375, 300, 420, 0], 'back' => [300, 357, 300, 450, 0], 'left' => [488, 300, 42, 170, -10], 'right' => [112, 300, 42, 170, 10]],
+    'oversized-tee-230-gsm' => ['front' => [300, 375, 300, 420, 0], 'back' => [300, 357, 300, 450, 0]] + STUDIO_SLEEVES_OVERSIZED,
+    'oversized-tee-190-gsm' => ['front' => [300, 375, 300, 420, 0], 'back' => [300, 357, 300, 450, 0]] + STUDIO_SLEEVES_OVERSIZED,
+    'regular-fit-tee-190-gsm' => ['front' => [300, 372, 290, 415, 0], 'back' => [300, 350, 290, 445, 0], 'left' => [507, 232, 56, 100, -20], 'right' => [93, 232, 56, 100, 20]],
 ];
 
 /** Which photo set fits a catalogue T-shirt (by its name and GSM). */

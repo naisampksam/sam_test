@@ -364,3 +364,15 @@
 /* inside the partner portal */
 .ds-studio ul.ds-layers { padding: 0; margin-left: 0; }
 .ds-studio .ds-tx-dl { margin-bottom: 14px; }
+
+/* print size picker (the size of a side is chosen, not dragged) */
+.ds-studio .ds-sizes { margin-bottom: 12px; }
+.ds-studio .ds-size-h { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; margin: 0 0 6px; }
+.ds-studio .ds-size-h b { font-weight: 500; color: var(--muted); }
+.ds-studio .ds-size-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.ds-studio .ds-size-btns button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ds-studio .ds-size-btns button.is-active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ds-studio .ds-views { grid-template-columns: repeat(4, 1fr); }
+.ds-studio .ds-view { font-size: 13px; padding: 10px 4px; }
+.ds-studio .ds-thumbs { grid-template-columns: repeat(4, minmax(0, 110px)); }
+@media (max-width: 420px) { .ds-studio .ds-view { font-size: 12px; } }

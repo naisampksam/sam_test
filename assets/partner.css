@@ -1220,3 +1220,5 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 /* Products: room between the header buttons and the price calculator below them */
 .pt .pt-head + .pt-calc, .pt .pt-head + .pt-imp-cta { margin-top: 18px; }
 @media (max-width: 640px) { .pt .pt-head + .pt-calc, .pt .pt-head + .pt-imp-cta { margin-top: 14px; } }
+.pt .pt-help-cta { box-shadow: 0 0 0 1.5px #25d36655, var(--pt-shadow); }
+.pt .pt-help-cta b { color: #128c4a; }

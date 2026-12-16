@@ -22,16 +22,16 @@
 	var PPI = CFG.ppi;
 	var PW = 600, PH = 680, RS = 2;
 	var KEY = 'looma_design_v1';
-	var POS = [ 'front', 'back' ];
+	var POS = [ 'front', 'back', 'left', 'right' ];
 	var POS_LABEL = { front: 'Front', back: 'Back', left: 'Left sleeve', right: 'Right sleeve' };
 	var SLEEVE_ZOOM = 2.5;
 	var TEXT_COLOURS = [ '#111111', '#ffffff', '#c8322a', '#e8542b', '#f2b705', '#1f8a4c', '#0a3e8c', '#684ba2', '#8a8f98', '#d4af37' ];
 	var PRESETS = {
-		// [ label, dx, top gap (in), width (in), optional print box W × H (in) the artwork is fitted inside ]
-		front: [ [ 'Left chest', 4.2, 1.6, 0, [ 3, 3 ] ], [ 'Centre chest', 0, 1.5, 0, [ 8.2, 8.2 ] ], [ 'A5', 0, 1.5, 0, [ 5.8, 8.2 ] ], [ 'A4', 0, 1.5, 0, [ 8.2, 11.6 ] ], [ 'Full front · A3', 0, 1.0, 0, [ 11.6, 16.4 ] ], [ 'Max · A2', 0, 0.3, 0, [ 16.4, 23.3 ] ] ],
-		back: [ [ 'Below collar', 0, 0.5, 0, [ 2.5, 2.5 ] ], [ 'Upper back', 0, 1.2, 0, [ 11.6, 8.2 ] ], [ 'A5', 0, 1.2, 0, [ 5.8, 8.2 ] ], [ 'A4', 0, 1.2, 0, [ 8.2, 11.6 ] ], [ 'Full back · A3', 0, 1.0, 0, [ 11.6, 16.4 ] ], [ 'Max · A2', 0, 0.3, 0, [ 16.4, 23.3 ] ] ],
-		left: [ [ 'Centre', 0, null, 3 ], [ 'Fill sleeve', 0, null, 99 ] ],
-		right: [ [ 'Centre', 0, null, 3 ], [ 'Fill sleeve', 0, null, 99 ] ]
+		// Places only — the size comes from the print size (Pocket … A2). [ label, dx (in), top gap (in) or null = centred, size it sets ]
+		front: [ [ 'Left chest', 4.2, 1.6, 'Logo' ], [ 'Centre chest', 0, 1.5 ] ],
+		back: [ [ 'Below collar', 0, 0.5, 'Logo' ], [ 'Upper back', 0, 1.2 ] ],
+		left: [ [ 'Centre', 0, null ] ],
+		right: [ [ 'Centre', 0, null ] ]
 	};
 
 	/* ---------- helpers ---------- */
@@ -554,7 +554,8 @@
 		}
 		return { s: s, tx: 0, ty: 0 };
 	}
-	function positionsIn( view ) { return [ view ]; }
+	// The back photo shows the back print; the front photo (and the sleeve close-ups made from it) show the front and both sleeves.
+	function positionsIn( view ) { return view === 'back' ? [ 'back' ] : [ 'front', 'left', 'right' ]; }
 
 	// Artwork for the given positions, multiplied by the fabric shading.
 	function buildPrint( view, shade ) {
@@ -850,6 +851,17 @@
 		var x = c.getContext( '2d' ), pts = [ [ 2, 2 ], [ c.width - 3, 2 ], [ 2, c.height - 3 ], [ c.width - 3, c.height - 3 ] ];
 		return pts.every( function ( p ) { var d = x.getImageData( p[ 0 ], p[ 1 ], 1, 1 ).data; return Math.min( d[ 0 ], d[ 1 ], d[ 2 ] ) > 235; } );
 	}
+	function placeAt( l, p ) {
+		var z = zone( l.pos ), asp = aspect( l ), src = source( l ), ink = src ? inkOf( src ) : { u0: 0, v0: 0, u1: 1, v1: 1 };
+		l.rot = 0;
+		l.dy = p[ 2 ] === null ? -( ( ink.v0 + ink.v1 ) / 2 - 0.5 ) * l.w * asp : -z.hi / 2 + p[ 2 ] - ( ink.v0 - 0.5 ) * l.w * asp;
+		l.dx = p[ 1 ] - ( ( ink.u0 + ink.u1 ) / 2 - 0.5 ) * ( l.flip ? -1 : 1 ) * l.w;
+		commit();
+	}
+	// The first design on a side gets that side's print size (the one chosen, or the usual one).
+	function firstOnSide( pos ) {
+		if ( window.ptStudio && window.ptStudio.onAdd ) { setTimeout( function () { window.ptStudio.onAdd( pos ); }, 0 ); }
+	}
 	function defaultPlacement( l ) {
 		var z = zone( l.pos ), asp = aspect( l ), sleeve = l.pos === 'left' || l.pos === 'right';
 		var w = sleeve ? Math.min( z.wi * 0.75, z.hi * 0.75 / asp ) : Math.min( l.kind === 'text' ? 10 : 9, z.hi * 0.6 / asp );
@@ -859,7 +871,9 @@
 	function addImageLayer( a, white ) {
 		var l = { id: uid(), pos: activePos(), kind: 'image', asset: a.id, dx: 0, dy: 0, w: 6, rot: 0, flip: false, op: 1, bg: white ? newBg( [ '#ffffff' ] ) : null };
 		defaultPlacement( l );
+		var first = ! sideHasDesign( l.pos );
 		state.layers.push( l ); select( l.id ); commit();
+		if ( first ) { firstOnSide( l.pos ); }
 		if ( white ) { toast( 'White background removed — change it under “Remove background”.' ); }
 	}
 	$( '[data-add-text]' ).addEventListener( 'click', function () {
@@ -867,7 +881,9 @@
 		var l = { id: uid(), pos: activePos(), kind: 'text', t: { text: 'YOUR TEXT', font: '900|Archivo', colour: dark ? '#ffffff' : '#111111', outline: 'none', case: 'none' },
 			dx: 0, dy: 0, w: 8, rot: 0, flip: false, op: 1 };
 		defaultPlacement( l );
+		var first = ! sideHasDesign( l.pos );
 		state.layers.push( l ); select( l.id ); commit();
+		if ( first ) { firstOnSide( l.pos ); }
 		setTimeout( function () { var t = $( '[data-tx="text"]' ); if ( t ) { t.focus(); t.select(); } }, 50 );
 	} );
 
@@ -914,10 +930,13 @@
 		var l = selected();
 		ed.hidden = ! l || l.pos !== activePos();
 		if ( ed.hidden ) { return; }
-		var z = zone( l.pos ), sz = $( '[data-size]' );
 		$( '[data-edit-name]' ).textContent = layerName( l );
-		sz.max = Math.ceil( z.wi * 1.5 ); sz.value = l.w;
-		$( '[data-size-out]' ).textContent = inch( l.w ) + ' × ' + inch( l.w * aspect( l ) ) + ' in';
+		var sb = bbox( l.pos ), hook = window.ptStudio || {}, choices = hook.sizeChoices ? hook.sizeChoices( l.pos ) : null;
+		$( '[data-size-out]' ).textContent = sb ? inch( sb.w ) + ' × ' + inch( sb.h ) + ' in' : '';
+		$( '[data-size-wrap]' ).hidden = ! choices;
+		if ( choices ) {
+			$( '[data-size-btns]' ).innerHTML = choices.list.map( function ( c ) { return '<button type="button" data-size-pick="' + esc( c[ 0 ] ) + '" class="' + ( c[ 0 ] === choices.cur ? 'is-active' : '' ) + '">' + esc( c[ 1 ] ) + '</button>'; } ).join( '' );
+		}
 		$( '[data-rot]' ).value = l.rot; $( '[data-rot-out]' ).textContent = l.rot + '°';
 		$( '[data-bg-wrap]' ).hidden = l.kind !== 'image';
 		$( '[data-replace-btn]' ).hidden = l.kind !== 'image';
@@ -1126,18 +1145,13 @@
 			downloadTextPng( l ); return;
 		} else if ( b.hasAttribute( 'data-preset' ) ) {
 			var p = PRESETS[ l.pos ][ +b.getAttribute( 'data-preset' ) ];
-			l.rot = 0;
-			// Size the printed part (transparent margins excluded): fit it inside the print box, upright or
-			// turned, or give it the preset width. Then place its top edge p[2] inches below the zone top.
-			var src = source( l ), ink = src ? inkOf( src ) : { u0: 0, v0: 0, u1: 1, v1: 1 };
-			var fu = Math.max( 0.01, ink.u1 - ink.u0 ), fv = Math.max( 0.01, ( ink.v1 - ink.v0 ) * asp );
-			if ( p[ 4 ] ) {
-				var W = p[ 4 ][ 0 ], H = p[ 4 ][ 1 ];
-				l.w = Math.max( Math.min( W / fu, H / fv ), Math.min( H / fu, W / fv ) );
-			} else { l.w = p[ 3 ] / fu; }
-			l.w = Math.min( l.w, ( z.wi - 0.2 ) / fu, ( z.hi - 0.2 ) / fv );
-			l.dy = -z.hi / 2 + p[ 2 ] - ( ink.v0 - 0.5 ) * l.w * asp;
-			l.dx = p[ 1 ] - ( ( ink.u0 + ink.u1 ) / 2 - 0.5 ) * ( l.flip ? -1 : 1 ) * l.w;
+			// A place only moves the design (its printed part: transparent margins left out); its size stays.
+			// Left chest / Below collar are pocket places: they also set the size to Pocket.
+			if ( p[ 3 ] && window.ptStudio && window.ptStudio.pickSize ) { window.ptStudio.pickSize( l.pos, p[ 3 ], function () { placeAt( l, p ); } ); return; }
+			placeAt( l, p );
+		} else if ( b.hasAttribute( 'data-size-pick' ) ) {
+			if ( window.ptStudio && window.ptStudio.pickSize ) { window.ptStudio.pickSize( l.pos, b.getAttribute( 'data-size-pick' ) ); }
+			return;
 		} else {
 			var act = b.getAttribute( 'data-do' );
 			if ( act === 'centre' ) { l.dx = 0; if ( l.pos === 'left' || l.pos === 'right' ) { l.dy = 0; } }
@@ -1348,6 +1362,7 @@
 		var v = [];
 		if ( state.layers.some( function ( l ) { return l.pos !== 'back'; } ) || ! state.layers.length ) { v.push( 'front' ); }
 		if ( state.layers.some( function ( l ) { return l.pos === 'back'; } ) ) { v.push( 'back' ); }
+		[ 'left', 'right' ].forEach( function ( s2 ) { if ( state.layers.some( function ( l ) { return l.pos === s2; } ) ) { v.push( s2 ); } } );
 		return v;
 	}
 	/* ---------- send to WhatsApp ---------- */
@@ -1388,7 +1403,7 @@
 		// The other way round: a print size picked in the form (Logo / A6 / A5 / A4 / A3 / A2) resizes that side's design
 		// to the biggest it can be inside that size (proportions kept, top edge and centre kept), within the print area.
 		// Returns false when there is nothing on that side.
-		fitSize: function ( pos, key ) {
+		fitSize: function ( pos, key, after ) {
 			var want = { LOGO: 'logo', POCKET: 'logo', A6: 'a6', A5: 'a5', A4: 'a4', A3: 'a3', A2: 'a2' }[ String( key || '' ).toUpperCase() ];
 			var b = bbox( pos ); if ( ! want || ! b || b.w < 0.01 || b.h < 0.01 ) { return false; }
 			var z = zone( pos ), rank = CLASSES.indexOf( want );
@@ -1404,7 +1419,7 @@
 				tg.push( { l: l, w: l.w * k, dx: cx + ( l.dx - cx ) * k, dy: top + ( l.dy - top ) * k } );
 			} );
 			if ( state.view !== pos && POS.indexOf( pos ) >= 0 ) { state.view = pos; update(); }
-			springTo( tg, function () { commit(); } );
+			springTo( tg, function () { commit(); if ( after ) { after(); } } );
 			return true;
 		},
 		sides: function () { return usedViews(); },

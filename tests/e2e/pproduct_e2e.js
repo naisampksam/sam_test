@@ -38,9 +38,14 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   await t.locator('[data-studio] [data-file]').setInputFiles(ART);
   await t.waitForFunction(() => window.ptStudio.layers() === 1);
   ok(await t.locator('[data-editor]').isVisible() && await t.locator('[data-count="front"]').innerText() === '1', 'art placed on the front, Adjust panel open');
-  await t.locator('[data-presets] button:has-text("Left chest")').click();
+  await t.waitForTimeout(900);
+  ok(await t.inputValue('#newDesign [data-pf]') === 'A4' && await t.evaluate(() => window.ptStudio.printSizes().front.size) === 'A4', 'a new design starts at A4 on the front');
+  ok(await t.locator('.ds-sel [data-h="scale"]').count() === 0 && await t.locator('[data-size-btns] button.is-active').innerText() === 'A4', 'no drag-to-resize handles; the size is picked (A4 shown)');
+  await t.locator('[data-presets] button:has-text("Left chest")').click(); await t.waitForTimeout(900);
   const w = await t.evaluate(() => window.ptStudio.state.layers[0].w);
-  ok(w > 0 && w < 4, 'preset “Left chest” sizes it: ' + w.toFixed(1) + ' in');
+  ok(w > 0 && w < 4 && await t.inputValue('#newDesign [data-pf]') === 'Logo', 'place “Left chest” sets the Pocket size: ' + w.toFixed(1) + ' in');
+  await t.locator('[data-size-btns] button:has-text("A2")').click(); await t.waitForTimeout(900);
+  ok(await t.inputValue('#newDesign [data-pf]') === 'A2' && await t.evaluate(() => window.ptStudio.printSizes().front.size) === 'A2', 'A2 picked on the mock-up → the box and the design are A2');
   // the other way round: picking a print size resizes the design on the mock-up
   for (const sz of ['A6', 'A4', 'A5']) {
     await t.selectOption('#newDesign [data-pf]', sz); await t.waitForTimeout(900);

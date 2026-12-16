@@ -33,10 +33,11 @@ $guide = [
         ['On a phone, “Add to Home screen” to open it like an app.', 'ഫോണിൽ “Add to Home screen” ചെയ്താൽ ഒരു ആപ്പ് പോലെ തുറക്കാം.'],
     ], '', ''],
     ['Create a product', 'പ്രോഡക്റ്റ് ഉണ്ടാക്കുക', [
-        ['Products → ＋ New product. Give it a name.', 'Products → ＋ New product. ഒരു പേര് കൊടുക്കുക.'],
-        ['Upload the front (and back) print file — PNG with a clear background is best.', 'Front (back ഉണ്ടെങ്കിൽ അതും) പ്രിന്റ് ഫയൽ അപ്‌ലോഡ് ചെയ്യുക — transparent PNG ആണ് നല്ലത്.'],
-        ['Pick the T-shirt type and colour. Its usual print (front / back / sleeve) is optional — your price shows at once.', 'T-shirt type, കളർ തിരഞ്ഞെടുക്കുക. സാധാരണ പ്രിന്റ് (front / back / sleeve) വേണമെങ്കിൽ മാത്രം — വില ഉടനെ കാണാം.'],
-        ['Neck label with your brand: free with an A4 / A3 / A2 print. 10+ T-shirts in one order get the wholesale price.', 'നിങ്ങളുടെ ബ്രാൻഡ് നെക്ക് ലേബൽ: A4 / A3 / A2 പ്രിന്റിനൊപ്പം ഫ്രീ. ഒരു ഓർഡറിൽ 10+ ടീ-ഷർട്ട് = ഹോൾസെയിൽ വില.'],
+        ['Products → ＋ Create your product. Pick the T-shirt and its colours.', 'Products → ＋ Create your product. ടീ-ഷർട്ടും കളറുകളും തിരഞ്ഞെടുക്കുക.'],
+        ['“Make it here”: tap Front, Back, Left sleeve or Right sleeve, then upload your design or add text. Drag it to move it.', '“Make it here”: Front, Back, Left sleeve, Right sleeve ഇതിൽ ടാപ്പ് ചെയ്ത് ഡിസൈൻ അപ്‌ലോഡ് ചെയ്യുക അല്ലെങ്കിൽ ടെക്സ്റ്റ് ചേർക്കുക. നീക്കാൻ ഡ്രാഗ് ചെയ്യുക.'],
+        ['Pick the print size: Pocket, A6, A5, A4, A3 or A2. The design on the mock-up takes that size. A sleeve design sets the sleeve print by itself.', 'പ്രിന്റ് സൈസ് തിരഞ്ഞെടുക്കുക: Pocket, A6, A5, A4, A3, A2. മോക്കപ്പിലെ ഡിസൈൻ ആ സൈസ് ആകും. സ്ലീവ് ഡിസൈൻ ഇട്ടാൽ സ്ലീവ് പ്രിന്റ് തനിയെ സെറ്റ് ആകും.'],
+        ['Neck label with your brand: free with an A4 / A3 / A2 print. Add the name and the Google Drive link of the print file, then Save.', 'നിങ്ങളുടെ ബ്രാൻഡ് നെക്ക് ലേബൽ: A4 / A3 / A2 പ്രിന്റിനൊപ്പം ഫ്രീ. പേരും പ്രിന്റ് ഫയലിന്റെ Google Drive ലിങ്കും ചേർത്ത് Save ചെയ്യുക.'],
+        ['Need help? Tap “Need help? WhatsApp Looma” — what you filled in goes with it, and Looma makes the design or product with you.', 'സഹായം വേണോ? “Need help? WhatsApp Looma” ടാപ്പ് ചെയ്യുക — നിങ്ങൾ ചേർത്ത വിവരം കൂടെ പോകും, Looma ഡിസൈൻ / പ്രോഡക്റ്റ് ഉണ്ടാക്കാൻ സഹായിക്കും.'],
     ], 'partner/designs.php?new=1', 'Create a product'],
     ['Products made by Looma', 'Looma ഉണ്ടാക്കിയ പ്രോഡക്റ്റുകൾ', [
         ['Embroidery and special prints: Looma makes the product for you. It shows “Made by Looma” with its fixed price.', 'എംബ്രോയ്ഡറി, പ്രത്യേക പ്രിന്റുകൾ: Looma നിങ്ങൾക്കായി പ്രോഡക്റ്റ് ഉണ്ടാക്കും. “Made by Looma”, ഉറപ്പിച്ച വിലയോടെ കാണാം.'],

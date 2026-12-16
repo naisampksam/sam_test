@@ -60,14 +60,25 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   ok(/Kerala/.test(box) && /Outside Kerala/.test(box), '…with delivered price in Kerala and outside');
   const srvTot = php(`${PRE} $p = partner_by_id(${pid}); $s = 0; foreach (partner_price_lines($p, [["design_id" => 0, "design" => "", "gsm" => "${gsm}", "product" => "${prod}", "color" => "", "size" => "", "qty" => 1, "src" => "new", "pset" => 1, "pf" => "A3", "pb" => "A4", "sd" => "", "sm" => "", "ssz" => ""]], "prepaid", ["pincode" => "682001"]) as $l) $s += $l["rate"] * $l["qty"]; echo $s;`);
   ok(box.includes(want(+srvTot)) && !/% on/.test(box) && /GST is added on the order/.test(box), `total for 1 T-shirt in Kerala before GST (${want(+srvTot)}); no GST amounts on the product — GST is added on the order`);
-  // the print size follows the design put on the T-shirt (measured by the designer)
+  // a design put on the T-shirt takes the usual size (A4 front); a side with no design is left as chosen
   await t.selectOption('#pdTshirt', `${gsm}|${prod}`); await t.locator('#pdColors .pt-sw').first().click();
+  await t.selectOption('[data-pf]', ''); // nothing chosen yet for the front
   await t.setInputFiles('.ds-studio input[type=file]', __dirname + '/shots/pfast-photo.jpg');
-  await t.waitForFunction(() => !document.querySelector('.pt-autosize')?.hidden, null, { timeout: 8000 }).catch(() => {});
-  const auto = await t.locator('.pt-autosize').innerText().catch(() => '');
+  await t.waitForFunction(() => document.querySelector('[data-pf]').value === 'A4', null, { timeout: 8000 }).catch(() => {});
   const ms = await t.evaluate(() => window.ptStudio.printSizes().front);
-  ok(ms && /Your design: Front [\d.]+ × [\d.]+ in → /.test(auto) && await t.inputValue('[data-pf]') === ms.size && await t.inputValue('[data-pb]') === 'A4', `design ${ms && ms.w} × ${ms && ms.h} in → front print set to ${ms && ms.size} by itself; back (no design) left as chosen`);
-  ok(await t.locator('.ds-studio button:has-text("A6")').count() === 0, 'no A6 size in the designer');
+  ok(ms && ms.size === 'A4' && await t.inputValue('[data-pf]') === 'A4' && await t.inputValue('[data-pb]') === 'A4', `new design ${ms && ms.w} × ${ms && ms.h} in → front A4 by itself; back (no design) left as chosen`);
+  ok((await t.locator('[data-size-btns] button').allInnerTexts()).join('|').startsWith('Pocket|A6|A5|A4'), 'the designer offers the print sizes Pocket, A6, A5, A4 …');
+  // a sleeve design: the sleeve print is set by itself (Left sleeve, Pocket) and shows on the front mock-up
+  await t.locator('.ds-studio [data-view="left"]').click();
+  await t.setInputFiles('.ds-studio input[type=file]', __dirname + '/shots/pfast-photo.jpg');
+  await t.waitForFunction(() => document.querySelector('[data-sd]').value === 'L', null, { timeout: 8000 }).catch(() => {});
+  ok(await t.inputValue('[data-sd]') === 'L' && /^(Logo|Pocket)$/i.test(await t.inputValue('[data-ssz]')), 'design on the left sleeve → Sleeve print: Left sleeve, Pocket');
+  ok(await t.evaluate(() => window.ptStudio.sides().join(',')) === 'front,left', 'saved pictures: front (with the sleeve) + left sleeve close-up');
+  const help = decodeURIComponent(await t.locator('#pdHelp').getAttribute('href'));
+  ok(/^https:\/\/wa\.me\/\d*\?text=Hi Looma, I need help/.test(help) && /\(/.test(help), 'Need help? WhatsApp Looma: chat link with the partner’s name and code');
+  await t.locator('#pdHelp').evaluate(a => { a.target = ''; a.addEventListener('click', e => e.preventDefault()); });
+  await t.locator('#pdHelp').click();
+  ok(/T-shirt: .+/.test(decodeURIComponent(await t.locator('#pdHelp').getAttribute('href'))) && /Left sleeve/.test(decodeURIComponent(await t.locator('#pdHelp').getAttribute('href'))), 'tapping it adds the T-shirt and the prints filled in so far');
 
   // 3. products page: price on the card + profit calculator
   await t.goto(U + 'partner/designs.php');

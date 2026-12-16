@@ -8,13 +8,13 @@
 				<div class="ds-views" role="tablist" aria-label="Print position">
 					<button type="button" role="tab" class="ds-view" data-view="front">Front<b data-count="front"></b></button>
 					<button type="button" role="tab" class="ds-view" data-view="back">Back<b data-count="back"></b></button>
+					<button type="button" role="tab" class="ds-view" data-view="left">Left sleeve<b data-count="left"></b></button>
+					<button type="button" role="tab" class="ds-view" data-view="right">Right sleeve<b data-count="right"></b></button>
 				</div>
 
 				<div class="ds-stage" data-stage tabindex="0" aria-label="Mockup preview. Drag to move the selected design; arrow keys nudge it.">
 					<canvas data-canvas></canvas>
 					<div class="ds-sel" data-sel hidden>
-						<span class="h nw" data-h="scale"></span><span class="h ne" data-h="scale"></span>
-						<span class="h sw" data-h="scale"></span><span class="h se" data-h="scale"></span>
 						<span class="h rot" data-h="rotate" title="Rotate"></span>
 						<div class="ds-sel-bar">
 							<button type="button" data-sel-act="replace" data-sel-img>↻ Replace</button>
@@ -129,9 +129,10 @@
 
 					<div class="ds-presets" data-presets></div>
 
-					<div class="ds-slider">
-						<label for="ds-size">Size <b data-size-out></b></label>
-						<input type="range" id="ds-size" min="1" max="16" step="0.1" data-size>
+					<div class="ds-sizes" data-size-wrap>
+						<p class="ds-size-h">Print size <b data-size-out></b></p>
+						<div class="ds-size-btns" data-size-btns></div>
+						<small class="ds-muted">The design takes the size you pick. Drag it to move it.</small>
 					</div>
 					<div class="ds-slider">
 						<label for="ds-rot">Rotate <b data-rot-out></b></label>
@@ -141,7 +142,6 @@
 					<div class="ds-actions">
 						<button type="button" data-do="centre">Centre</button>
 						<button type="button" data-do="flip">Flip</button>
-						<button type="button" data-do="fit">Fit area</button>
 						<button type="button" data-do="dup">Duplicate</button>
 						<button type="button" data-do="copyback" data-copy-label>Copy to back</button>
 						<button type="button" data-do="replace" data-replace-btn>↻ Replace image</button>

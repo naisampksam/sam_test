@@ -499,6 +499,13 @@ function partner_recharge_link(array $p, float $amount, string $ref = ''): strin
     return 'https://wa.me/' . ($n !== '' ? $n : '') . '?text=' . rawurlencode($msg);
 }
 
+/** WhatsApp chat with Looma asking for help to make a product (the page adds what is filled in so far). */
+function partner_design_help_link(array $p, string $extra = ''): string
+{
+    $msg = 'Hi Looma, I need help to create my product / design.' . "\n" . 'Partner: ' . $p['name'] . ' (' . $p['code'] . ')' . ($extra !== '' ? "\n" . $extra : '');
+    return 'https://wa.me/' . partner_wa_number() . '?text=' . rawurlencode($msg);
+}
+
 /** Recharge amounts are rounded up to the next ₹100: 540 → 600, 450 → 500, 650 → 700, 500 → 500. */
 function partner_round_up(float $amount): float
 {
