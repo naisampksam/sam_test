@@ -108,7 +108,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <div class="pt-optsed" data-optsed data-cat="<?= h(json_encode($cat, JSON_UNESCAPED_UNICODE)) ?>" data-main-select="#pdTshirt" data-main-colour="[name=color]"
       data-sel="<?= h(json_encode(['colours' => $_POST ? (array)($_POST['colours'] ?? []) : (array)($edOpts['colours'] ?? []), 'more' => $_POST ? array_values((array)($_POST['more'] ?? [])) : (array)($edOpts['options_more'] ?? [])], JSON_UNESCAPED_UNICODE)) ?>"></div>
     <div class="pt-sub2">Usual print <small>— filled in on new orders; you can change it on each order</small></div>
-    <?php $uNow = $_POST ? array_intersect_key($_POST, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz'])) : ($ed ? partner_design_usual($ed) : []); ?>
+    <?php $uNow = $_POST ? array_intersect_key($_POST, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz', 'ssz2'])) : ($ed ? partner_design_usual($ed) : []); ?>
     <?= partner_print_pickers('', $uNow) ?>
     <label class="pt-switch pt-neckopt"><span>Neck label with my brand<small>Free with an A4 / A3 / A2 print</small></span><input type="checkbox" name="neck_on" value="1" role="switch" id="pdNeck" <?= ($_POST ? !empty($_POST['neck_on']) : !empty($ed['neck_label_on'])) ? 'checked' : '' ?>><i></i></label>
     <p class="pt-hint">Pick the print size (Pocket, A6, A5, A4, A3, A2) — here or on the mock-up — and your design takes that size. A design on a sleeve sets the sleeve print by itself.</p>
@@ -161,10 +161,12 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   var r = function (n) { return '₹' + Math.round(n).toLocaleString('en-IN'); };
   function show() {
     var ts = T.tshirt[sel.value]; box.hidden = !ts; if (!ts) return;
-    var pf = g('pf'), pb = g('pb'), sd = g('sd'), sm = g('sm'), ssz = g('ssz'), neck = document.getElementById('pdNeck').checked;
+    var pf = g('pf'), pb = g('pb'), sd = g('sd'), sm = g('sm'), ssz = g('ssz'), ssz2 = g('ssz2'), neck = document.getElementById('pdNeck').checked;
     var s1 = 0, s10 = 0, big = false, emb = false, unset = !pf || !pb;
     [pf, pb].forEach(function (z) { if (z && z !== 'none' && T.print[z]) { s1 += T.print[z][0]; s10 += T.print[z][1]; if (['A4', 'A3', 'A2'].indexOf(z.toUpperCase()) >= 0) big = true; } });
-    if (sd) { var n = sd === 'B' ? 2 : 1; if (sm === 'emb') emb = true; else if (ssz && T.print[ssz]) { s1 += T.print[ssz][0] * n; s10 += T.print[ssz][1] * n; } else unset = true; }
+    if (sd) { var n = sd === 'B' ? 2 : 1; if (sm === 'emb') emb = true; else if (ssz && T.print[ssz]) {
+      var r2 = sd === 'B' && ssz2 && T.print[ssz2] ? T.print[ssz2] : null; // both sleeves, right one its own size
+      s1 += r2 ? T.print[ssz][0] + r2[0] : T.print[ssz][0] * n; s10 += r2 ? T.print[ssz][1] + r2[1] : T.print[ssz][1] * n; } else unset = true; }
     if (neck && !big) { s1 += T.neck[0]; s10 += T.neck[1]; }
     var p1 = T.design !== null ? T.design : s1, p10 = T.design !== null ? Math.min(T.design, s10 || T.design) : s10;
     // every part on its own line, before GST; GST and the total after
@@ -188,7 +190,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
       + (emb ? '<span class="pt-hint">Sleeve embroidery: Looma adds its price (by stitches).</span>' : '')
       + (unset ? '<span class="pt-hint">Pick the print sizes for the exact price.</span>' : '') + '</div>';
   }
-  f.addEventListener('change', function (e) { if (e.target.matches('#pdTshirt, [data-pf], [data-pb], [data-sd], [data-sm], [data-ssz], #pdNeck')) show(); }); show();
+  f.addEventListener('change', function (e) { if (e.target.matches('#pdTshirt, [data-pf], [data-pb], [data-sd], [data-sm], [data-ssz], [data-ssz2], #pdNeck')) show(); }); show();
 })();
 </script>
 <?php if ($ed): ?>

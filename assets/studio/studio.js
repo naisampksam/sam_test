@@ -935,7 +935,13 @@
 		$( '[data-size-out]' ).textContent = sb ? inch( sb.w ) + ' × ' + inch( sb.h ) + ' in' : '';
 		$( '[data-size-wrap]' ).hidden = ! choices;
 		if ( choices ) {
-			$( '[data-size-btns]' ).innerHTML = choices.list.map( function ( c ) { return '<button type="button" data-size-pick="' + esc( c[ 0 ] ) + '" class="' + ( c[ 0 ] === choices.cur ? 'is-active' : '' ) + '">' + esc( c[ 1 ] ) + '</button>'; } ).join( '' );
+			// built once per list (rebuilding on every refresh would swallow a tap), then only the chosen one changes
+			var sbx = $( '[data-size-btns]' ), sig = choices.list.map( function ( c ) { return c[ 0 ]; } ).join( ',' );
+			if ( sbx.getAttribute( 'data-sig' ) !== sig ) {
+				sbx.setAttribute( 'data-sig', sig );
+				sbx.innerHTML = choices.list.map( function ( c ) { return '<button type="button" data-size-pick="' + esc( c[ 0 ] ) + '">' + esc( c[ 1 ] ) + '</button>'; } ).join( '' );
+			}
+			$$( '[data-size-pick]', sbx ).forEach( function ( bt ) { bt.classList.toggle( 'is-active', bt.getAttribute( 'data-size-pick' ) === choices.cur ); } );
 		}
 		$( '[data-rot]' ).value = l.rot; $( '[data-rot-out]' ).textContent = l.rot + '°';
 		$( '[data-bg-wrap]' ).hidden = l.kind !== 'image';
@@ -1421,6 +1427,11 @@
 			if ( state.view !== pos && POS.indexOf( pos ) >= 0 ) { state.view = pos; update(); }
 			springTo( tg, function () { commit(); if ( after ) { after(); } } );
 			return true;
+		},
+		// The biggest print size that fits a place on this T-shirt (a sleeve is small: A6, or A5 on a long sleeve).
+		maxSize: function ( pos ) {
+			var z = zone( pos );
+			return { logo: 'Logo', a6: 'A6', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'A2' }[ sizeClass( { w: z.wi - 0.2, h: z.hi - 0.2 } ) ];
 		},
 		sides: function () { return usedViews(); },
 		// Finished mock-ups of the sides with a design (front only when plain): data: URLs, 1200 px wide, WebP.

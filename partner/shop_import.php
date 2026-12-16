@@ -104,7 +104,7 @@ partner_head('Import from Shopify', 'designs', $pu);
           <label class="pt-pick"><span>Our T-shirt</span><select name="rows[<?= h($hd) ?>][tshirt]" data-tshirt>
             <option value="">Choose…</option>
             <?php foreach ($ts as $k => $t): ?><option value="<?= h($k) ?>" <?= $tSel === $k ? 'selected' : '' ?>><?= h($t['label']) ?></option><?php endforeach; ?></select></label>
-          <div class="pt-imp-print"><?= partner_print_pickers('rows[' . $hd . ']', $pr ? array_intersect_key($pr, array_flip(['pf', 'pb', 'sd', 'ssz'])) : []) ?></div>
+          <div class="pt-imp-print"><?= partner_print_pickers('rows[' . $hd . ']', $pr ? array_intersect_key($pr, array_flip(['pf', 'pb', 'sd', 'ssz', 'ssz2'])) : []) ?></div>
           <div class="pt-psz">
             <label><span>Print file (Google Drive link)</span><input type="url" inputmode="url" name="rows[<?= h($hd) ?>][print_link]" value="<?= h((string)($pr['print_link'] ?? '')) ?>" placeholder="https://drive.google.com/…"></label></div>
           <div class="pt-imp-cols">
@@ -125,7 +125,7 @@ partner_head('Import from Shopify', 'designs', $pu);
   <script>
   (function () {
     var f = document.getElementById('ptImp'), TS = JSON.parse(f.dataset.ts), W = JSON.parse(f.dataset.words);
-    function sleeveSize(b) { if (!b) return; var z = b.querySelector('[data-sleeve-size]'); if (z) z.hidden = !b.querySelector('[data-sd]').value; }
+    function sleeveSize(b) { if (!b) return; if (window.ptSleeveUI) { window.ptSleeveUI(b); return; } var z = b.querySelector('[data-sleeve-size]'); if (z) z.hidden = !b.querySelector('[data-sd]').value; }
     [].forEach.call(f.querySelectorAll('[data-prints]'), sleeveSize);
     function guess(v, names) {
       var l = v.toLowerCase().trim(), i, k;

@@ -74,6 +74,22 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   await t.waitForFunction(() => document.querySelector('[data-sd]').value === 'L', null, { timeout: 8000 }).catch(() => {});
   ok(await t.inputValue('[data-sd]') === 'L' && /^(Logo|Pocket)$/i.test(await t.inputValue('[data-ssz]')), 'design on the left sleeve → Sleeve print: Left sleeve, Pocket');
   ok(await t.evaluate(() => window.ptStudio.sides().join(',')) === 'front,left', 'saved pictures: front (with the sleeve) + left sleeve close-up');
+  // both sleeves, each its own size; a sleeve offers only the sizes that fit it (Pocket, A6 on this T-shirt)
+  const mx = await t.evaluate(() => window.ptStudio.maxSize('left'));
+  ok((await t.locator('[data-size-btns] button').allInnerTexts()).join('|') === ['Pocket', 'A6', 'A5', 'A4', 'A3', 'A2'].slice(0, ['Logo', 'A6', 'A5', 'A4', 'A3', 'A2'].indexOf(mx) + 1).join('|') && ['A6', 'A5'].includes(mx),
+    'sleeve: only the sizes that fit this T-shirt’s sleeve (up to ' + mx + ')');
+  ok(await t.locator('[data-ssz] option:not([disabled])').count() === ['Logo', 'A6', 'A5', 'A4', 'A3', 'A2'].indexOf(mx) + 2, 'Sleeve size box: bigger sizes can’t be chosen');
+  const TALL = __dirname + '/shots/tall-art.png';
+  execSync(`php -r '$i = imagecreatetruecolor(200, 700); imagefill($i, 0, 0, imagecolorallocate($i, 242, 183, 5)); imagepng($i, "${TALL}");'`);
+  await t.locator('.ds-studio [data-view="right"]').click();
+  await t.setInputFiles('.ds-studio input[type=file]', TALL);
+  await t.waitForFunction(() => document.querySelector('[data-sd]').value === 'B', null, { timeout: 8000 }).catch(() => {});
+  ok(await t.inputValue('[data-sd]') === 'B' && await t.locator('[data-sleeve-size2]').isVisible() && await t.inputValue('[data-ssz2]') === '', 'design on the right sleeve too → Both sleeves, “Right sleeve size: Same as left”');
+  await t.locator('[data-size-btns] button:has-text("A6")').click();
+  await t.waitForFunction(() => document.querySelector('[data-ssz2]').value === 'A6', null, { timeout: 8000 }).catch(() => {});
+  await t.waitForTimeout(1500);
+  ok(await t.inputValue('[data-ssz2]') === 'A6' && /^(Logo|Pocket)$/i.test(await t.inputValue('[data-ssz]')) && await t.evaluate(() => window.ptStudio.printSizes().right.size) === 'A6',
+    'right sleeve A6 on the mock-up → Right sleeve size A6, left stays Pocket');
   const help = decodeURIComponent(await t.locator('#pdHelp').getAttribute('href'));
   ok(/^https:\/\/wa\.me\/\d*\?text=Hi Looma, I need help/.test(help) && /\(/.test(help), 'Need help? WhatsApp Looma: chat link with the partner’s name and code');
   await t.locator('#pdHelp').evaluate(a => { a.target = ''; a.addEventListener('click', e => e.preventDefault()); });

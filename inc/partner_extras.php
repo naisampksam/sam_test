@@ -88,7 +88,7 @@ function partner_item_price(array $p, string $gsm, string $product, int $designI
     // priced with the product's usual print sizes (as on an order line); a product without them: front A4 as an example
     $d = $designId ? partner_design_row($designId) : null;
     $u = $usual ?? ($d ? partner_design_usual($d) : []);
-    $u = ['pf' => ($u['pf'] ?? '') !== '' ? $u['pf'] : 'A4', 'pb' => ($u['pb'] ?? '') !== '' ? $u['pb'] : 'none', 'sd' => $u['sd'] ?? '', 'sm' => $u['sm'] ?? '', 'ssz' => $u['ssz'] ?? '', 'pset' => 1];
+    $u = ['pf' => ($u['pf'] ?? '') !== '' ? $u['pf'] : 'A4', 'pb' => ($u['pb'] ?? '') !== '' ? $u['pb'] : 'none', 'sd' => $u['sd'] ?? '', 'sm' => $u['sm'] ?? '', 'ssz' => $u['ssz'] ?? '', 'ssz2' => $u['ssz2'] ?? '', 'pset' => 1];
     if ($d && partner_design_fixed($d)) {
         $u = ['pset' => 1, 'fixed' => 1]; // made by Looma: its saved print (DTF sizes, embroidery stitches)
     }

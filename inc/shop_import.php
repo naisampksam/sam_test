@@ -232,7 +232,7 @@ function shop_import_save(array $pu, array $products, array $rows): array
             'shop_handle' => $sp['handle'], 'shop_colours' => $map, 'shop_images' => $sp['images'], 'colours' => array_values(array_unique(array_values($map) ?: [$first])),
             'print_link' => partner_print_link((string)($r['print_link'] ?? '')) ?? ''];
         // its usual print sizes (front / back / sleeve): Shopify orders for it then come ready — empty = asked on the order
-        [$usual] = partner_print_clean(['pf' => $r['pf'] ?? '', 'pb' => $r['pb'] ?? '', 'sd' => $r['sd'] ?? '', 'sm' => 'dtf', 'ssz' => $r['ssz'] ?? ''], '');
+        [$usual] = partner_print_clean(['pf' => $r['pf'] ?? '', 'pb' => $r['pb'] ?? '', 'sd' => $r['sd'] ?? '', 'sm' => 'dtf', 'ssz' => $r['ssz'] ?? '', 'ssz2' => $r['ssz2'] ?? ''], '');
         $extra = partner_usual_extra($extra, $usual);
         q('INSERT INTO designs (name, code, gsm, product, color, extra, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
             [$sp['title'], '', $gsm, $prod, $first, json_encode($extra, JSON_UNESCAPED_UNICODE), now()]);

@@ -648,6 +648,11 @@ function print_charge(array $it, float $pieces): array
         $big = $big || ($k !== 'sleeve_print' && $sp['m'] === 'dtf' && in_array(strtoupper($short), ['A2', 'A3', 'A4'], true)); // free neck label from A4 up (not a sleeve)
         if ($sp['pr'] !== null) {
             $p = $sp['pr']; // price typed for this print
+        } elseif ($sp['m'] === 'dtf' && ($sp['sz2'] ?? '') !== '') {
+            // both sleeves, two sizes: left (the sleeve size) + right — one price for the pair
+            $pl = $size !== '' ? print_price($size, $pieces) : null;
+            $pr2 = print_price($sp['sz2'], $pieces);
+            $p = $pl !== null && $pr2 !== null ? ($pl + $pr2) / 2 : null; // × 2 prints below
         } elseif ($sp['m'] === 'dtf') {
             $p = $size !== '' ? print_price($size, $pieces) : null;
         } elseif ($sp['m'] === 'emb') {
@@ -660,7 +665,8 @@ function print_charge(array $it, float $pieces): array
             $parts[] = $place . ' ' . ($sp['sd'] !== '' ? '(' . ['L' => 'left', 'R' => 'right', 'B' => 'both'][$sp['sd']] . ') ' : $times) . 'embroidery' . ($sp['st'] ? ' ' . number_format($sp['st']) . ' st' : '');
             $digit += (float)$sp['dg'];
         } else {
-            $parts[] = $place . ' ' . ($sp['sd'] !== '' ? '(' . ['L' => 'left', 'R' => 'right', 'B' => 'both'][$sp['sd']] . ') ' : $times) . trim(($short !== '' ? $short . ' ' : '') . ($sp['m'] === 'dtf' ? 'DTF' : PRINT_METHODS[$sp['m']]));
+            $parts[] = ($sp['sz2'] ?? '') !== '' ? $place . ' (left ' . $short . ', right ' . trim((string)strtok($sp['sz2'] . ' ', '(')) . ') DTF'
+                : $place . ' ' . ($sp['sd'] !== '' ? '(' . ['L' => 'left', 'R' => 'right', 'B' => 'both'][$sp['sd']] . ') ' : $times) . trim(($short !== '' ? $short . ' ' : '') . ($sp['m'] === 'dtf' ? 'DTF' : PRINT_METHODS[$sp['m']]));
         }
         if ($p === null) {
             $missing = true;

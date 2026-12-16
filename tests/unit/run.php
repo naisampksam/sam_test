@@ -267,5 +267,24 @@ $out = array_map(fn($n) => partner_ship_cost(80, 20, $n), range(1, 10));
 t('shipping Kerala 1–10 pcs: 60 80 100 120 140 160 180 200 220 240', $kl === [60.0, 80.0, 100.0, 120.0, 140.0, 160.0, 180.0, 200.0, 220.0, 240.0]);
 t('shipping outside Kerala 1–10 pcs: 80 100 120 160 180 200 240 260 280 320', $out === [80.0, 100.0, 120.0, 160.0, 180.0, 200.0, 240.0, 260.0, 280.0, 320.0]);
 
+// Sleeves: both sleeves can have their own size (left = sleeve size, right = its own); each priced by its size
+$pp1 = print_price('Logo', 1); $pp6 = print_price('A6', 1);
+[$chg, $txt] = print_charge(['sleeve_print' => 'x', 'sleeve_size' => 'Logo', 'print_spec' => json_encode(['sleeve_print' => ['m' => 'dtf', 'sd' => 'B', 'sz2' => 'A6']])], 1);
+t('both sleeves, left Pocket + right A6: priced Pocket + A6', $near($chg, $pp1 + $pp6), [$chg, $pp1 + $pp6]);
+t('both sleeves, two sizes: the bill says left and right', str_contains($txt, 'left Logo') && str_contains($txt, 'right A6'), $txt);
+[$chg2] = print_charge(['sleeve_print' => 'x', 'sleeve_size' => 'Logo', 'print_spec' => json_encode(['sleeve_print' => ['m' => 'dtf', 'sd' => 'B']])], 1);
+t('both sleeves, one size: priced 2 × Pocket', $near($chg2, 2 * $pp1), $chg2);
+t('one sleeve keeps no second size', print_spec(['print_spec' => json_encode(['sleeve_print' => ['m' => 'dtf', 'sd' => 'L', 'sz2' => 'A6']])])['sleeve_print']['sz2'] === '');
+[$pv] = partner_print_clean(['pf' => 'A4', 'pb' => 'none', 'sd' => 'B', 'ssz' => 'Logo', 'ssz2' => 'A6'], 'x');
+t('partner order: both sleeves keep the right sleeve size', $pv['ssz'] === 'Logo' && $pv['ssz2'] === 'A6', $pv);
+[$pv2] = partner_print_clean(['pf' => 'A4', 'pb' => 'none', 'sd' => 'B', 'ssz' => 'A6', 'ssz2' => 'A6'], 'x');
+t('partner order: right sleeve the same as the left → no second size', $pv2['ssz2'] === '', $pv2);
+[$pv3] = partner_print_clean(['pf' => 'A4', 'pb' => 'none', 'sd' => 'L', 'ssz' => 'A6', 'ssz2' => 'Logo'], 'x');
+t('partner order: one sleeve → no second size', $pv3['ssz2'] === '', $pv3);
+$pfx = partner_item_print_fields(['pf' => 'none', 'pb' => 'none', 'sd' => 'B', 'sm' => 'dtf', 'ssz' => 'Logo', 'ssz2' => 'A6', 'design' => 'x']);
+t('partner order line → Looma order item: right sleeve size kept for the print list', str_starts_with(print_spec($pfx)['sleeve_print']['sz2'], 'A6') && str_starts_with($pfx['sleeve_size'], 'Logo'), $pfx);
+t('partner order text: “Left sleeve Pocket · Right sleeve A6”', str_contains(partner_print_text(['pset' => 1, 'pf' => 'none', 'pb' => 'none', 'sd' => 'B', 'sm' => 'dtf', 'ssz' => 'Logo', 'ssz2' => 'A6']), 'Left sleeve Pocket · Right sleeve A6'));
+t('print list shows the right sleeve size', print_method_text(['sd' => 'B', 'm' => 'dtf', 'sz2' => 'A6 (4×6)', 'st' => 0, 'n' => 2]) === 'Both sleeves · right sleeve A6');
+
 echo "---\n" . ($fails ? "$fails of $count FAILED\n" : "ALL PASSED ($count checks)\n");
 exit($fails ? 1 : 0);

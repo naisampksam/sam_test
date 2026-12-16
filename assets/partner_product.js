@@ -28,7 +28,7 @@
     var ok = !!(S() && S().has(sel.value) && cols.dataset.color);
     if (studio) studio.hidden = !ok;
     pick.hidden = ok || !studio;
-    if (ok) S().setProduct(sel.value, cols.dataset.color);
+    if (ok) { S().setProduct(sel.value, cols.dataset.color); limitSleeves(); }
   }
   sel.addEventListener('change', drawColors);
   cols.addEventListener('change', function (e) { if (e.target.name === 'color') { cols.dataset.color = e.target.value; sync(); } });
@@ -41,12 +41,19 @@
   var prints = form.querySelector('[data-prints]');
   var box = function (k) { return prints ? prints.querySelector('[data-' + k + ']') : null; };
   var BOX = { front: 'pf', back: 'pb', left: 'ssz', right: 'ssz' };
+  // both sleeves: the right sleeve has its own box (ssz2, empty = the same size as the left)
+  var both = function () { return ((box('sd') || {}).value || '') === 'B'; };
+  var boxKey = function (pos) { return pos === 'right' && both() && box('ssz2') ? 'ssz2' : BOX[pos]; };
+  var sideSize = function (pos) { var k = boxKey(pos), v = (box(k) || {}).value || ''; return k === 'ssz2' && !v ? (box('ssz') || {}).value || '' : v; };
   var DEF = { front: 'A4', back: 'A4', left: 'Logo', right: 'Logo' };
   var real = function (v) { return !!v && v !== 'none'; };
   var picked = {}; // boxes whose size the partner chose (or that were saved): a new design takes that size
   ['pf', 'pb', 'ssz'].forEach(function (k) { var s0 = prints && prints.querySelector('[data-' + k + ']'); if (s0 && real(s0.value)) picked[k] = true; });
   var sizeOf = function (v) { var o = prints && prints.querySelector('[data-pf] option[value="' + v + '"]'); return o ? o.value : ''; };
   var keyFor = function (v) { var u = String(v || '').toUpperCase(); return u === 'LOGO' || u === 'POCKET' ? (sizeOf('Logo') || sizeOf('Pocket') || v) : (sizeOf(u) || v); };
+  var note = document.createElement('p'); note.className = 'pt-hint pt-sizenote'; note.hidden = true;
+  if (prints) prints.after(note);
+  function sizeNote(t) { note.textContent = t; note.hidden = false; clearTimeout(sizeNote.t); sizeNote.t = setTimeout(function () { note.hidden = true; }, 6000); }
   function flash(s) { s.classList.remove('pt-flash'); void s.offsetWidth; s.classList.add('pt-flash'); }
   function quietChange(s) { fromDesign = true; s.dispatchEvent(new Event('change', { bubbles: true })); fromDesign = false; }
   // which sleeves the Sleeve print box covers
@@ -60,8 +67,21 @@
     var on = function (p) { return lay.some(function (l) { return l.pos === p; }); };
     return pos === 'left' || pos === 'right' ? ['left', 'right'].filter(on) : (on(pos) ? [pos] : []);
   }
+  var sizing = 0; // while a design is being resized to a picked size, the boxes are not read back from it
+  var RANK = ['LOGO', 'POCKET', 'A6', 'A5', 'A4', 'A3', 'A2'];
+  var rank = function (v) { var i = RANK.indexOf(String(v || '').toUpperCase()); return i < 0 ? 99 : Math.max(0, i - 1); };
+  // A sleeve takes at most the biggest size that fits it on this T-shirt: bigger sizes can't be chosen
+  function sleeveMax() { return S() && S().maxSize && S().has(sel.value) ? S().maxSize('left') : ''; }
+  function limitSleeves() {
+    var mx = sleeveMax(); if (!mx || !prints) return;
+    ['ssz', 'ssz2'].forEach(function (k) {
+      var s0 = box(k); if (!s0) return;
+      [].forEach.call(s0.options, function (o) { if (real(o.value)) o.disabled = rank(o.value) > rank(mx); });
+      if (real(s0.value) && rank(s0.value) > rank(mx)) { s0.value = keyFor(mx); flash(s0); quietChange(s0); }
+    });
+  }
   function autoSize() {
-    if (!S() || !S().printSizes || !prints || upload()) return;
+    if (!S() || !S().printSizes || !prints || upload() || sizing) return;
     var sz = S().printSizes(), changed = [];
     ['front', 'back'].forEach(function (pos) {
       var m = sz[pos], s = box(BOX[pos]); if (!m || !s) return;
@@ -71,8 +91,11 @@
     var sl = ['left', 'right'].filter(function (x) { return sz[x]; });
     if (sl.length) {
       sl.forEach(addSleeve);
-      var rank = ['LOGO', 'POCKET', 'A6', 'A5', 'A4', 'A3', 'A2'], big = sl.map(function (x) { return keyFor(sz[x].size); }).sort(function (a, b) { return rank.indexOf(String(b).toUpperCase()) - rank.indexOf(String(a).toUpperCase()); })[0];
-      var ss = box('ssz'); if (ss && ss.value !== big) { ss.value = big; flash(ss); changed.push(ss); }
+      // one sleeve: its size in the sleeve box; both: left in the sleeve box, right in its own (empty when the same)
+      var first = keyFor(sz[sl[0]].size), ss = box('ssz');
+      if (ss && ss.value !== first) { ss.value = first; flash(ss); changed.push(ss); }
+      var s2 = box('ssz2');
+      if (s2 && sl.length === 2) { var r = keyFor(sz.right.size), want = r === first ? '' : r; if (s2.value !== want) { s2.value = want; flash(s2); changed.push(s2); } }
     }
     changed.forEach(quietChange);
   }
@@ -80,37 +103,58 @@
   function hook() {
     if (!S()) return false;
     S().onChange = autoSize;
+    limitSleeves();
     // the size buttons shown in the studio for a side: the choices of its box, and the one chosen
     S().sizeChoices = function (pos) {
-      var s = box(BOX[pos]); if (!s || upload()) return null;
-      var list = [].filter.call(s.options, function (o) { return real(o.value); }).map(function (o) { return [o.value, o.textContent.replace(/\s*\(.*$/, '').replace('Pocket / Logo', 'Pocket')]; });
-      return { list: list, cur: s.value };
+      var s = box(boxKey(pos)); if (!s || upload()) return null;
+      var mx = pos === 'left' || pos === 'right' ? sleeveMax() : '';
+      var list = [].filter.call(s.options, function (o) { return real(o.value) && (!mx || rank(o.value) <= rank(mx)); }).map(function (o) { return [o.value, o.textContent.replace(/\s*\(.*$/, '').replace('Pocket / Logo', 'Pocket')]; });
+      return { list: list, cur: sideSize(pos) };
     };
     // a size picked in the studio (or by a place like Left chest): set the box, then resize the design
     S().pickSize = function (pos, key, after) {
-      var s = box(BOX[pos]); if (!s) { if (after) after(); return; }
       if (pos === 'left' || pos === 'right') addSleeve(pos);
-      key = keyFor(key); picked[BOX[pos]] = true; if (s.value !== key) { s.value = key; flash(s); quietChange(s); }
+      var k = boxKey(pos), s = box(k); if (!s) { if (after) after(); return; }
+      key = keyFor(key); picked[k] = true;
+      var mx = (pos === 'left' || pos === 'right') && sleeveMax(); if (mx && rank(key) > rank(mx)) key = keyFor(mx);
+      var val = k === 'ssz2' && key === (box('ssz') || {}).value ? '' : key; // the right sleeve the same as the left: “Same as left”
+      if (s.value !== val) { s.value = val; flash(s); quietChange(s); }
       fit(pos, key, after);
     };
     // the first design on a side gets the size in its box, or the usual one (A4 front / back, Pocket on a sleeve)
     S().onAdd = function (pos) {
-      var s = box(BOX[pos]), key = s && picked[BOX[pos]] && real(s.value) ? s.value : DEF[pos];
+      if (pos === 'left' || pos === 'right') addSleeve(pos);
+      var k = boxKey(pos), key = picked[k === 'ssz2' ? 'ssz' : k] && real(sideSize(pos)) ? sideSize(pos) : DEF[pos];
       S().pickSize(pos, key);
     };
     return true;
   }
+  // resize the design of a side; sleeves: each sleeve with a design takes its own size
   function fit(pos, key, after) {
     var list = sidesWith(pos); if (!list.length) { if (after) after(); return; }
-    list.forEach(function (x, i) { S().fitSize(x, key, i === list.length - 1 ? after : null); });
+    sizing++;
+    var done = false, end = function () {
+      if (!done) { done = true; sizing = Math.max(0, sizing - 1); }
+      if (!sizing) { // the box follows what the design really is (a wide design may not reach A6 on a narrow sleeve)
+        var want = pos === 'left' || pos === 'right' ? sideSize(pos) : key;
+        autoSize();
+        var got = pos === 'left' || pos === 'right' ? sideSize(pos) : (box(BOX[pos]) || {}).value;
+        if (want && got && rank(got) < rank(want)) sizeNote('This design fits ' + (pos === 'left' || pos === 'right' ? 'the sleeve' : 'there') + ' only up to ' + (String(got).toUpperCase() === 'LOGO' ? 'Pocket' : got) + ' — the size is set to that.');
+      }
+      if (after) after();
+    };
+    setTimeout(function () { if (!done) { done = true; sizing = Math.max(0, sizing - 1); } }, 2500); // never stays stuck
+    list.forEach(function (x, i) { if (!S().fitSize(x, x === 'left' || x === 'right' ? (sideSize(x) || key) : key, i === list.length - 1 ? end : null) && i === list.length - 1) end(); });
   }
   if (!hook()) window.addEventListener('load', hook);
   // A size picked in the Front / Back / Sleeve size boxes resizes that side's design on the mock-up.
   if (prints) prints.addEventListener('change', function (e) {
     if (fromDesign || !S() || !S().fitSize || upload()) return; // only the partner's own choice
-    var t = e.target, pos = t.matches('[data-pf]') ? 'front' : t.matches('[data-pb]') ? 'back' : t.matches('[data-ssz]') ? 'left' : '';
-    if (pos) picked[BOX[pos]] = real(t.value);
-    if (pos && real(t.value)) fit(pos, t.value);
+    var t = e.target, pos = t.matches('[data-pf]') ? 'front' : t.matches('[data-pb]') ? 'back' : t.matches('[data-ssz], [data-ssz2]') ? 'left' : '';
+    if (!pos) return;
+    var k = t.matches('[data-ssz2]') ? 'ssz2' : BOX[pos];
+    picked[k] = real(t.value) || k === 'ssz2';
+    if (real(t.value) || k === 'ssz2') fit(pos, t.value);
   });
 
   // Make it here / Upload photos
@@ -151,7 +195,8 @@
     var pr = [];
     if (box('pf') && real(box('pf').value)) pr.push('Front ' + txt(box('pf')));
     if (box('pb') && real(box('pb').value)) pr.push('Back ' + txt(box('pb')));
-    if (box('sd') && box('sd').value) pr.push(txt(box('sd')) + (box('ssz') && box('ssz').value ? ' ' + txt(box('ssz')) : ''));
+    if (box('sd') && box('sd').value) pr.push(box('ssz2') && box('ssz2').value && both() ? 'Left sleeve ' + txt(box('ssz')) + ' · Right sleeve ' + txt(box('ssz2'))
+      : txt(box('sd')) + (box('ssz') && box('ssz').value ? ' ' + txt(box('ssz')) : ''));
     if (pr.length) lines.push('Print: ' + pr.join(' · '));
     if (val('print_link')) lines.push('Print file: ' + val('print_link'));
     if (val('note')) lines.push('Note: ' + val('note'));

@@ -23,13 +23,14 @@
   function setPrints(line, v, onlyEmpty) {
     if (!v) return;
     var b = line.querySelector('[data-prints]'); if (!b) return;
-    ['pf', 'pb', 'sd', 'sm', 'ssz'].forEach(function (k) { var s = b.querySelector('[data-' + k + ']'); if (s && v[k] !== undefined && v[k] !== '' && (!onlyEmpty || !s.value || (k === 'sm' && !b.querySelector('[data-sd]').value))) s.value = v[k]; });
+    ['pf', 'pb', 'sd', 'sm', 'ssz', 'ssz2'].forEach(function (k) { var s = b.querySelector('[data-' + k + ']'); if (s && v[k] !== undefined && v[k] !== '' && (!onlyEmpty || !s.value || (k === 'sm' && !b.querySelector('[data-sd]').value))) s.value = v[k]; });
     var sd = b.querySelector('[data-sd]').value, sm = b.querySelector('[data-sm]').value;
     b.querySelector('[data-sleeve]').hidden = !sd; b.querySelector('[data-sleeve-size]').hidden = !sd || sm === 'emb';
+    if (window.ptSleeveUI) window.ptSleeveUI(b);
   }
   function getPrints(line) {
     var o = {}, b = line.querySelector('[data-prints]'); if (!b) return o;
-    ['pf', 'pb', 'sd', 'sm', 'ssz'].forEach(function (k) { var s = b.querySelector('[data-' + k + ']'); if (s) o[k] = s.value; });
+    ['pf', 'pb', 'sd', 'sm', 'ssz', 'ssz2'].forEach(function (k) { var s = b.querySelector('[data-' + k + ']'); if (s) o[k] = s.value; });
     return o;
   }
 
@@ -323,7 +324,7 @@
       var q = {}; [].forEach.call(l.querySelectorAll('.pt-step input'), function (i) { var v = parseInt(i.value, 10) || 0; if (v) q[i.name.replace(/.*\[(.+)\]$/, '$1')] = v; });
       var d = l.querySelector('.pt-tile input:checked'), c = l.querySelector('.pt-sw input:checked'), s = l.querySelector('.pt-src input:checked');
       var pv = getPrints(l);
-      return { design_id: d ? d.value : '', tshirt: l.querySelector('[data-tshirt]').value, color: c ? c.value : '', qty: q, src: s ? s.value : 'new', pf: pv.pf, pb: pv.pb, sd: pv.sd, sm: pv.sm, ssz: pv.ssz };
+      return { design_id: d ? d.value : '', tshirt: l.querySelector('[data-tshirt]').value, color: c ? c.value : '', qty: q, src: s ? s.value : 'new', pf: pv.pf, pb: pv.pb, sd: pv.sd, sm: pv.sm, ssz: pv.ssz, ssz2: pv.ssz2 };
     });
     var f = {}; FIELDS.forEach(function (k) { if (form.elements[k]) f[k] = form.elements[k].value; });
     ['bulk', 'payment_type'].forEach(function (k) { var r = form.querySelector('[name=' + k + ']:checked'); if (r) f[k] = r.value; });

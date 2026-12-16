@@ -338,7 +338,7 @@ function shop_link_save(int $partnerId, string $title, int $designId, string $ts
                 $it['design_id'] = 0; // linked again: take the new link
                 $it['gsm'] = $it['product'] = $it['color'] = $it['size'] = '';
                 if (!empty($it['pauto'])) { // print sizes that came from the old product
-                    unset($it['pf'], $it['pb'], $it['sd'], $it['sm'], $it['ssz'], $it['pset'], $it['fixed'], $it['pauto']);
+                    unset($it['pf'], $it['pb'], $it['sd'], $it['sm'], $it['ssz'], $it['ssz2'], $it['pset'], $it['fixed'], $it['pauto']);
                 }
             }
         }
@@ -492,7 +492,7 @@ function partner_order_set_prints(array $pu, int $poId, array $in): array
         if (!$d || ($it['src'] ?? 'new') === 'return' || !empty($it['fixed']) || partner_design_fixed($d) || partner_usual_complete(partner_design_usual($d))) {
             continue;
         }
-        $usual = array_intersect_key($it, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz'])) + ['pf' => '', 'pb' => '', 'sd' => '', 'sm' => '', 'ssz' => ''];
+        $usual = array_intersect_key($it, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz', 'ssz2'])) + ['pf' => '', 'pb' => '', 'sd' => '', 'sm' => '', 'ssz' => '', 'ssz2' => ''];
         q('UPDATE designs SET extra = ? WHERE id = ?', [json_encode(partner_usual_extra(design_extra($d), $usual), JSON_UNESCAPED_UNICODE), $d['id']]);
         partner_usual_save((int)$d['id'], $usual, (int)($d['neck_label_on'] ?? 0), partner_brand_name($pu['partner']));
     }

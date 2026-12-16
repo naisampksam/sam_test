@@ -101,6 +101,8 @@ function print_spec(array $it): array
             'sd' => isset(SLEEVE_SIDES[$p['sd'] ?? '']) ? $p['sd'] : ''];
         if ($k === 'sleeve_print') { // the sleeve side decides how many prints; DTF or embroidery only
             $out[$k]['n'] = $out[$k]['sd'] === 'B' ? 2 : 1;
+            // both sleeves, different sizes: the sleeve size is the left one, sz2 the right one ('' = same size)
+            $out[$k]['sz2'] = $out[$k]['sd'] === 'B' ? mb_substr(trim((string)($p['sz2'] ?? '')), 0, 40) : '';
             if (!in_array($out[$k]['m'], SLEEVE_METHODS, true)) {
                 $out[$k]['m'] = 'dtf';
             }
@@ -113,6 +115,9 @@ function print_spec(array $it): array
 function print_method_text(array $sp): string
 {
     if (($sp['sd'] ?? '') !== '') {
+        if (($sp['sz2'] ?? '') !== '' && $sp['m'] !== 'emb') {
+            return 'Both sleeves · right sleeve ' . trim((string)strtok($sp['sz2'] . ' ', '('));
+        }
         return SLEEVE_SIDES[$sp['sd']] . ($sp['m'] === 'emb' ? ' · Embroidery' . ($sp['st'] ? ' · ' . number_format($sp['st']) . ' stitches' : '') : '');
     }
     if ($sp['m'] === 'dtf') {
@@ -661,11 +666,13 @@ function save_order(?int $id, array $post, array $files): array
                 if (!isset(PRINT_PLACES[$k]) || !can_edit($k) || !is_array($sp)) {
                     continue;
                 }
+                $keep2 = (string)($spec[$k]['sz2'] ?? ''); // the right sleeve's own size (set on partner orders) stays
                 $spec[$k] = ['m' => isset(PRINT_METHODS[$sp['m'] ?? '']) ? $sp['m'] : 'dtf', 'n' => max(1, min(20, (int)($sp['n'] ?? 1))),
                     'st' => max(0, (int)preg_replace('/\D/', '', (string)($sp['st'] ?? ''))),
                     'pr' => $num($sp['pr'] ?? ''), 'dg' => $num($sp['dg'] ?? ''), 'sd' => isset(SLEEVE_SIDES[$sp['sd'] ?? '']) ? $sp['sd'] : ''];
                 if ($k === 'sleeve_print') {
                     $spec[$k]['n'] = $spec[$k]['sd'] === 'B' ? 2 : 1;
+                    $spec[$k]['sz2'] = $spec[$k]['sd'] === 'B' ? $keep2 : '';
                     if (!in_array($spec[$k]['m'], SLEEVE_METHODS, true)) {
                         $spec[$k]['m'] = 'dtf';
                     }

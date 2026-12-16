@@ -95,11 +95,17 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') [].f
 if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.tagName === 'DETAILS') t.open = true; }
 document.addEventListener('click', function (e) { var c = e.target.closest('[data-copy]'); if (!c || !navigator.clipboard) return; e.preventDefault();
   navigator.clipboard.writeText(c.dataset.copy).then(function () { var t = c.textContent; c.textContent = 'Copied ✓'; setTimeout(function () { c.textContent = t; }, 1400); }); });
-// Print pickers: the sleeve's “how” and size show only when a sleeve is chosen (size only for DTF)
+// Print pickers: the sleeve's “how” and size show only when a sleeve is chosen (size only for DTF); both sleeves get
+// a second size box for the right sleeve (“Same as left” unless changed)
+window.ptSleeveUI = function (b) {
+  if (!b) return; var sd = b.querySelector('[data-sd]').value, smEl = b.querySelector('[data-sm]'), sm = smEl ? smEl.value : 'dtf';
+  var sl = b.querySelector('[data-sleeve]'); if (sl) sl.hidden = !sd;
+  var z = b.querySelector('[data-sleeve-size]'); if (z) { z.hidden = !sd || sm === 'emb'; var t = z.querySelector('span'); if (t) t.textContent = sd === 'B' ? 'Left sleeve size' : 'Sleeve size (DTF)'; }
+  var z2 = b.querySelector('[data-sleeve-size2]'); if (z2) { z2.hidden = sd !== 'B' || sm === 'emb'; if (sd !== 'B') { var s2 = z2.querySelector('select'); if (s2) s2.value = ''; } }
+};
 document.addEventListener('change', function (e) {
   if (!e.target.matches || !e.target.matches('[data-sd], [data-sm]')) return;
-  var b = e.target.closest('[data-prints]'), sd = b.querySelector('[data-sd]').value, sm = b.querySelector('[data-sm]').value;
-  b.querySelector('[data-sleeve]').hidden = !sd; b.querySelector('[data-sleeve-size]').hidden = !sd || sm === 'emb';
+  window.ptSleeveUI(e.target.closest('[data-prints]'));
 });
 // Share a link (phone share sheet), else copy it
 document.addEventListener('click', function (e) { var c = e.target.closest('[data-share]'); if (!c) return; e.preventDefault();
@@ -265,7 +271,9 @@ function partner_print_pickers(string $prefix, array $v = []): string
     }
     $h .= '</select></label>'
         . '<input type="hidden" name="' . $nm('sm') . '" value="dtf" data-sm><span data-sleeve hidden></span>' // sleeve: DTF (embroidery products are made by Looma)
-        . '<label class="pt-pp" data-sleeve-size' . ($sd === '' ? ' hidden' : '') . '><span>Sleeve size (DTF)</span><select name="' . $nm('ssz') . '" data-ssz>' . $sizeOpts($v['ssz'] ?? '', false) . '</select></label>'
+        . '<label class="pt-pp" data-sleeve-size' . ($sd === '' ? ' hidden' : '') . '><span>' . ($sd === 'B' ? 'Left sleeve size' : 'Sleeve size (DTF)') . '</span><select name="' . $nm('ssz') . '" data-ssz>' . $sizeOpts($v['ssz'] ?? '', false) . '</select></label>'
+        . '<label class="pt-pp" data-sleeve-size2' . ($sd !== 'B' ? ' hidden' : '') . '><span>Right sleeve size</span><select name="' . $nm('ssz2') . '" data-ssz2>'
+        . str_replace('>Choose…<', '>Same as left<', $sizeOpts($v['ssz2'] ?? '', false)) . '</select></label>'
         . '</div>';
     return $h;
 }
