@@ -97,6 +97,9 @@ const dmy = iso => iso.split('-').reverse().join('-');
   await p.goto(U + 'bank.php?tab=bills&bf=all');
   await p.fill('[data-bank-find]', 'BANKTEST D');
   ok(await card(D).isVisible() && !(await card(A).isVisible()), 'search finds a bill by name');
+  ok(/C1214/.test(await card(D).innerText()), 'each bill shows the customer number (C1214)');
+  await p.fill('[data-bank-find]', 'c1214');
+  ok(await card(D).isVisible() && await card(A).isVisible(), 'search by customer number');
 
   // 3. Bank lines left over: the supplier refund → “Not a bill”
   await p.goto(U + 'bank.php?tab=credits');

@@ -1988,3 +1988,4 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
 .bank-tick { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ok, #16a34a); color: #fff; font-weight: 700; }
 .bank-way select, .bank-way input { max-width: 200px; }
 @media (max-width: 760px) { .bank-bill { grid-template-columns: 1fr; } }
+.bank-cust { display: inline-block; font-size: .78rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--surface-3, #eef2f7); color: var(--text, #111); letter-spacing: .2px; }

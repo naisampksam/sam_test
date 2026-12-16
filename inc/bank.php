@@ -78,21 +78,21 @@ function bank_days(string $a, string $b): int
 function bank_order_candidates(string $from, string $to): array
 {
     $out = [];
-    $rows = q("SELECT b.id bill_id, b.number, b.order_id, COALESCE(DATE(o.created_at), b.bill_date) d, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name, b.total
+    $rows = q("SELECT b.id bill_id, b.number, b.order_id, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust, COALESCE(DATE(o.created_at), b.bill_date) d, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name, b.total
         FROM bills b LEFT JOIN orders o ON o.id = b.order_id
         WHERE b.status = 'final' AND b.converted_to IS NULL AND COALESCE(DATE(o.created_at), b.bill_date) BETWEEN ? AND ?
           AND (b.order_id IS NULL OR (o.id IS NOT NULL AND o.deleted_at IS NULL AND IFNULL(o.payment_type, '') <> 'cod'
                AND NOT EXISTS (SELECT 1 FROM partner_orders po WHERE po.order_id = o.id)))
           AND NOT EXISTS (SELECT 1 FROM bank_bill_marks m WHERE m.bill_id = b.id)", [$from, $to])->fetchAll();
     foreach ($rows as $r) {
-        $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'amount' => (float)$r['total'], 'date' => $r['d'], 'name' => trim((string)$r['name']), 'what' => 'bill'];
+        $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'cust' => (string)$r['cust'], 'amount' => (float)$r['total'], 'date' => $r['d'], 'name' => trim((string)$r['name']), 'what' => 'bill'];
     }
-    $pays = q("SELECT p.amount, p.paid_on, b.id bill_id, b.number, b.order_id, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name
+    $pays = q("SELECT p.amount, p.paid_on, b.id bill_id, b.number, b.order_id, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name
         FROM bill_payments p JOIN bills b ON b.id = p.bill_id LEFT JOIN orders o ON o.id = b.order_id
         WHERE p.mode NOT IN ('Cash', 'COD') AND p.paid_on BETWEEN ? AND ? AND b.status = 'final' AND (o.id IS NULL OR o.deleted_at IS NULL)
           AND NOT EXISTS (SELECT 1 FROM bank_bill_marks m WHERE m.bill_id = b.id)", [$from, $to])->fetchAll();
     foreach ($pays as $r) {
-        $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'amount' => (float)$r['amount'], 'date' => $r['paid_on'],
+        $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'cust' => (string)$r['cust'], 'amount' => (float)$r['amount'], 'date' => $r['paid_on'],
             'name' => trim((string)$r['name']), 'what' => 'payment'];
     }
     return $out;
@@ -336,7 +336,7 @@ function bank_bill_mark(int $billId, string $note): ?string
  */
 function bank_bills_check(string $from, string $to, string $account = ''): array
 {
-    $rows = q("SELECT b.id, b.number, b.bill_date, b.order_id, b.total, b.paid, COALESCE(DATE(o.created_at), b.bill_date) d,
+    $rows = q("SELECT b.id, b.number, b.bill_date, b.order_id, b.total, b.paid, COALESCE(DATE(o.created_at), b.bill_date) d, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust,
             COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name, o.payment_type, m.note mark
         FROM bills b LEFT JOIN orders o ON o.id = b.order_id LEFT JOIN bank_bill_marks m ON m.bill_id = b.id
         WHERE b.status = 'final' AND b.converted_to IS NULL AND COALESCE(DATE(o.created_at), b.bill_date) BETWEEN ? AND ?
