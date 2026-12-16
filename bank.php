@@ -214,6 +214,7 @@ if ($tab === 'credits' && $canOrders):
         <form method="post"><?= $billHidden(0, $bid) ?><button class="btn small ghost" name="action" value="unmark">Undo</button></form></div>
     <?php else: ?>
       <?php if (count($r['parts']) > 1): ?><p class="bank-q"><?= count(array_filter($r['parts'], fn($pt) => empty($pt['rest']) && empty($pt['extra']))) ?> payments typed in the ERP · <?= h(money($r['found'])) ?> of <?= h(money((float)$r['total'])) ?> found<?= $r['left'] >= 1 ? ' · <span class="err-text">' . h(money($r['left'])) . ' still to find</span>' : '' ?></p><?php endif; ?>
+      <?php if ($r['over']): ?><p class="bank-warn">⚠ Payments typed on this bill add up to <b><?= h(money($r['typed_all'])) ?></b> — more than the bill (<?= h(money((float)$r['total'])) ?>). <?= h(money((float)$r['over'][0]['amount'])) ?> looks typed twice — <a href="bill.php?id=<?= $bid ?>">check the bill’s payments</a>.</p><?php endif; ?>
       <?php foreach ($r['parts'] as $pt): ?>
       <div class="bank-part<?= $pt['line'] || $pt['cash'] ? ' done' : '' ?>">
         <div class="bank-part-head"><b><?= h(money($pt['amount'])) ?></b> <small class="muted"><?= h($pt['label']) ?></small></div>

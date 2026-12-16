@@ -1992,3 +1992,4 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
 .bank-part { border-top: 1px dashed var(--border, #e5e7eb); padding-top: 6px; display: grid; gap: 4px; }
 .bank-part:first-of-type { border-top: 0; padding-top: 0; }
 .bank-part-head { font-size: .9rem; }
+.bank-warn { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--warn-bg, #fef3c7); color: var(--warn, #92400e); font-size: .88rem; }

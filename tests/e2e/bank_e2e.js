@@ -33,6 +33,9 @@ const dmy = iso => iso.split('-').reverse().join('-');
   // E: ₹2,000 paid in two parts typed in the ERP — ₹500 (UPI, 12 days ago) and ₹1,500 (UPI, paid 2 days ago, typed yesterday)
   const E = mk('BANKTEST E', 2000, day(14));
   const billE = sql(`SELECT id FROM bills WHERE order_id = ${E}`);
+  // F: ₹294 bill with its ₹294 UPI payment typed twice
+  const F = mk('BANKTEST F', 294, day(6)), billF = sql(`SELECT id FROM bills WHERE order_id = ${F}`);
+  sql(`INSERT INTO bill_payments (bill_id, amount, mode, paid_on, note, created_at) VALUES (${billF}, 294, 'UPI', '${day(6)}', '', NOW()), (${billF}, 294, 'UPI', '${day(6)}', '', NOW())`);
   sql(`INSERT INTO bill_payments (bill_id, amount, mode, paid_on, note, created_at) VALUES (${billE}, 500, 'UPI', '${day(12)}', '', '${day(12)} 10:00:00'), (${billE}, 1500, 'UPI', '${day(2)}', '', '${day(1)} 18:00:00')`);
   const noOf = id => execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; echo order_no(${id});'`).toString();
   const pid = sql("SELECT id FROM partners WHERE code = 'PTEST1'"), pname = sql(`SELECT name FROM partners WHERE id = ${pid}`);
@@ -102,6 +105,8 @@ const dmy = iso => iso.split('-').reverse().join('-');
   await p.goto(U + 'bank.php');
   await Promise.all([p.waitForNavigation(), card(A).locator('.bank-cand button').first().click()]);
   ok(st(542) === `done|${A}||order`, 'ticked again on bill A');
+  // F: a payment typed twice → one part to find and a warning, not two
+  ok(await card(F).locator('.bank-part').count() === 1 && /looks typed twice/.test(await card(F).innerText()) && /₹588\.00/.test(await card(F).innerText()), 'bill F: payment typed twice → one part + “looks typed twice — check the bill’s payments”');
   // E: split payment shown part by part, by its last payment date; tick the ₹1,500 line
   ok(/2 payments typed in the ERP/.test(await card(E).innerText()) && /₹500\.00 of ₹2,000\.00 found/.test(await card(E).innerText()) && /last paid/.test(await card(E).innerText()),
     'bill E: “2 payments typed in the ERP · ₹500 of ₹2,000 found”, dated by its last payment');
@@ -176,7 +181,7 @@ const dmy = iso => iso.split('-').reverse().join('-');
   // tidy up
   sql("DELETE FROM users WHERE username = 'nobank'");
   sql("DELETE FROM bank_txns WHERE account LIKE 'Test%'; DELETE FROM bank_imports WHERE account LIKE 'Test%'; DELETE FROM partner_ledger WHERE note = 'BANKTEST'");
-  for (const id of [A, B, C, D, E]) sql(`DELETE FROM bill_payments WHERE bill_id IN (SELECT id FROM bills WHERE order_id = ${id}); DELETE FROM bank_bill_marks WHERE bill_id IN (SELECT id FROM bills WHERE order_id = ${id}); DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
+  for (const id of [A, B, C, D, E, F]) sql(`DELETE FROM bill_payments WHERE bill_id IN (SELECT id FROM bills WHERE order_id = ${id}); DELETE FROM bank_bill_marks WHERE bill_id IN (SELECT id FROM bills WHERE order_id = ${id}); DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);
   await b.close();
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
   process.exit(fails ? 1 : 0);

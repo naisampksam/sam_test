@@ -408,7 +408,17 @@ function bank_bills_check(string $from, string $to, string $account = ''): array
         $lines = $in[$bid] ?? [];
         $parts = [];
         $typed = 0.0;
+        $over = [];
+        $seenPay = [];
         foreach ($pays[$bid] ?? [] as $p) {
+            // a payment typed twice (same amount, day and mode), or payments past the bill total, are not looked for:
+            // the bill shows a warning to check its payments instead
+            $sig = $p['mode'] . '|' . (float)$p['amount'] . '|' . $p['paid_on'];
+            if (isset($seenPay[$sig]) || $typed + (float)$p['amount'] > $total + 1) {
+                $over[] = $p;
+                continue;
+            }
+            $seenPay[$sig] = 1;
             $typed += (float)$p['amount'];
             $cash = in_array($p['mode'], ['Cash', 'COD'], true);
             $parts[] = ['label' => $p['mode'] . ' · paid ' . fmt_date($p['paid_on']) . ($p['added'] !== $p['paid_on'] ? ' · added ' . fmt_date($p['added']) : ''),
@@ -442,6 +452,7 @@ function bank_bills_check(string $from, string $to, string $account = ''): array
         $open = $r['left'] >= 1;
         // what each part still waiting could be: the app's guess, then free lines that fit
         $any = false;
+        $offered = [];
         foreach ($parts as &$pt) {
             if ($pt['cash'] || $pt['line'] || !$open) {
                 continue;
@@ -451,11 +462,17 @@ function bank_bills_check(string $from, string $to, string $account = ''): array
                 if ($dd === null && !((int)($t['bill_id'] ?? 0) === $bid && $t['status'] === 'doubt' && bank_amount_ok((float)$t['amount'], $pt['amount']))) {
                     continue;
                 }
+                if (isset($offered[(int)$t['id']])) {
+                    continue; // already offered for another part of this bill
+                }
                 $pt['sugg'][(int)$t['id']] = $t + ['days' => $dd ?? 0, 'hit' => bank_name_hit((string)$r['name'], $t['particulars']), 'guess' => (int)($t['bill_id'] ?? 0) === $bid && $t['status'] === 'doubt'];
             }
             $pt['sugg'] = array_values($pt['sugg']);
             usort($pt['sugg'], fn($a, $b) => $b['guess'] <=> $a['guess'] ?: $b['hit'] <=> $a['hit'] ?: abs($a['days']) <=> abs($b['days']));
             $pt['sugg'] = array_slice($pt['sugg'], 0, 4);
+            foreach ($pt['sugg'] as $t) {
+                $offered[(int)$t['id']] = 1;
+            }
             $any = $any || $pt['sugg'];
         }
         unset($pt);
@@ -476,6 +493,8 @@ function bank_bills_check(string $from, string $to, string $account = ''): array
             usort($near, fn($a, $b) => abs($a['amount'] - $r['left']) <=> abs($b['amount'] - $r['left']) ?: abs(bank_days($r['d'], $a['txn_date'])) <=> abs(bank_days($r['d'], $b['txn_date'])));
         }
         $r['parts'] = $parts;
+        $r['over'] = $over;
+        $r['typed_all'] = round(array_sum(array_map(fn($p) => (float)$p['amount'], $pays[$bid] ?? [])), 2);
         $r['near'] = array_slice($near, 0, 10);
         $r['split'] = count(array_filter($parts, fn($pt) => empty($pt['rest']) || count($parts) > 1)) > 1;
         $r['st'] = !$open && $r['found'] > 0 ? 'in' : ($r['mark'] !== null ? 'other' : ($any ? 'check' : ($r['found'] > 0 ? 'part' : 'none')));
