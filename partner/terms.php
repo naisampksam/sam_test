@@ -41,6 +41,7 @@ $terms = [
     ['Designs you upload — copyright and content', [
         'Upload only designs you own or have permission to use. Do NOT use logos, brand names, characters, film / sports / music artwork or photos of other people or companies (for example Nike, Adidas, Marvel, Disney, IPL teams, film posters).',
         'No offensive or illegal prints: nothing sexual or nude, hateful, abusive, violent, against any religion, caste, community or gender, political hate, drugs, weapons, or insults to the national flag or emblem.',
+        'Looma is not responsible for any copyright or trademark issue in your designs. As the brand, you are fully responsible for it.',
         'You alone are responsible for your designs. If anyone makes a claim (copyright, trademark, police complaint), you pay all costs and losses of Looma.',
         'Looma may refuse, stop or cancel any order or product with such a design — even after it is accepted — and may close the account. Money for work already done is not paid back.',
         'Your designs stay yours. You allow Looma to store and print them for your orders only. Looma never sells your designs to others.',

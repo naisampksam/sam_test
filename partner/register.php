@@ -113,7 +113,7 @@ partner_head('Create an account');
       </section>
       <div class="pt-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <label class="pt-terms"><input type="checkbox" name="terms" value="1" required<?= !$done && !empty($_POST['terms']) ? ' checked' : '' ?>>
-        <span>I have read and agree to the <a href="<?= h(base_url('partner/terms.php')) ?>" target="_blank" rel="noopener">Terms &amp; Conditions</a> — including: no copyrighted logos, brand names or offensive prints.</span></label>
+        <span>I have read and agree to the <a href="<?= h(base_url('partner/terms.php')) ?>" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label>
       <?php if ($fee > 0): ?><p class="pt-hint">Next you pay ₹<?= h(inr_number($fee)) ?> by UPI to switch your account on. It goes into your wallet for your orders.</p><?php endif; ?>
       <button class="pt-btn filled wide pt-reg-btn">Create account</button>
       <p class="pt-sub">Already have an account? <a href="<?= h(base_url('partner/index.php')) ?>">Log in</a></p>

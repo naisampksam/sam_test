@@ -36,10 +36,10 @@ const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/');
   await fill(nt, base, { terms: false });
   ok(/Terms & Conditions/.test(await nt.locator('.pt-note.err').innerText()) && sql("SELECT COUNT(*) FROM partners WHERE name = 'Sign Up Tees'") === '0', 'no “I agree” tick → refused');
   const tl = nt.locator('.pt-terms a');
-  ok(/terms\.php/.test(await tl.getAttribute('href')) && /copyrighted logos/.test(await nt.locator('.pt-terms').innerText()), 'sign-up shows the Terms link and “no copyrighted logos”');
+  ok(/terms\.php/.test(await tl.getAttribute('href')), 'sign-up shows the Terms link');
   await nt.goto(U + 'partner/terms.php');
   const tt = await nt.locator('.pt-termlist').innerText();
-  ok(/fake or edited screenshot/.test(tt) && /logos, brand names/.test(tt) && /courts in Kerala/.test(tt), 'Terms page: fake payments, copyright, law');
+  ok(/fake or edited screenshot/.test(tt) && /logos, brand names/.test(tt) && /not responsible for any copyright/.test(tt) && /courts in Kerala/.test(tt), 'Terms page: fake payments, copyright, law');
 
   // 1. sign up: checks, then waiting for approval
   const t = await ctx();

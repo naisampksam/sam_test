@@ -66,9 +66,6 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
 <?php if ($showForm && !($ed && partner_design_fixed($ed))): ?>
 <a class="pt-imp-cta pt-help-cta" id="pdHelp" href="<?= h(partner_design_help_link($p)) ?>" target="_blank" rel="noopener" data-base="<?= h(partner_design_help_link($p)) ?>"><span aria-hidden="true">💬</span><span><b>Need help? WhatsApp Looma</b><small>One tap sends what you filled in — we make the design or product with you</small></span><span aria-hidden="true">›</span></a>
 <?php endif; ?>
-<?php if ($showForm && !($ed && partner_design_fixed($ed))): ?>
-<p class="pt-rules" role="note" id="pdRules">⚠ <b>Do not add copyrighted logos or offensive prints.</b> Use only your own designs — no brand logos or names (Nike, Adidas, Marvel, Disney, IPL…), film or cartoon characters, or other people’s photos; nothing sexual, hateful, violent or against any religion, caste or community. Looma will not print such designs and may close the account. <a href="<?= h(base_url('partner/terms.php')) ?>" target="_blank" rel="noopener">Terms &amp; Conditions</a></p>
-<?php endif; ?>
 <?php if ($ed && partner_design_fixed($ed)): $fx = partner_item_price($p, (string)$ed['gsm'], (string)$ed['product'], (int)$ed['id']); ?>
 <form method="post" class="pt-form-block pt-fixed" id="fixedProduct"><?= csrf_field() ?>
   <section class="pt-card pt-fixed-card">

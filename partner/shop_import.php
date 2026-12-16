@@ -59,7 +59,6 @@ partner_head('Import from Shopify', 'designs', $pu);
 ?>
 <a class="pt-back" href="<?= h(base_url('partner/designs.php')) ?>">‹ Products</a>
 <h1 class="pt-title">Import from Shopify</h1>
-<p class="pt-rules" role="note">⚠ <b>Do not import products with copyrighted logos or offensive prints.</b> Looma will not print them. <a href="<?= h(base_url('partner/terms.php')) ?>" target="_blank" rel="noopener">Terms &amp; Conditions</a></p>
 <?php if ($errors): ?><div class="pt-note err" role="alert"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
 
 <?php if (!$list): ?>

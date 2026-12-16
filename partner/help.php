@@ -36,7 +36,6 @@ $guide = [
     ], '', ''],
     ['Create a product', 'പ്രോഡക്റ്റ് ഉണ്ടാക്കുക', [
         ['Products → ＋ Create your product. Pick the T-shirt and its colours.', 'Products → ＋ Create your product. ടീ-ഷർട്ടും കളറുകളും തിരഞ്ഞെടുക്കുക.'],
-        ['Use only your own designs: no copyrighted logos, brand names or characters, and no offensive prints. Looma will not print them.', 'നിങ്ങളുടെ സ്വന്തം ഡിസൈൻ മാത്രം: കോപ്പിറൈറ്റുള്ള ലോഗോ, ബ്രാൻഡ് പേര്, കഥാപാത്രങ്ങൾ, അശ്ലീല / മോശം പ്രിന്റുകൾ പാടില്ല. Looma അവ പ്രിന്റ് ചെയ്യില്ല.'],
         ['“Make it here”: tap Front, Back, Left sleeve or Right sleeve, then upload your design or add text. Drag it to move it.', '“Make it here”: Front, Back, Left sleeve, Right sleeve ഇതിൽ ടാപ്പ് ചെയ്ത് ഡിസൈൻ അപ്‌ലോഡ് ചെയ്യുക അല്ലെങ്കിൽ ടെക്സ്റ്റ് ചേർക്കുക. നീക്കാൻ ഡ്രാഗ് ചെയ്യുക.'],
         ['Pick the print size: Pocket, A6, A5, A4, A3 or A2. The design on the mock-up takes that size. A sleeve design sets the sleeve print by itself — each sleeve can have its own size, up to the biggest that fits the sleeve.', 'പ്രിന്റ് സൈസ് തിരഞ്ഞെടുക്കുക: Pocket, A6, A5, A4, A3, A2. മോക്കപ്പിലെ ഡിസൈൻ ആ സൈസ് ആകും. സ്ലീവ് ഡിസൈൻ ഇട്ടാൽ സ്ലീവ് പ്രിന്റ് തനിയെ സെറ്റ് ആകും — ഓരോ സ്ലീവിനും വേറെ സൈസ് ആകാം, സ്ലീവിൽ കൊള്ളുന്ന ഏറ്റവും വലിയ സൈസ് വരെ.'],
         ['Neck label with your brand: free with an A4 / A3 / A2 print. Add the name and the Google Drive link of the print file, then Save.', 'നിങ്ങളുടെ ബ്രാൻഡ് നെക്ക് ലേബൽ: A4 / A3 / A2 പ്രിന്റിനൊപ്പം ഫ്രീ. പേരും പ്രിന്റ് ഫയലിന്റെ Google Drive ലിങ്കും ചേർത്ത് Save ചെയ്യുക.'],
