@@ -499,6 +499,59 @@ function partner_recharge_link(array $p, float $amount, string $ref = ''): strin
     return 'https://wa.me/' . ($n !== '' ? $n : '') . '?text=' . rawurlencode($msg);
 }
 
+// ---------------------------------------------------------------- joining amount (self sign-ups)
+
+/** Note of the joining payment in the ledger (how it is found again). */
+const PARTNER_JOIN_NOTE = 'Joining amount — in your wallet';
+
+/** What a company pays when it signs up by itself (₹, set in Partners → Partner payments). 0 = no joining amount. */
+function partner_join_fee(): float
+{
+    return max(0.0, round((float)setting('partner_join_fee', '1000'), 2));
+}
+
+/** The joining payment a sign-up sent (pending or confirmed), or null. */
+function partner_join_payment(int $partnerId): ?array
+{
+    $r = q("SELECT * FROM partner_ledger WHERE partner_id = ? AND kind = 'payment' AND note = ? AND status IN ('pending', 'ok') ORDER BY id DESC LIMIT 1",
+        [$partnerId, PARTNER_JOIN_NOTE])->fetch();
+    return $r ?: null;
+}
+
+/** A sign-up still has to pay the joining amount before Looma looks at it? */
+function partner_join_due(array $p): bool
+{
+    return ($p['approval'] ?? '') === 'pending' && partner_join_fee() > 0 && !partner_join_payment((int)$p['id']);
+}
+
+/** Sign-up: the joining amount paid, with the payment screenshot. It waits for Looma, who confirms it when approving. */
+function partner_join_pay(int $partnerId, ?array $file, string $ref = ''): ?string
+{
+    $p = partner_by_id($partnerId);
+    if (!$p || $p['approval'] !== 'pending') {
+        return 'This sign-up is not waiting for payment.';
+    }
+    if (partner_join_payment($partnerId)) {
+        return null; // sent already
+    }
+    if (!$file || $file['error'] === UPLOAD_ERR_NO_FILE) {
+        return 'Add the screenshot of your payment.';
+    }
+    $mime = $file['error'] === UPLOAD_ERR_OK && is_uploaded_file($file['tmp_name']) ? (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']) : '';
+    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        return 'The screenshot must be a JPG, PNG or WEBP picture.';
+    }
+    [$path, $err] = store_upload($file, 1600, true);
+    if ($err) {
+        return $err;
+    }
+    $uid = (int)q('SELECT id FROM partner_users WHERE partner_id = ? ORDER BY id LIMIT 1', [$partnerId])->fetchColumn();
+    q("INSERT INTO partner_ledger (partner_id, kind, amount, status, ref, note, proof, created_by_partner, created_at) VALUES (?, 'payment', ?, 'pending', ?, ?, ?, ?, ?)",
+        [$partnerId, partner_join_fee(), mb_substr(trim($ref), 0, 100), PARTNER_JOIN_NOTE, (string)$path, $uid ?: null, now()]);
+    partner_notify($p, 'new sign-up paid the joining ₹' . inr_number(partner_join_fee()) . ' — check it and approve', 'partners.php#signups');
+    return null;
+}
+
 /** WhatsApp chat with Looma asking for help to make a product (the page adds what is filled in so far). */
 function partner_design_help_link(array $p, string $extra = ''): string
 {

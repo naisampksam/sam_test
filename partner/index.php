@@ -16,6 +16,9 @@ if (!$pu) {
         if ($error === '') {
             redirect('partner/index.php');
         }
+        if ($error === 'JOIN') {
+            redirect('partner/register.php'); // signed up but the joining amount is not paid yet
+        }
     }
     partner_head('Log in');
     ?>

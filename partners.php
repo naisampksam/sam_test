@@ -61,10 +61,14 @@ require __DIR__ . '/inc/header.php';
   <?php foreach ($wait as $w): $wu = partner_users((int)$w['id'])[0] ?? null; ?>
     <div class="pm-row">
       <div><b><?= h($w['name']) ?></b> · <?= h($wu['name'] ?? '') ?> · <a href="tel:<?= h($w['phone']) ?>"><?= h($w['phone']) ?></a> · <?= h($w['email']) ?><?= $w['gstin'] !== '' ? ' · GSTIN ' . h($w['gstin']) : '' ?>
-        <br><span class="small muted">Login <b><?= h($wu['username'] ?? '') ?></b> · <?= h(fmt_date($w['created_at'], true)) ?><?= trim((string)$w['signup_note']) !== '' ? ' · ' . h(preg_replace('/\s*— signed up.*$/s', '', (string)$w['signup_note'])) : '' ?></span></div>
+        <br><span class="small muted">Login <b><?= h($wu['username'] ?? '') ?></b> · <?= h(fmt_date($w['created_at'], true)) ?><?= trim((string)$w['signup_note']) !== '' ? ' · ' . h(preg_replace('/\s*— signed up.*$/s', '', (string)$w['signup_note'])) : '' ?></span>
+        <?php $jpay = partner_join_payment((int)$w['id']); $jfee = partner_join_fee(); ?>
+        <?php if ($jpay): ?><br><span class="pm-join <?= $jpay['status'] === 'ok' ? 'ok' : 'paid' ?>">💰 Joining ₹<?= h(inr_number((float)$jpay['amount'])) ?> <?= $jpay['status'] === 'ok' ? 'confirmed' : 'paid — check the screenshot; ✓ Approve puts it in their wallet' ?><?= $jpay['ref'] !== '' ? ' · ref ' . h($jpay['ref']) : '' ?></span>
+          <?php if ($jpay['proof'] !== ''): ?><a class="pm-shot" href="image.php?f=<?= h(urlencode($jpay['proof'])) ?>" target="_blank" rel="noopener" title="Open the full screenshot"><img src="image.php?f=<?= h(urlencode(thumb_path($jpay['proof']))) ?>" alt="Payment screenshot" loading="lazy"><span>🔍 full size</span></a><?php endif; ?>
+        <?php elseif ($jfee > 0): ?><br><span class="pm-join no">⏳ Joining ₹<?= h(inr_number($jfee)) ?> not paid yet</span><?php endif; ?></div>
       <form method="post" action="<?= h(base_url('admin/partners.php')) ?>" class="inline-form"><?= csrf_field() ?><input type="hidden" name="pid" value="<?= (int)$w['id'] ?>">
         <label class="small">Customer ID <input name="code" value="<?= h($w['code']) ?>" style="max-width:150px"></label>
-        <button class="btn small primary" name="action" value="approve">✓ Approve</button>
+        <button class="btn small primary" name="action" value="approve"<?= !$jpay && $jfee > 0 ? ' onclick="return confirm(\'They have not paid the joining ₹' . h(inr_number($jfee)) . ' yet. Approve anyway?\')"' : '' ?>>✓ Approve</button>
         <button class="btn small ghost" name="action" value="reject" onclick="return confirm('Reject this sign-up?')">Reject</button></form>
     </div>
   <?php endforeach; ?>

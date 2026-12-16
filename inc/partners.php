@@ -186,8 +186,9 @@ function require_partner(): array
  * A company signs up by itself: partner (switched off, waiting for approval) + their first login.
  * Returns errors (empty = done). Bots: a hidden field must stay empty; at most 5 sign-ups an hour from one address.
  */
-function partner_register(array $in): array
+function partner_register(array $in, ?int &$newId = null): array
 {
+    require_once __DIR__ . '/partner_money.php';
     if (trim((string)($in['website'] ?? '')) !== '') {
         return ['Please try again.']; // hidden field filled: a bot
     }
@@ -239,23 +240,30 @@ function partner_register(array $in): array
             [$name, $code, $phone, $email, $gstin, $name, $phone, trim((string)($in['address'] ?? '')), preg_match('/^\d{6}$/', (string)($in['pincode'] ?? '')) ? $in['pincode'] : '',
                 mb_substr(trim((string)($in['about'] ?? '')), 0, 1000) . "\n— signed up " . now() . ' · IP ' . $ip, now()]);
         $pid = (int)$pdo->lastInsertId();
+        if (partner_join_fee() > 0) {
+            q("UPDATE partners SET pay_mode = 'wallet' WHERE id = ?", [$pid]); // the joining amount goes to their wallet
+        }
         $errs = save_partner_user($pid, null, ['username' => $in['username'] ?? '', 'name' => $person, 'password' => $in['password'] ?? '']);
         if ($errs) {
             $pdo->rollBack();
             return $errs;
         }
         $pdo->commit();
+        $newId = $pid;
     } catch (Throwable $ex) {
         $pdo->rollBack();
         throw $ex;
     }
-    partner_notify(['name' => $name], 'new partner sign-up — approve it in Partners (POD)', 'admin/partners.php');
+    if (partner_join_fee() <= 0) {
+        partner_notify(['name' => $name], 'new partner sign-up — approve it in Partners (POD)', 'partners.php#signups');
+    } // with a joining amount, the team hears when it is paid (partner_join_pay)
     return [];
 }
 
 /** Admin: approve (switch on, optional new customer ID) or reject a sign-up. */
 function partner_approve(int $id, bool $ok, string $code = ''): ?string
 {
+    require_once __DIR__ . '/partner_money.php';
     $p = partner_by_id($id);
     if (!$p || $p['approval'] !== 'pending') {
         return 'Already decided.';
@@ -273,6 +281,12 @@ function partner_approve(int $id, bool $ok, string $code = ''): ?string
         update_row('partners', $id, ['code' => mb_substr($code, 0, 80)]);
     }
     update_row('partners', $id, ['approval' => 'approved', 'active' => 1, 'updated_at' => now()]);
+    // the joining amount they sent is confirmed with the approval: it is in their wallet now
+    $jp = partner_join_payment($id);
+    if ($jp && $jp['status'] === 'pending') {
+        q("UPDATE partner_ledger SET status = 'ok', done_by = ?, done_at = ? WHERE id = ?", [current_user()['id'] ?? null, now(), (int)$jp['id']]);
+        partner_settle($id);
+    }
     $p = partner_by_id($id);
     q("INSERT INTO customers (code, name, phone, email, gstin, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = IF(name = '', VALUES(name), name)",
         [$p['code'], $p['name'], $p['phone'], $p['email'], $p['gstin'], now(), now()]);
@@ -291,8 +305,15 @@ function partner_login(string $username, string $password): ?string
         [strtolower(trim($username))])->fetch();
     if (!$u || !password_verify($password, $u['password_hash'])) {
         // Signed up but not approved yet (right password): say so instead of "wrong password".
-        $w = q('SELECT u.password_hash, p.approval FROM partner_users u JOIN partners p ON p.id = u.partner_id WHERE u.username = ?', [strtolower(trim($username))])->fetch();
+        $w = q('SELECT u.password_hash, p.approval, p.id FROM partner_users u JOIN partners p ON p.id = u.partner_id WHERE u.username = ?', [strtolower(trim($username))])->fetch();
         if ($w && $w['approval'] !== 'approved' && password_verify($password, $w['password_hash'])) {
+            if ($w['approval'] === 'pending') {
+                $_SESSION['partner_join'] = (int)$w['id']; // the sign-up page can take the joining amount now
+                require_once __DIR__ . '/partner_money.php';
+                if (partner_join_due(partner_by_id((int)$w['id']) ?? [])) {
+                    return 'JOIN';
+                }
+            }
             return $w['approval'] === 'pending' ? 'Thanks for signing up — your account is waiting for Looma’s approval. We will contact you soon.' : 'This account was not approved. Please contact Looma Apparels.';
         }
         q('INSERT INTO login_attempts (ip, created_at) VALUES (?, ?)', [$ip, now()]);

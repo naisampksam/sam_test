@@ -1963,3 +1963,9 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
 /* New task form: keep the fields in their written order (title first, the “page copied” note above it) */
 .grid.task-form > .field.full { order: 0; }
 .task-copied { align-self: start; flex-direction: row; }
+.pm-join { display: inline-block; margin-top: 4px; font-size: .85rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.pm-join.paid { background: #fff4d6; color: #8a5a00; }
+.pm-join.ok { background: #e3f6ea; color: #15753c; }
+.pm-join.no { background: #f3f4f6; color: #6b7280; }
+.pm-wait .pm-shot { margin-top: 6px; justify-items: start; }
+.pm-wait .pm-shot img { width: 90px; height: 150px; }

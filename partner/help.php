@@ -30,6 +30,7 @@ $wa = partner_wa_number();
 $guide = [
     ['Log in', 'ലോഗിൻ', [
         ['Open partners.loomaapparels.com and type the username and password Looma gave you.', 'partners.loomaapparels.com തുറന്ന് Looma തന്ന username, password ടൈപ്പ് ചെയ്യുക.'],
+        ['New? “Create a partner account”, then pay the joining ₹1,000 by UPI and send the screenshot. It is not a fee: it goes into your wallet for your orders. Looma then switches your account on.', 'പുതിയതാണോ? “Create a partner account”, പിന്നെ UPI വഴി ജോയിനിംഗ് ₹1,000 അടച്ച് സ്ക്രീൻഷോട്ട് അയക്കുക. ഇത് ഫീസ് അല്ല: നിങ്ങളുടെ വാലറ്റിൽ വരും, ഓർഡറുകൾക്ക് ഉപയോഗിക്കാം. പിന്നെ Looma അക്കൗണ്ട് ഓൺ ചെയ്യും.'],
         ['On a phone, “Add to Home screen” to open it like an app.', 'ഫോണിൽ “Add to Home screen” ചെയ്താൽ ഒരു ആപ്പ് പോലെ തുറക്കാം.'],
     ], '', ''],
     ['Create a product', 'പ്രോഡക്റ്റ് ഉണ്ടാക്കുക', [
