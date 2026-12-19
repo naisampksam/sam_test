@@ -39,6 +39,6 @@ if (!$items) {
 $bill = array_map(fn($l) => ['d' => (string)$l['description'], 'q' => (float)$l['qty'], 'r' => round((float)$l['rate'], 2), 'a' => round((float)$l['amount'], 2)], $lines);
 $tax = round((float)$t['tax_total'] + (float)($t['ship_tax'] ?? 0), 2);
 $acct = partner_account($p);
-echo json_encode(['total' => round((float)$t['total'], 2), 'pcs' => array_sum(array_column($items, 'qty')), 'pincode' => (bool)preg_match('/^[1-9]\d{5}$/', $pin),
+echo json_encode(['total' => round((float)$t['total'], 2), 'pcs' => array_sum(array_column($items, 'qty')), 'pincode' => pincode_ok($pin),
     'lines' => $bill, 'subtotal' => round((float)$t['subtotal'], 2), 'gst' => $tax, 'gst_on' => (bool)$p['gst_add'], 'round' => round((float)$t['round_off'], 2),
     'wallet' => $p['pay_mode'] === 'wallet' ? round((float)$acct['free'], 2) : null, 'held' => $p['pay_mode'] === 'wallet' ? round((float)$acct['held'], 2) : 0], JSON_UNESCAPED_UNICODE);

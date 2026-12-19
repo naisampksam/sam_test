@@ -129,7 +129,7 @@ require __DIR__ . '/../inc/header.php';
     <?= csrf_field() ?><input type="hidden" name="do" value="slip">
     <label class="field"><span class="lbl">Default seller name on labels</span><input name="slip_brand" value="<?= h(setting('slip_brand', setting('company_name'))) ?>"></label>
     <label class="field"><span class="lbl">Seller phone</span><input name="slip_ret_phone" value="<?= h(setting('slip_ret_phone', '')) ?>" inputmode="tel"></label>
-    <label class="field"><span class="lbl">Seller PIN</span><input name="slip_ret_pincode" value="<?= h(setting('slip_ret_pincode', '')) ?>" inputmode="numeric" maxlength="6"></label>
+    <label class="field"><span class="lbl">Seller PIN</span><input name="slip_ret_pincode" value="<?= h(setting('slip_ret_pincode', '')) ?>" maxlength="12"></label>
     <label class="field full"><span class="lbl">Seller (return) address</span><textarea name="slip_ret_address" rows="2"><?= h(setting('slip_ret_address', '')) ?></textarea></label>
     <div class="field full"><p class="hint" style="margin:0">These fill the “Return to” part of every new label. All of them can still be changed on each label when printing.</p></div>
     <label class="field full"><span class="lbl">WhatsApp: order confirmation</span><textarea name="wa_confirm" rows="3"><?= h(setting('wa_confirm', '')) ?></textarea></label>

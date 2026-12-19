@@ -26,9 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } elseif ($act === 'return') {
-        $pin = preg_replace('/\D/', '', (string)($_POST['ret_pincode'] ?? ''));
-        if ($pin !== '' && strlen($pin) !== 6) {
-            $errors[] = 'Pincode: 6 digits.';
+        $pin = trim((string)($_POST['ret_pincode'] ?? ''));
+        if ($pin !== '' && !pincode_ok($pin)) {
+            $errors[] = 'Pincode looks wrong.';
         } else {
             update_row('partners', (int)$p['id'], [
                 'slip_brand' => mb_substr(trim((string)($_POST['slip_brand'] ?? '')), 0, 150),
@@ -78,7 +78,7 @@ partner_head('My account', '', $pu);
     <label><span>Brand name on the label</span><input name="slip_brand" maxlength="150" value="<?= $v('slip_brand') ?>" placeholder="<?= h($p['name']) ?>"></label>
     <label><span>Phone</span><input name="ret_phone" inputmode="tel" maxlength="40" value="<?= $v('ret_phone') ?>"></label>
     <label><span>Address</span><textarea name="ret_address" rows="3"><?= $v('ret_address') ?></textarea></label>
-    <label><span>Pincode</span><input name="ret_pincode" inputmode="numeric" maxlength="6" value="<?= $v('ret_pincode') ?>"></label>
+    <label><span>Pincode</span><input name="ret_pincode" maxlength="12" value="<?= $v('ret_pincode') ?>"></label>
   </div>
   <button class="pt-btn filled wide">Save address</button>
 </form>

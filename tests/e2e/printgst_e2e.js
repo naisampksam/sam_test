@@ -32,7 +32,22 @@ const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/');
   const oid = new URL(p.url()).searchParams.get('id');
   const bill = oid ? sql(`SELECT CONCAT_WS('|', b.total, GROUP_CONCAT(DISTINCT i.gst_rate)) FROM bills b JOIN bill_items i ON i.bill_id = b.id WHERE b.order_id = ${oid} GROUP BY b.id`) : '';
   ok(bill === '1180.00|18.00', 'saved bill: total ₹1,180, GST 18% — ' + bill);
-  if (oid) sql(`UPDATE orders SET deleted_at = NOW() WHERE id = ${oid}`);
+  // this order only: change its GST % (e.g. 12%) on the order → bill follows; field shows only for print-only / DTF
+  if (oid) {
+    await p.goto(U + 'order.php?id=' + oid + '&edit=1');
+    await p.locator('[data-pgst-wrap]').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    ok(await p.locator('[data-pgst-wrap]').isVisible() && await p.inputValue('[data-bpgst]') === '18', 'order: “GST % on print only / DTF” shows 18');
+    await p.fill('[data-bpgst]', '12');
+    await p.waitForFunction(() => /1,120/.test((document.getElementById('billPreview') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+    ok(/Total ₹1,120\.00/.test((await p.locator('#billPreview').innerText()).replace(/\s+/g, ' ')), 'preview follows the typed 12%: ₹1,120');
+    await p.click('.sticky-actions .btn.primary'); await p.waitForLoadState();
+    const b2 = sql(`SELECT CONCAT_WS('|', b.total, b.print_gst, GROUP_CONCAT(DISTINCT i.gst_rate)) FROM bills b JOIN bill_items i ON i.bill_id = b.id WHERE b.order_id = ${oid} GROUP BY b.id`);
+    ok(b2 === '1120.00|12.00|12.00', 'saved: this order billed at 12% — ' + b2);
+    sql(`UPDATE orders SET deleted_at = NOW() WHERE id = ${oid}`);
+  }
+  // a normal printed T-shirt order: no print-only GST field
+  await p.goto(U + 'order.php?new=1');
+  ok(!(await p.locator('[data-pgst-wrap]').isVisible()), 'T-shirt order: the print-only GST field is hidden');
 
   // the rate follows Settings
   await p.goto(U + 'admin/settings.php');

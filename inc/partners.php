@@ -55,8 +55,8 @@ function save_partner(?int $id, array $in): array
     if ($v['email'] !== '' && !filter_var($v['email'], FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'Email address looks wrong.';
     }
-    if ($v['ret_pincode'] !== '' && !preg_match('/^\d{6}$/', $v['ret_pincode'])) {
-        $errors[] = 'Return pincode must be 6 digits.';
+    if ($v['ret_pincode'] !== '' && !pincode_ok($v['ret_pincode'])) {
+        $errors[] = 'Return pincode looks wrong.';
     }
     if ($errors) {
         return [$id, $errors];
@@ -249,7 +249,7 @@ function partner_register(array $in, ?int &$newId = null): array
     try {
         q("INSERT INTO partners (name, code, active, approval, phone, email, gstin, slip_brand, ret_phone, ret_address, ret_pincode, signup_note, created_at, terms_at, terms_ver)
            VALUES (?, ?, 0, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [$name, $code, $phone, $email, $gstin, $name, $phone, trim((string)($in['address'] ?? '')), preg_match('/^\d{6}$/', (string)($in['pincode'] ?? '')) ? $in['pincode'] : '',
+            [$name, $code, $phone, $email, $gstin, $name, $phone, trim((string)($in['address'] ?? '')), pincode_ok((string)($in['pincode'] ?? '')) ? trim((string)$in['pincode']) : '',
                 mb_substr(trim((string)($in['about'] ?? '')), 0, 1000) . "\n— signed up " . now() . ' · IP ' . $ip, now(), now(), PARTNER_TERMS_VER]);
         $pid = (int)$pdo->lastInsertId();
         if (partner_join_fee() > 0) {
@@ -1103,8 +1103,8 @@ function partner_order_clean(array $p, array $in): array
     if ($d['ship_address'] === '') {
         $e[] = 'Address is required.';
     }
-    if (!preg_match('/^[1-9]\d{5}$/', $d['ship_pincode'])) {
-        $e[] = 'Pincode must be 6 digits.';
+    if (!pincode_ok($d['ship_pincode'])) {
+        $e[] = 'Pincode is required.';
     }
     if ($d['ship_email'] !== '' && !filter_var($d['ship_email'], FILTER_VALIDATE_EMAIL)) {
         $e[] = 'Email address looks wrong.';

@@ -261,7 +261,7 @@ function field_input(string $name, string $v, string $k, array $f): string
         case 'tel':
             return '<input type="tel" inputmode="tel" autocomplete="off" name="' . $name . '" value="' . h($v) . '" placeholder="10-digit mobile" data-customer-suggest>';
         case 'pincode':
-            return '<input type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="postal-code" name="' . $name . '" value="' . h($v) . '" placeholder="6 digits">';
+            return '<input type="text" maxlength="12" autocomplete="postal-code" name="' . $name . '" value="' . h($v) . '" placeholder="PIN / postal code">';
         case 'date':
             if ($k === 'due_date') {
                 // DTF: the set working days, locked (admin excepted). Production / other print methods: set by hand (app.js).
@@ -714,6 +714,7 @@ function order_bill_panel(?array $o): void
             <label class="field"><span class="lbl">State</span><input name="bill[state]" value="<?= h((string)$v['bill_state']) ?>" list="dlStates" placeholder="<?= h(setting('inv_state', 'Kerala')) ?>" data-bstate<?= $ro ?>><small class="hint">Other state → IGST</small></label>
             <label class="field"><span class="lbl">Discount ₹</span><input type="number" step="any" min="0" class="no-spin" name="bill[discount]" value="<?= h($n($v['discount'])) ?>" placeholder="0" data-bdisc<?= $ro ?>></label>
             <label class="field"><span class="lbl">Shipping charge ₹<?= ship_gst_rate() > 0 ? ' <small class="muted">+ ' . h(qty_fmt(ship_gst_rate())) . '% GST</small>' : '' ?></span><input type="number" step="any" min="0" class="no-spin" name="bill[shipping]" value="<?= h($n($v['shipping'])) ?>" placeholder="0" data-bship<?= $ro ?>></label>
+            <label class="field" data-pgst-wrap hidden><span class="lbl">GST % on print only / DTF</span><input type="number" step="any" min="0" max="28" class="no-spin" name="bill[print_gst]" value="<?= h(qty_fmt($bill && $bill['print_gst'] !== null ? (float)$bill['print_gst'] : print_only_gst())) ?>" data-bpgst<?= $ro ?>><small class="hint">18% for print-only and DTF sheets — change it for this order if needed</small></label>
             <?php if ($edit): ?>
             <label class="field"><span class="lbl"><?= $bill ? 'Payment received now ₹' : 'Advance received ₹' ?></span><input type="number" step="any" min="0" class="no-spin" name="bill[paid]" placeholder="0" data-pay-amount>
               <span class="pay-quick"><button type="button" class="chip" data-pay-half>50% advance</button><button type="button" class="chip" data-pay-full>Full amount</button></span></label>

@@ -368,7 +368,7 @@
       }
     });
     ['ship_phone', 'ship_name', 'ship_address', 'ship_pincode'].forEach(function (k) {
-      var f = form.elements[k]; var miss = !f.value.trim() || (k === 'ship_pincode' && !/^[1-9]\d{5}$/.test(f.value.trim()));
+      var f = form.elements[k]; var miss = !f.value.trim() || (k === 'ship_pincode' && !/^[A-Za-z0-9][A-Za-z0-9 -]{1,10}[A-Za-z0-9]$/.test(f.value.trim()));
       f.closest('label').classList.toggle('pt-bad', miss); if (miss) bad = bad || f.closest('label');
     });
     if (bad) {

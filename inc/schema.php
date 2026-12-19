@@ -663,6 +663,8 @@ function migrate(PDO $pdo): void
         ['partners', 'signup_note', 'TEXT NULL AFTER notes'],
         // when the partner ticked “I agree” to the Terms & Conditions (and which version)
         ['partners', 'terms_at', 'DATETIME NULL AFTER signup_note'],
+        // GST % typed on one order for its print-only / DTF lines (empty = the Settings default, 18%)
+        ['bills', 'print_gst', 'DECIMAL(5,2) NULL'],
         ['partners', 'terms_ver', "VARCHAR(20) NOT NULL DEFAULT '' AFTER terms_at"],
         // wrong passwords in a row on one partner login → locked for 15 minutes (password guessing)
         ['partner_users', 'fail_count', 'INT NOT NULL DEFAULT 0'],

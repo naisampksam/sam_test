@@ -460,14 +460,14 @@ function sop_topics(): array
             ], '']],
 
         // ------------------------------------------------------------ money
-        ['bills', 'money', 'money', 'bill invoice gst tax invoice print pdf share link customer bill number cancel bill print only 18% gst rate dtf roll',
+        ['bills', 'money', 'money', 'bill invoice gst tax invoice print only gst 18 dtf roll gst change gst international pincode postal code print pdf share link customer bill number cancel bill print only 18% gst rate dtf roll',
             ['Bills', [
-                'A bill is made with the order. :: GST by the customer’s state (Kerala: CGST + SGST). T-shirts 5%; “Print only” and DTF rolls 18% (Settings).',
+                'A bill is made with the order. :: GST by the customer’s state (Kerala: CGST + SGST). T-shirts 5%; “Print only” and DTF rolls 18% — change it for one order in “GST % on print only / DTF”. Pincode: Indian or international.',
                 'Open “Bills” → the bill. :: Month arrows and search at the top.',
                 '“🖨 Print / PDF” or “🔗 Copy link”. :: Send the link on WhatsApp. “✎ Edit” changes lines.',
             ], ''],
             ['ബിൽ', [
-                'ഓർഡറിനൊപ്പം ബിൽ ഉണ്ടാകും. :: കസ്റ്റമറിന്റെ സ്റ്റേറ്റ് അനുസരിച്ച് GST (കേരളം: CGST + SGST). ടീ-ഷർട്ട് 5%; “Print only”, DTF റോൾ 18% (Settings).',
+                'ഓർഡറിനൊപ്പം ബിൽ ഉണ്ടാകും. :: കസ്റ്റമറിന്റെ സ്റ്റേറ്റ് അനുസരിച്ച് GST (കേരളം: CGST + SGST). ടീ-ഷർട്ട് 5%; “Print only”, DTF റോൾ 18% — ഒരു ഓർഡറിന് മാത്രം മാറ്റാൻ “GST % on print only / DTF”. പിൻകോഡ്: ഇന്ത്യൻ അല്ലെങ്കിൽ വിദേശ.',
                 '“Bills” → ബിൽ തുറക്കുക. :: മുകളിൽ മാസം മാറ്റാനും സെർച്ചിനും.',
                 '“🖨 Print / PDF” അല്ലെങ്കിൽ “🔗 Copy link”. :: ലിങ്ക് WhatsApp-ൽ അയയ്ക്കാം. “✎ Edit” ലൈൻ മാറ്റാൻ.',
             ], '']],

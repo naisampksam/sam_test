@@ -698,9 +698,9 @@ function print_charge(array $it, float $pieces): array
  * product's total pieces in the order, else the stock price) and a printing line priced from the catalog
  * (or the order's printing charge); print-only items and DTF rolls at the catalog print prices.
  */
-function bill_lines_from_order(int $orderId): array
+function bill_lines_from_order(int $orderId, ?float $printGst = null): array
 {
-    return bill_lines_from_items(order_items($orderId));
+    return bill_lines_from_items(order_items($orderId), true, $printGst);
 }
 
 /** GST % on print-only jobs (printing on the customer's own T-shirt, DTF rolls): a service, 18% unless changed in Settings. */
@@ -710,11 +710,11 @@ function print_only_gst(): float
 }
 
 /** Bill lines for order items (rows like order_items). $forReal = false (quotation): nothing is written, no stock items made. */
-function bill_lines_from_items(array $items, bool $forReal = true): array
+function bill_lines_from_items(array $items, bool $forReal = true, ?float $printGst = null): array
 {
     $hsn = setting('inv_default_hsn', '6109');
     $gst = (float)setting('inv_default_gst', '5');
-    $gstPrint = print_only_gst();
+    $gstPrint = $printGst ?? print_only_gst(); // this order's own GST % for print-only / DTF, else Settings (18%)
     $perProduct = [];
     $printed = 0;
     foreach ($items as $it) {
@@ -829,7 +829,13 @@ function order_bill_sync(int $orderId, ?array $in): ?int
             return null;
         }
     }
-    $lines = bill_lines_from_order($orderId);
+    // GST % on print-only / DTF lines: typed on the order, else what this bill had, else Settings (18%)
+    $pg = $bill && $bill['print_gst'] !== null ? (float)$bill['print_gst'] : null;
+    if ($in !== null && array_key_exists('print_gst', $in)) {
+        $raw = trim((string)$in['print_gst']);
+        $pg = $raw === '' ? null : max(0, min(28, (float)str_replace(',', '.', $raw)));
+    }
+    $lines = bill_lines_from_order($orderId, $pg);
     if (!$lines) {
         return $bill ? (int)$bill['id'] : null;
     }
@@ -840,6 +846,7 @@ function order_bill_sync(int $orderId, ?array $in): ?int
         'order_id' => $orderId, 'auto' => 1, 'customer_code' => $o['customer_id'],
         'bill_name' => $o['customer_name'] !== '' ? $o['customer_name'] : $o['ship_name'],
         'bill_phone' => $o['ship_phone'], 'bill_address' => (string)$o['ship_address'], 'bill_pincode' => $o['ship_pincode'],
+        'print_gst' => $pg,
     ];
     if ($bill) {
         $head += array_intersect_key($bill, array_flip(['bill_date', 'bill_gstin', 'bill_state', 'inter_state', 'branding', 'seller_name', 'seller_address',

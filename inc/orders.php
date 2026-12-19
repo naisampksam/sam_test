@@ -539,8 +539,8 @@ function save_order(?int $id, array $post, array $files): array
     if (($set['ship_phone'] ?? '') !== '' && strlen(preg_replace('/\D/', '', $set['ship_phone'])) < 10) {
         $errors[] = 'Phone number looks too short.';
     }
-    if (($set['ship_pincode'] ?? '') !== '' && !preg_match('/^\d{6}$/', $set['ship_pincode'])) {
-        $errors[] = 'Pincode must be 6 digits.';
+    if (($set['ship_pincode'] ?? '') !== '' && !pincode_ok($set['ship_pincode'])) {
+        $errors[] = 'Pincode looks wrong.';
     }
     if (($set['ship_email'] ?? '') !== '' && !filter_var($set['ship_email'], FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'Email address looks wrong.';

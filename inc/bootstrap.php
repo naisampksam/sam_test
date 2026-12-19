@@ -128,6 +128,12 @@ function compute_due_date(string $orderDate, ?int $days = null): string
 
 // ---------------------------------------------------------------- session & auth
 
+/** A postal code: Indian 6-digit PIN or an international one (letters, numbers, space, dash; 3–12 characters). */
+function pincode_ok(string $pin): bool
+{
+    return (bool)preg_match('/^[A-Za-z0-9][A-Za-z0-9 -]{1,10}[A-Za-z0-9]$/', trim($pin));
+}
+
 /**
  * The visitor's address for wrong-password and sign-up limits. Behind Cloudflare every visitor comes from a Cloudflare
  * address, so its CF-Connecting-IP header is used — but only when the request really comes from Cloudflare (else

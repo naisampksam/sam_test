@@ -1350,6 +1350,11 @@
     if (!table || !form) return;
     var panel = form.querySelector('.bill-panel'), gstDef = parseFloat(panel.dataset.gst) || 5;
     var gstPrint = panel.dataset.gstPrint !== undefined && panel.dataset.gstPrint !== '' ? parseFloat(panel.dataset.gstPrint) : 18; // print-only jobs and DTF rolls
+    // this order's own GST % for print-only / DTF (shown only when the order has such items)
+    var pgIn = panel.querySelector('[data-bpgst]'), pgWrap = panel.querySelector('[data-pgst-wrap]');
+    var hasPrintOnly = !!document.querySelector('#items .item-card.type-print_only, #items .item-card.type-dtf_roll');
+    if (pgWrap) pgWrap.hidden = !hasPrintOnly;
+    if (pgIn && pgIn.value.trim() !== '' && !isNaN(parseFloat(pgIn.value))) gstPrint = Math.max(0, Math.min(28, parseFloat(pgIn.value)));
     var rs = function (v) { return '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var cards = $all(form, '#items .item-card').filter(function (c) { return !c.classList.contains('removing'); });

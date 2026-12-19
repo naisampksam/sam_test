@@ -96,7 +96,7 @@ partner_head('Create an account');
         <label><span>Brand / company name</span><input name="company" value="<?= $v('company') ?>" required autocomplete="organization"></label>
         <label><span>GSTIN</span><input name="gstin" value="<?= $v('gstin') ?>" maxlength="15" placeholder="Optional" autocapitalize="characters"></label>
         <label class="tall"><span>Return address</span><textarea name="address" rows="2" placeholder="Where returned parcels should go"><?= $v('address') ?></textarea></label>
-        <label><span>Pincode</span><input name="pincode" value="<?= $v('pincode') ?>" inputmode="numeric" maxlength="6"></label>
+        <label><span>Pincode</span><input name="pincode" value="<?= $v('pincode') ?>" maxlength="12"></label>
         <label class="tall"><span>About your business</span><textarea name="about" rows="2" placeholder="Where you sell (Shopify, Instagram…), orders a month"><?= $v('about') ?></textarea></label>
       </section>
       <h2 class="pt-h2">You</h2>

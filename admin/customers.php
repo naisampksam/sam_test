@@ -22,8 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'email' => mb_substr(trim((string)($_POST['email'] ?? '')), 0, 150),
         'gstin' => strtoupper(mb_substr(trim((string)($_POST['gstin'] ?? '')), 0, 20)),
     ];
-    if ($data['pincode'] !== '' && !preg_match('/^\d{6}$/', $data['pincode'])) {
-        flash('Pincode must be 6 digits.', 'err');
+    if ($data['pincode'] !== '' && !pincode_ok($data['pincode'])) {
+        flash('Pincode looks wrong.', 'err');
         redirect('admin/customers.php' . ($code !== '' ? '?code=' . urlencode($code) : ''));
     }
     if ($do === 'add') {
@@ -90,7 +90,7 @@ if ($code !== '') {
           <label class="field"><span class="lbl">Customer name</span><input name="name" value="<?= h($c['name']) ?>" placeholder="Printed under Return to on labels"></label>
           <label class="field"><span class="lbl">Ship-to name</span><input name="ship_name" value="<?= h($c['ship_name']) ?>"></label>
           <label class="field"><span class="lbl">Phone</span><input name="phone" value="<?= h($c['phone']) ?>" inputmode="tel"></label>
-          <label class="field"><span class="lbl">Pincode</span><input name="pincode" value="<?= h($c['pincode']) ?>" inputmode="numeric" maxlength="6"></label>
+          <label class="field"><span class="lbl">Pincode</span><input name="pincode" value="<?= h($c['pincode']) ?>" maxlength="12"></label>
           <label class="field"><span class="lbl">Email</span><input type="email" name="email" value="<?= h($c['email']) ?>"></label>
           <label class="field"><span class="lbl">GSTIN</span><input name="gstin" value="<?= h($c['gstin']) ?>" maxlength="15"></label>
           <label class="field full"><span class="lbl">Address</span><textarea name="address" rows="3"><?= h((string)$c['address']) ?></textarea></label>
@@ -156,7 +156,7 @@ require __DIR__ . '/../inc/header.php';
     <label class="field"><span class="lbl">Customer name</span><input name="name" placeholder="Printed under Return to on labels"></label>
     <label class="field"><span class="lbl">Ship-to name</span><input name="ship_name"></label>
     <label class="field"><span class="lbl">Phone</span><input name="phone" inputmode="tel"></label>
-    <label class="field"><span class="lbl">Pincode</span><input name="pincode" inputmode="numeric" maxlength="6"></label>
+    <label class="field"><span class="lbl">Pincode</span><input name="pincode" maxlength="12"></label>
     <label class="field"><span class="lbl">Email</span><input type="email" name="email"></label>
     <label class="field"><span class="lbl">GSTIN</span><input name="gstin" maxlength="15"></label>
     <label class="field full"><span class="lbl">Address</span><textarea name="address" rows="2"></textarea></label>

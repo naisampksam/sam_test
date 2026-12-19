@@ -332,7 +332,7 @@ endif;
       <label class="field"><span class="lbl">Name</span><input name="bill_name" value="<?= h($head['bill_name']) ?>" data-party-suggest autocomplete="off"></label>
       <label class="field"><span class="lbl">Phone</span><input name="bill_phone" value="<?= h($head['bill_phone']) ?>" inputmode="tel"></label>
       <label class="field full"><span class="lbl">Address</span><textarea name="bill_address" rows="2"><?= h((string)$head['bill_address']) ?></textarea></label>
-      <label class="field"><span class="lbl">Pincode</span><input name="bill_pincode" value="<?= h($head['bill_pincode']) ?>" inputmode="numeric" maxlength="6"></label>
+      <label class="field"><span class="lbl">Pincode</span><input name="bill_pincode" value="<?= h($head['bill_pincode']) ?>" maxlength="12"></label>
       <label class="field"><span class="lbl">GSTIN (if business)</span><input name="bill_gstin" value="<?= h($head['bill_gstin']) ?>" maxlength="15"></label>
       <label class="field"><span class="lbl">State</span><input name="bill_state" value="<?= h($head['bill_state']) ?>" list="dlStates" data-bill-state></label>
       <label class="field check"><input type="checkbox" name="inter_state" value="1" <?= $head['inter_state'] ? 'checked' : '' ?> data-inter> Other state (IGST instead of CGST + SGST)</label>

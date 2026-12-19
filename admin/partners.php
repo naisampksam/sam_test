@@ -273,7 +273,7 @@ $portal = partner_portal_url();
       <label class="field"><span class="lbl">Seller name on label</span><input name="slip_brand" value="<?= h($v['slip_brand']) ?>" placeholder="e.g. Outfitcrew"></label>
       <label class="field"><span class="lbl">Return phone</span><input name="ret_phone" value="<?= h($v['ret_phone']) ?>"></label>
       <label class="field"><span class="lbl">Return address</span><textarea name="ret_address" rows="2"><?= h((string)$v['ret_address']) ?></textarea></label>
-      <label class="field"><span class="lbl">Return pincode</span><input name="ret_pincode" value="<?= h($v['ret_pincode']) ?>" inputmode="numeric" maxlength="6"></label>
+      <label class="field"><span class="lbl">Return pincode</span><input name="ret_pincode" value="<?= h($v['ret_pincode']) ?>" maxlength="12"></label>
     </div>
     <label class="field"><span class="lbl">Notes (only staff see this)</span><textarea name="notes" rows="2"><?= h((string)$v['notes']) ?></textarea></label>
     <label class="check"><input type="checkbox" name="active" value="1" <?= !empty($v['active']) ? 'checked' : '' ?>> Active (untick to stop their logins and orders)</label>

@@ -125,7 +125,7 @@ function label_form_fields(string $prefix, array $v, array $couriers, string $br
         } else {
             echo '<input name="' . $name . '" value="' . h((string)$v[$k]) . '" data-bind="' . $k . '" autocomplete="off"'
                 . ($k === 'slip_brand' && $brandList !== '' ? ' list="' . h($brandList) . '"' : '')
-                . ($type === 'tel' ? ' inputmode="tel"' : '') . ($type === 'pin' ? ' inputmode="numeric" maxlength="6"' : '') . '>';
+                . ($type === 'tel' ? ' inputmode="tel"' : '') . ($type === 'pin' ? ' maxlength="12"' : '') . '>';
         }
         echo '</label>';
     }

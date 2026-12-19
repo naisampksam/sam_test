@@ -254,7 +254,7 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
     <label><span>Name</span><input name="ship_name" value="<?= h($v['ship_name']) ?>" autocomplete="off" required></label>
     <label class="tall"><span>Address</span><textarea name="ship_address" rows="3" required placeholder="House, street, area, city"><?= h($v['ship_address']) ?></textarea></label>
     <label><span>Landmark</span><input name="landmark" value="<?= h($v['landmark']) ?>" placeholder="Optional"></label>
-    <label><span>Pincode</span><input name="ship_pincode" value="<?= h($v['ship_pincode']) ?>" inputmode="numeric" maxlength="6" required></label>
+    <label><span>Pincode</span><input name="ship_pincode" value="<?= h($v['ship_pincode']) ?>" maxlength="12" required></label>
   </section>
   <details class="pt-more" <?= $v['ship_phone2'] !== '' || $v['ship_email'] !== '' ? 'open' : '' ?>><summary>Second mobile, email</summary>
     <section class="pt-card pt-fields">

@@ -66,7 +66,7 @@ const CSV = __dirname + '/shots/pux-bulk.csv';
   await Promise.all([t.waitForNavigation(), t.click('button:has-text("Save address")')]);
   ok(sql("SELECT CONCAT(slip_brand, '|', ret_address, '|', ret_pincode) FROM partners WHERE code = 'PUX1'") === 'UX Brand|5 Market Road, Kochi|682001', 'My account: return address + label brand saved');
   await t.fill('[name=ret_pincode]', '12'); await Promise.all([t.waitForNavigation(), t.click('button:has-text("Save address")')]);
-  ok(/Pincode: 6 digits/.test(await t.locator('.pt-note.err').innerText()), 'a wrong pincode is not saved');
+  ok(/Pincode looks wrong/.test(await t.locator('.pt-note.err').innerText()), 'a wrong pincode is not saved');
   await t.fill('[name=current]', 'wrongpass1'); await t.fill('[name=new]', 'uxnewpass9'); await t.fill('[name=again]', 'uxnewpass9');
   await Promise.all([t.waitForNavigation(), t.click('button:has-text("Change password")')]);
   ok(/current password is not right/.test(await t.locator('.pt-note.err').innerText()), 'password: the current one must be right');
