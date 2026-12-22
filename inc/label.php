@@ -93,6 +93,11 @@ function label_form_fields(string $prefix, array $v, array $couriers, string $br
         if (isset($sec[$k])) {
             echo '<h3>' . $sec[$k] . '</h3>';
         }
+        if ($k === 'ship_name') { // the whole address in one box: name, phone, pincode and address fill in by themselves
+            echo '<label class="field full label-paste"><span class="lbl">📋 Paste the full address <small class="muted">— name, phone, pincode and address fill in by themselves</small></span>'
+                . '<textarea rows="3" data-label-paste data-prefix="' . h($prefix . '[ship_name]') . '" placeholder="e.g. Rahul Menon, House 12, MG Road, Kochi, Kerala 682016, 9876543210"></textarea>'
+                . '<small class="hint" data-label-paste-note></small></label>';
+        }
         $name = h($prefix . '[' . $k . ']');
         if ($type === 'payment') {
             echo '<div class="field full"><span class="lbl">Payment</span><div class="seg-toggle label-pay">';
@@ -251,6 +256,22 @@ function label_head(string $title): void
 function label_script(bool $autoPrint): void
 {
     ?>
+<script src="<?= h(asset('assets/address_parse.js')) ?>"></script>
+<script>
+// Paste the full address: it is split into name, phone, pincode, email and address of that label
+document.addEventListener('paste', function (e) { if (e.target.matches && e.target.matches('[data-label-paste]')) setTimeout(function () { labelPaste(e.target); }, 0); });
+document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-label-paste]')) labelPaste(e.target); });
+function labelPaste(box) {
+  if (!window.loomaParseDetails || !box.value.trim()) return;
+  var d = window.loomaParseDetails(box.value), pre = box.getAttribute('data-prefix'), got = [];
+  [['ship_name', 'name'], ['ship_phone', 'phone'], ['ship_pincode', 'pincode'], ['ship_address', 'address'], ['ship_email', 'email']].forEach(function (p) {
+    var f = document.querySelector('[name="' + pre.replace('[ship_name]', '[' + p[0] + ']') + '"]');
+    if (f && d[p[1]]) { f.value = d[p[1]]; f.dispatchEvent(new Event('input', { bubbles: true })); got.push(p[1]); }
+  });
+  var note = box.parentNode.querySelector('[data-label-paste-note]');
+  if (note) note.textContent = got.length ? '✓ Filled in: ' + got.join(', ') + ' — check them below.' : 'Nothing recognised — type the details below.';
+}
+</script>
 <script>
 (function () {
   // Same wording as the printed label: 1178 → "One thousand, one hundred seventy eight".

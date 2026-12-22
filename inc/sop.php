@@ -393,15 +393,15 @@ function sop_topics(): array
                 'ഡിസ്പാച്ച് തീയതി തനിയെ മാറും. :: ഓർഡറിന്റെ എല്ലാ പുറം പ്രിന്റും ടിക്ക് ആയാൽ മാത്രം.',
                 '1–15 പീസ്: 2 ദിവസം · 16–30: 3 · കൂടുതൽ: 4. :: അവസാന ടിക്കിന് ശേഷമുള്ള പ്രവൃത്തി ദിവസം. Puff / screen: 2.',
             ], '']],
-        ['shipping-label', 'production', 'orders', 'shipping label packing slip print label courier address sticker parcel cod amount',
+        ['shipping-label', 'production', 'orders', 'shipping label packing slip print label courier address sticker parcel cod amount paste full address one box fill in',
             ['Print a shipping label', [
                 'Open the order → “🖨 Shipping label”. :: Many at once: Orders → To ship → “🖨 Labels”.',
-                'Check address and COD. :: Courier and tracking too.',
+                'Check address and COD. :: Courier and tracking too. New address? Paste it all in “📋 Paste the full address” — name, phone, pincode and address fill in.',
                 '“💾 Save & print”. :: A label for a parcel that is not an order: “Shipping labels” → “+ New label”.',
             ], ''],
             ['ഷിപ്പിംഗ് ലേബൽ', [
                 'ഓർഡർ തുറക്കുക → “🖨 Shipping label”. :: ഒന്നിച്ച്: Orders → To ship → “🖨 Labels”.',
-                'അഡ്രസും COD-ഉം പരിശോധിക്കുക. :: കൊറിയറും ട്രാക്കിംഗും.',
+                'അഡ്രസും COD-ഉം പരിശോധിക്കുക. :: കൊറിയറും ട്രാക്കിംഗും. പുതിയ അഡ്രസ്? മുഴുവനും “📋 Paste the full address”-ൽ പേസ്റ്റ് ചെയ്യുക — പേര്, ഫോൺ, പിൻകോഡ്, അഡ്രസ് തനിയെ വരും.',
                 '“💾 Save & print”. :: ഓർഡർ അല്ലാത്ത പാഴ്സലിന്: “Shipping labels” → “+ New label”.',
             ], '']],
         ['damaged', 'production', 'orders', 'damaged damage hole mistake printing mistake embroidery mistake reject wasted spoiled tshirt red mark',
