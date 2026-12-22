@@ -216,5 +216,4 @@ require __DIR__ . '/inc/header.php';
 </section>
 <?php endif; ?>
 
-<div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lb-close" aria-label="Close">✕</button></div>
 <?php require __DIR__ . '/inc/footer.php'; ?>

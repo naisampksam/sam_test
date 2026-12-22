@@ -81,6 +81,7 @@ function partner_head(string $title, string $active = '', ?array $pu = null, str
 function partner_foot(): void
 {
     ?></main>
+<script src="<?= h(asset('assets/viewer.js')) ?>"></script>
 <script>window.CSRF = <?= json_encode(csrf_token()) ?>;
 // Light / dark / auto (same as the staff app's account menu)
 document.addEventListener('click', function (e) { var b = e.target.closest('[data-theme-set]'); if (!b) return;

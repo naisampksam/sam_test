@@ -1123,23 +1123,7 @@
     else window.prompt('Copy:', text);
   });
 
-  // ---------------------------------------------------------------- image lightbox
-  var lb = document.getElementById('lightbox');
-  if (lb) {
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest('a.gal-item');
-      if (!a) return;
-      e.preventDefault();
-      lb.querySelector('img').src = a.dataset.full || a.href;
-      lb.hidden = false;
-    });
-    lb.addEventListener('click', function (e) {
-      if (e.target.tagName === 'IMG' && !e.target.classList.contains('zoom')) { e.target.classList.add('zoom'); return; }
-      lb.hidden = true;
-      lb.querySelector('img').classList.remove('zoom');
-    });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.hidden = true; });
-  }
+  // pictures open in the viewer (assets/viewer.js): ✕, tap outside, Esc or the phone's Back button close it
 
   // Color dots next to color names.
   if (window.COLOR_HEX) {

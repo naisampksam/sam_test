@@ -1066,7 +1066,6 @@ require __DIR__ . '/inc/header.php';
 <?php if ($editing): ?>
 <datalist id="dl_necklabel"><?php foreach (neck_label_suggestions() as $nl): ?><option value="<?= h($nl) ?>"><?php endforeach; ?></datalist>
 <?php endif; ?>
-<div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lb-close" aria-label="Close">✕</button></div>
 <?php if ($editing && $hasDesigns): ?>
 <div class="modal" id="designModal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="Pick a saved design">

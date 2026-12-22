@@ -237,7 +237,7 @@ $msg .= 'Total: ' . money($t['total']) . ($t['tax_total'] > 0 ? ' (incl. GST)' :
     <form method="post" onsubmit="return confirm('Delete quotation <?= h($saved['number']) ?>?')" style="display:inline"><?= csrf_field() ?><input type="hidden" name="qdo" value="delete"><input type="hidden" name="id" value="<?= (int)$saved['id'] ?>"><button>🗑 Delete</button></form>
   <?php else: ?>
     <form method="post" action="quote.php" style="display:inline"><?= csrf_field() ?><input type="hidden" name="qdo" value="save"><input type="hidden" name="qdata" value="<?= h($qdata) ?>"><button class="primary">💾 Save quotation</button></form>
-    <button onclick="window.close()">✕ Close</button>
+    <button onclick="window.close(); setTimeout(function () { history.length > 1 ? history.back() : location.href = 'quotes.php'; }, 150)">✕ Close</button>
   <?php endif; ?>
 </div>
 <?php if ($saved): ?>
