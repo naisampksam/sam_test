@@ -66,6 +66,7 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   await t.selectOption('[data-pf]', ''); // nothing chosen yet for the front
   await t.setInputFiles('.ds-studio input[type=file]', __dirname + '/shots/pfast-photo.jpg');
   await t.waitForFunction(() => document.querySelector('[data-pf]').value === 'A4', null, { timeout: 8000 }).catch(() => {});
+  await t.waitForTimeout(1500); // the design springs to its A4 size
   const ms = await t.evaluate(() => window.ptStudio.printSizes().front);
   ok(ms && ms.size === 'A4' && await t.inputValue('[data-pf]') === 'A4' && await t.inputValue('[data-pb]') === 'A4', `new design ${ms && ms.w} × ${ms && ms.h} in → front A4 by itself; back (no design) left as chosen`);
   ok((await t.locator('[data-size-btns] button').allInnerTexts()).join('|').startsWith('Pocket|A6|A5|A4'), 'the designer offers the print sizes Pocket, A6, A5, A4 …');
@@ -85,7 +86,8 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   await t.locator('.ds-studio [data-view="right"]').click();
   await t.setInputFiles('.ds-studio input[type=file]', TALL);
   await t.waitForFunction(() => document.querySelector('[data-sd]').value === 'B', null, { timeout: 8000 }).catch(() => {});
-  ok(await t.inputValue('[data-sd]') === 'B' && await t.locator('[data-sleeve-size2]').isVisible() && await t.inputValue('[data-ssz2]') === '', 'design on the right sleeve too → Both sleeves, “Right sleeve size: Same as left”');
+  await t.waitForTimeout(1500); // the design springs to the sleeve size
+  ok(await t.inputValue('[data-sd]') === 'B' && await t.locator('[data-sleeve-size2]').isVisible() && await t.inputValue('[data-ssz2]') === '', 'design on the right sleeve too → Both sleeves, “Right sleeve size: Same as left” — ' + await t.inputValue('[data-ssz]') + '/' + await t.inputValue('[data-ssz2]') + ' ' + JSON.stringify(await t.evaluate(() => window.ptStudio.printSizes())));
   await t.locator('[data-size-btns] button:has-text("A6")').click();
   await t.waitForFunction(() => document.querySelector('[data-ssz2]').value === 'A6', null, { timeout: 8000 }).catch(() => {});
   await t.waitForTimeout(1500);

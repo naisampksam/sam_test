@@ -125,6 +125,8 @@
     S().onAdd = function (pos) {
       if (pos === 'left' || pos === 'right') addSleeve(pos);
       var k = boxKey(pos), key = picked[k === 'ssz2' ? 'ssz' : k] && real(sideSize(pos)) ? sideSize(pos) : DEF[pos];
+      // the second sleeve starts the same as the first (the box may already show what it measured while being added)
+      if (k === 'ssz2' && real((box('ssz') || {}).value)) key = box('ssz').value;
       S().pickSize(pos, key);
     };
     return true;

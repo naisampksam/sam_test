@@ -55,10 +55,20 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   await t.waitForFunction(() => window.ptStudio.layers() === 2);
   await t.fill('[data-tx="text"]', 'CREW');
   ok(await t.evaluate(() => window.ptStudio.sides().join(',')) === 'front,back', 'design on both sides');
-  // size goes by printed area, with a minimum for long designs (a long thin line of text is not an A3)
+  // size goes by the design's width (height only when taller than that size): A5 up to 5.85 in, A4 up to 8.3, A3 up to 11.7 …
   const thin = await t.evaluate(() => { const l = window.ptStudio.state.layers.find(x => x.pos === 'back'); const out = {};
-    for (const w of [7, 10, 13]) { l.w = w; const m = window.ptStudio.printSizes().back; out[w] = m.size + ' ' + m.w + 'x' + m.h; } l.w = 3; return out; });
-  ok(/^A6 /.test(thin[7]) && /^A5 /.test(thin[10]) && /^A4 /.test(thin[13]), 'thin text by area: 7 in wide → A6, 10 in → A5 (longer than 8.3), 13 in → A4 (longer than 11.7) — ' + JSON.stringify(thin));
+    for (const w of [5, 7, 10, 13]) { l.w = w; const m = window.ptStudio.printSizes().back; out[w] = m.size + ' ' + m.w + 'x' + m.h; } l.w = 3; return out; });
+  ok(/^A5 /.test(thin[5]) && /^A4 /.test(thin[7]) && /^A3 /.test(thin[10]) && /^A2 /.test(thin[13]), 'size by width: ~4.6 in → A5, ~6.4 → A4, ~9.2 → A3, ~11.9 → A2 — ' + JSON.stringify(thin));
+  ok(await t.evaluate(() => window.ptStudio.sizeName(5, 10)) === 'A4', 'a tall narrow design (5 × 10 in) moves up: A4, not A5');
+  // custom size: type the width, the height follows, the design takes it, the price size follows
+  await t.click('[data-view="back"]'); await t.waitForTimeout(400);
+  await t.click('[data-custom-open]');
+  await t.fill('[data-custom-w]', '7');
+  const hint = await t.locator('[data-custom-h]').innerText();
+  ok(/in high · priced as A4/.test(hint), 'custom width 7 in: the height fills in, “priced as A4” — ' + hint);
+  await t.click('[data-custom-apply]'); await t.waitForTimeout(1200);
+  const bk = await t.evaluate(() => window.ptStudio.printSizes().back);
+  ok(Math.abs(parseFloat(bk.w) - 7) < 0.15 && bk.size === 'A4' && await t.inputValue('#newDesign [data-pb]') === 'A4', 'custom width applied: back design 7 in wide → A4 in the print size — ' + JSON.stringify(bk));
   // colour change in the form changes the studio's T-shirt
   await t.locator(`#pdColors .pt-sw:has(input[value="${c2}"])`).click();
   ok(await t.evaluate(() => window.ptStudio.state.colour) === c2, 'changing the colour changes the studio T-shirt');

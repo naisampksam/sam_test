@@ -376,3 +376,10 @@
 .ds-studio .ds-view { font-size: 13px; padding: 10px 4px; }
 .ds-studio .ds-thumbs { grid-template-columns: repeat(4, minmax(0, 110px)); }
 @media (max-width: 420px) { .ds-studio .ds-view { font-size: 12px; } }
+/* custom print size: type the design's width, the height follows */
+.ds-custom-link { display: inline-block; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--ds-accent, #2563eb); font: inherit; font-size: .85rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.ds-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: .9rem; }
+.ds-custom label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.ds-custom input { width: 84px; padding: 6px 8px; border: 1px solid var(--ds-line, #d6d6d6); border-radius: 8px; font: inherit; }
+.ds-custom-note { flex-basis: 100%; color: #b42318; }
+.ds-custom-note:empty { display: none; }

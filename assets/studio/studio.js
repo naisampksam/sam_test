@@ -926,6 +926,14 @@
 	}
 
 	var ed = $( '[data-editor]' );
+	// Custom size: shows the height that goes with the typed width, and the size it is priced as
+	function customHint( l ) {
+		var out = $( '[data-custom-h]' ), b = bbox( l.pos ), w = parseFloat( String( $( '[data-custom-w]' ).value ).replace( ',', '.' ) );
+		if ( ! out ) { return; }
+		if ( ! b || ! ( w > 0 ) || b.w < 0.01 ) { out.textContent = ''; return; }
+		var h = b.h * w / b.w;
+		out.textContent = '× ' + inch( h ) + ' in high · priced as ' + DTF_NAME[ sizeClass( { w: w, h: h } ) ];
+	}
 	function renderEditor() {
 		var l = selected();
 		ed.hidden = ! l || l.pos !== activePos();
@@ -1049,6 +1057,7 @@
 	ed.addEventListener( 'input', function ( e ) {
 		var l = selected(); if ( ! l ) { return; }
 		var t = e.target;
+		if ( t.matches( '[data-custom-w]' ) ) { customHint( l ); return; }
 		if ( t.matches( '[data-size]' ) ) { l.w = Math.min( parseFloat( t.value ), embLimitW( l ) * 0.998 ); }
 		else if ( t.matches( '[data-rot]' ) ) { l.rot = parseInt( t.value, 10 ); }
 		else if ( t.matches( '[data-tx="text"]' ) ) { l.t.text = t.value || ' '; }
@@ -1155,6 +1164,19 @@
 			// Left chest / Below collar are pocket places: they also set the size to Pocket.
 			if ( p[ 3 ] && window.ptStudio && window.ptStudio.pickSize ) { window.ptStudio.pickSize( l.pos, p[ 3 ], function () { placeAt( l, p ); } ); return; }
 			placeAt( l, p );
+		} else if ( b.hasAttribute( 'data-custom-open' ) ) {
+			var cw = $( '[data-custom]' ), sb0 = bbox( l.pos );
+			cw.hidden = ! cw.hidden;
+			if ( ! cw.hidden ) { $( '[data-custom-w]' ).value = sb0 ? inch( sb0.w ) : ''; customHint( l ); $( '[data-custom-w]' ).focus(); }
+			return;
+		} else if ( b.hasAttribute( 'data-custom-apply' ) ) {
+			var want = parseFloat( String( $( '[data-custom-w]' ).value ).replace( ',', '.' ) );
+			if ( ! ( want >= 0.5 ) ) { $( '[data-custom-note]' ).textContent = 'Type the width in inches, e.g. 7.5'; return; }
+			window.ptStudio.setWidth( l.pos, want, function ( got, capped ) {
+				$( '[data-custom-w]' ).value = inch( got ); customHint( l );
+				$( '[data-custom-note]' ).textContent = capped ? 'That is wider than the print area here — set to ' + inch( got ) + ' in, the most that fits.' : '';
+			} );
+			return;
 		} else if ( b.hasAttribute( 'data-size-pick' ) ) {
 			if ( window.ptStudio && window.ptStudio.pickSize ) { window.ptStudio.pickSize( l.pos, b.getAttribute( 'data-size-pick' ) ); }
 			return;
@@ -1235,21 +1257,17 @@
 
 	/* ---------- print size names (for the size shown while dragging) ---------- */
 	function fits( b, w, h ) { return ( b.w <= w + 0.01 && b.h <= h + 0.01 ) || ( b.w <= h + 0.01 && b.h <= w + 0.01 ); }
-	// The size goes by the printed AREA (width × height) — a long, thin line of text is not an A3 — with a minimum
-	// for long designs: longer than 8.3 in (A5's long side) is at least A5, longer than 11.7 in (A4's) at least A4.
+	// The size goes by the design's WIDTH: up to A5's width (5.85 in) it is A5, up to A4's (8.3 in) A4, a little wider
+	// is A3 … The height only counts when it is taller than that size: then it moves up one size.
+	// Pocket: fits in 3.2 × 3.2 in.
 	var CLASSES = [ 'logo', 'a6', 'a5', 'a4', 'a3', 'a2', 'xl' ];
-	var AREA = { a6: 4.15 * 5.85, a5: 5.85 * 8.3, a4: 8.3 * 11.7, a3: 11.7 * 16.5, a2: 16.5 * 23.4 };
+	var DIM = { a6: [ 4.15, 5.85 ], a5: [ 5.85, 8.3 ], a4: [ 8.3, 11.7 ], a3: [ 11.7, 16.5 ], a2: [ 16.5, 23.4 ] };
 	function sizeClass( b ) {
-		var area = b.w * b.h, long = Math.max( b.w, b.h ), c;
-		if ( fits( b, 3.2, 3.2 ) || ( long <= 4.5 + 0.01 && area <= 10.5 ) ) { c = 'logo'; }
-		else if ( area <= AREA.a6 + 0.01 ) { c = 'a6'; }
-		else if ( area <= AREA.a5 + 0.01 ) { c = 'a5'; }
-		else if ( area <= AREA.a4 + 0.01 ) { c = 'a4'; }
-		else if ( area <= AREA.a3 + 0.01 ) { c = 'a3'; }
-		else if ( area <= AREA.a2 + 0.01 ) { c = 'a2'; }
-		else { c = 'xl'; }
-		var min = long > 11.7 + 0.01 ? 'a4' : long > 8.3 + 0.01 ? 'a5' : long > 4.5 + 0.01 ? 'a6' : 'logo';
-		return CLASSES.indexOf( min ) > CLASSES.indexOf( c ) ? min : c;
+		if ( fits( b, 3.2, 3.2 ) ) { return 'logo'; }
+		var i = 1;
+		while ( i < CLASSES.length - 1 && b.w > DIM[ CLASSES[ i ] ][ 0 ] + 0.01 ) { i++; } // by width
+		if ( i < CLASSES.length - 1 && b.h > DIM[ CLASSES[ i ] ][ 1 ] + 0.01 ) { i++; } // taller than that size: one size up
+		return CLASSES[ i ];
 	}
 	var DTF_NAME = { logo: 'Pocket', a6: 'A6', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'Over A2' };
 	function printName( pos ) {
@@ -1428,6 +1446,22 @@
 			springTo( tg, function () { commit(); if ( after ) { after(); } } );
 			return true;
 		},
+		// Custom size: the side's design is made this wide (inches; height follows its shape, top edge and centre kept),
+		// at most the print area. after(widthSet, capped). Returns false when there is nothing on that side.
+		setWidth: function ( pos, w, after ) {
+			var b = bbox( pos ); if ( ! b || b.w < 0.01 || ! ( w > 0 ) ) { return false; }
+			var z = zone( pos ), k = w / b.w, kmax = Math.min( ( z.wi - 0.2 ) / b.w, ( z.hi - 0.2 ) / b.h ), capped = k > kmax;
+			if ( capped ) { k = kmax; }
+			var cx = ( b.x0 + b.x1 ) / 2, top = b.y0, tg = [];
+			state.layers.forEach( function ( l ) {
+				if ( l.pos !== pos ) { return; }
+				tg.push( { l: l, w: l.w * k, dx: cx + ( l.dx - cx ) * k, dy: top + ( l.dy - top ) * k } );
+			} );
+			springTo( tg, function () { commit(); if ( after ) { after( b.w * k, capped ); } } );
+			return true;
+		},
+		// The size name a design of w × h inches counts as (Pocket, A6 … A2).
+		sizeName: function ( w, h ) { return DTF_NAME[ sizeClass( { w: w, h: h } ) ]; },
 		// The biggest print size that fits a place on this T-shirt (a sleeve is small: A6, or A5 on a long sleeve).
 		maxSize: function ( pos ) {
 			var z = zone( pos );

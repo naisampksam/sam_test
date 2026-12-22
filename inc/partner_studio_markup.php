@@ -132,7 +132,14 @@
 					<div class="ds-sizes" data-size-wrap>
 						<p class="ds-size-h">Print size <b data-size-out></b></p>
 						<div class="ds-size-btns" data-size-btns></div>
-						<small class="ds-muted">The design takes the size you pick. Drag it to move it.</small>
+						<small class="ds-muted">The design takes the size you pick. Drag it to move it. The size goes by the design’s width.</small>
+						<button type="button" class="ds-custom-link" data-custom-open>Custom size? Tap here</button>
+						<div class="ds-custom" data-custom hidden>
+							<label>Width <input type="number" step="0.1" min="0.5" inputmode="decimal" data-custom-w aria-label="Design width in inches"> in</label>
+							<span class="ds-muted" data-custom-h></span>
+							<button type="button" class="ds-btn" data-custom-apply>Set width</button>
+							<small class="ds-custom-note" data-custom-note></small>
+						</div>
 					</div>
 					<div class="ds-slider">
 						<label for="ds-rot">Rotate <b data-rot-out></b></label>
