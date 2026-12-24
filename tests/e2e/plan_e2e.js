@@ -51,9 +51,13 @@ const ROOT = __dirname + '/../..';
   ok(await p.inputValue('#planPerKg') === '3' && await p.locator('.plan-grams').isHidden(), 'default: pieces per kg = 3 (grams per size hidden)');
   await p.fill('[data-kg="0"]', '20'); await p.fill('[data-kg="1"]', '5'); await p.waitForTimeout(150);
   const simple = await p.locator('.plan-result tbody tr').evaluateAll(trs => trs.map(tr => [...tr.cells].map(td => td.querySelector('input') ? td.querySelector('input').value : (td.querySelector('b') || td).textContent.trim())));
-  const cnt = (n, r) => JSON.parse(execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; require "${ROOT}/inc/plan.php"; echo json_encode(plan_pieces_count(${n}, ${r}));'`).toString());
-  const k1 = cnt(60, '["S" => 10, "M" => 20, "L" => 20, "XL" => 10]'), k2 = cnt(15, '["S" => 10, "M" => 30, "L" => 20, "XL" => 10]');
-  ok(JSON.stringify(simple[0]) === JSON.stringify([c1, '1', '20 kg', '10', '20', '20', '10', '60']) && JSON.stringify(k1) === '{"S":10,"M":20,"L":20,"XL":10}', `${c1} 20 kg → 60 T-shirts: S 10, M 20, L 20, XL 10 (${JSON.stringify(simple[0])})`);
+  // stock now + the new pieces comes out in the ratio of the minimums (sizes low in stock get more)
+  const stockPhp = c => '[' + sql(`SELECT GROUP_CONCAT(CONCAT('"', size, '" => ', qty)) FROM stock_items WHERE category = 'Blank T-shirt' AND gsm = '${gsm}' AND product = '${pname}' AND color = '${c}' AND size IN ('S','M','L','XL')`) .replace(/^NULL$/, '') + ']';
+  const cnt = (n, r, st) => JSON.parse(execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; require "${ROOT}/inc/plan.php"; echo json_encode(plan_pieces_count(${n}, ${r}, ${st}));'`).toString());
+  const k1 = cnt(60, '["S" => 10, "M" => 20, "L" => 20, "XL" => 10]', stockPhp(c1)), k2 = cnt(15, '["S" => 10, "M" => 30, "L" => 20, "XL" => 10]', stockPhp(c2));
+  ok(JSON.stringify(simple[0]) === JSON.stringify([c1, '1', '20 kg', String(k1.S), String(k1.M), String(k1.L), String(k1.XL), '60']), `${c1} 20 kg → 60 T-shirts, same as the server (${JSON.stringify(simple[0])} / ${JSON.stringify(k1)})`);
+  const lv = [(3 + k1.S) / 10, (50 + k1.M) / 20, (50 + k1.L) / 20, (2 + k1.XL) / 10];
+  ok(Math.max(...lv) - Math.min(...lv) < 0.15 && k1.S > k1.M && k1.XL > k1.L, `stock (S 3, M 50, L 50, XL 2) + new pieces is in the 1 : 2 : 2 : 1 ratio: S ${3 + k1.S}, M ${50 + k1.M}, L ${50 + k1.L}, XL ${2 + k1.XL}`);
   ok(JSON.stringify(simple[1]) === JSON.stringify([c2, '0.3', '5 kg', String(k2.S), String(k2.M), String(k2.L), String(k2.XL), '15']), `${c2} 5 kg → 15 pieces in its own ratio: ${JSON.stringify(simple[1])}`);
   const need0 = await p.locator('[data-need="0"]').innerText();
   ok(/kg/.test(need0), `“To reach minimum” (pieces per kg): ${need0}`);
@@ -61,13 +65,14 @@ const ROOT = __dirname + '/../..';
   ok((await p.locator('.plan-result tbody tr >> nth=0 >> td >> nth=-1').innerText()).trim() === '50', 'changing pieces per kg to 2.5 → 20 kg = 50 pieces');
   // change a planned number by hand: totals follow, the PDF uses it; “Back to the calculated numbers” undoes it
   await p.fill('#planPerKg', '3'); await p.waitForTimeout(100);
+  const edT = 60 - k1.M + 25;
   await p.fill(`[data-edit="0|M"]`, '25'); await p.waitForTimeout(100);
-  ok(await p.locator('[data-rowtotal="0"]').innerText() === '65' && await p.locator('[data-coltotal="M"]').innerText() === String(25 + k2.M) && /edited/.test(await p.getAttribute('[data-edit="0|M"]', 'class')),
-    'hand-edited M 20 → 25: row total 65, column total follows, shown yellow');
+  ok(await p.locator('[data-rowtotal="0"]').innerText() === String(edT) && await p.locator('[data-coltotal="M"]').innerText() === String(25 + k2.M) && /edited/.test(await p.getAttribute('[data-edit="0|M"]', 'class')),
+    `hand-edited M ${k1.M} → 25: row total ${edT}, column total follows, shown yellow`);
   const [dl0] = await Promise.all([p.waitForEvent('download'), p.click('#planPdfCut')]);
-  ok(/\(65\) Tj|\(65\)/.test(fs.readFileSync(await dl0.path()).toString('latin1')), 'the PDF has the hand-edited numbers (65)');
+  ok(new RegExp('\\(' + edT + '\\)').test(fs.readFileSync(await dl0.path()).toString('latin1')), `the PDF has the hand-edited numbers (${edT})`);
   await p.click('[data-reset-edits]');
-  ok(await p.inputValue(`[data-edit="0|M"]`) === '20', '“↺ Back to the calculated numbers” → M 20 again');
+  ok(await p.inputValue(`[data-edit="0|M"]`) === String(k1.M), `“↺ Back to the calculated numbers” → M ${k1.M} again`);
   await p.fill('[data-kg="0"]', ''); await p.fill('[data-kg="1"]', '');
 
   // 3b. exact way: grams per piece and waste, then kg per colour
@@ -81,14 +86,15 @@ const ROOT = __dirname + '/../..';
   const rows = await p.locator('.plan-result tbody tr').evaluateAll(trs => trs.map(tr => [...tr.cells].map(td => td.querySelector('input') ? td.querySelector('input').value : (td.querySelector('b') || td).textContent.trim())));
   // same plan worked out on the server (inc/plan.php)
   const php = c => JSON.parse(execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; require "${ROOT}/inc/plan.php"; $f = ["S" => 200 / 0.9, "M" => 220 / 0.9, "L" => 240 / 0.9, "XL" => 260 / 0.9];
-    echo json_encode(plan_pieces(${c === c1 ? 10 : 5}, ${c === c1 ? '["S" => 10, "M" => 20, "L" => 20, "XL" => 10]' : '["S" => 10, "M" => 30, "L" => 20, "XL" => 10]'}, $f));'`).toString());
+    echo json_encode(plan_pieces(${c === c1 ? 10 : 5}, ${c === c1 ? '["S" => 10, "M" => 20, "L" => 20, "XL" => 10]' : '["S" => 10, "M" => 30, "L" => 20, "XL" => 10]'}, $f, ${stockPhp(c)}));'`).toString());
   const s1 = php(c1), s2 = php(c2);
   const want = (c, kg, s) => [c, String(Math.round(kg / 20 * 10) / 10), kg + ' kg', String(s.S), String(s.M), String(s.L), String(s.XL), String(s.S + s.M + s.L + s.XL)];
   ok(JSON.stringify(rows[0]) === JSON.stringify(want(c1, 10, s1)), `${c1} 10 kg → ${JSON.stringify(rows[0])} (server: ${JSON.stringify(s1)})`);
-  ok(JSON.stringify(rows[1]) === JSON.stringify(want(c2, 5, s2)), `${c2} 5 kg uses its own ratio (M 30) → ${JSON.stringify(rows[1])}`);
-  // the ratio and the fabric are right: 1:2:2:1 within one piece, fabric used ≤ 10 kg and nearly all of it
+  ok(JSON.stringify(rows[1]) === JSON.stringify(want(c2, 5, s2)), `${c2} 5 kg uses its own ratio (M 30) → ${JSON.stringify(rows[1])} (server: ${JSON.stringify(s2)}, stock ${stockPhp(c2)})`);
+  // the ratio and the fabric are right: stock + new pieces in 1:2:2:1, fabric used ≤ 10 kg and nearly all of it
   const used = (s1.S * 200 + s1.M * 220 + s1.L * 240 + s1.XL * 260) / 0.9;
-  ok(Math.abs(s1.M - 2 * s1.S) <= 1 && Math.abs(s1.L - s1.M) <= 1 && Math.abs(s1.XL - s1.S) <= 1, 'pieces follow the 1 : 2 : 2 : 1 ratio of the minimums');
+  const lv2 = [(3 + s1.S) / 10, (50 + s1.M) / 20, (50 + s1.L) / 20, (2 + s1.XL) / 10];
+  ok(Math.max(...lv2) - Math.min(...lv2) < 0.25 || (s1.M === 0 && s1.L === 0 && Math.abs((3 + s1.S) - (2 + s1.XL)) <= 1), `stock + pieces follow the 1 : 2 : 2 : 1 ratio — S ${3 + s1.S}, M ${50 + s1.M}, L ${50 + s1.L}, XL ${2 + s1.XL}`);
   ok(used <= 10000 && used > 10000 - 300, `fabric used ${Math.round(used)} g of 10000 g (less than one piece left)`);
   // tapping the suggestion fills the kg
   await p.fill('[data-kg="0"]', ''); await p.click('[data-need="0"] [data-use]');

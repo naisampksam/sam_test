@@ -53,7 +53,8 @@ $page = max(1, (int)($_GET['page'] ?? 1));
 $per = 40;
 $total = (int)q("SELECT COUNT(*) FROM orders o WHERE $where", $params)->fetchColumn();
 $totalQty = (int)q("SELECT IFNULL(SUM(it.quantity),0) FROM order_items it JOIN orders o ON o.id = it.order_id WHERE $where", $params)->fetchColumn();
-$order = $g['tab'] === 'shipped' ? 'o.shipped_at DESC' : ($g['tab'] === 'all' ? 'o.id DESC' : ($g['tab'] === 'process' ? 'o.created_at ASC, o.id ASC' : 'o.due_date ASC, o.id ASC'));
+// by order date: the oldest order first while it is being made; shipped / all: the newest first
+$order = $g['tab'] === 'shipped' ? 'o.shipped_at DESC' : ($g['tab'] === 'all' ? 'o.id DESC' : 'o.created_at ASC, o.id ASC');
 $rows = q("SELECT o.*, " . ORDER_TOTALS_SQL . ", " . ORDER_FIRST_IMG_SQL . " AS first_img,
                   (SELECT COUNT(*) FROM order_images i WHERE i.order_id = o.id) AS img_count
            FROM orders o WHERE $where ORDER BY $order LIMIT $per OFFSET " . (($page - 1) * $per), $params)->fetchAll();
@@ -202,7 +203,7 @@ require __DIR__ . '/inc/header.php';
         <div class="meta">
           <?php if ($st['delayed']): ?><span class="badge delayed">⚠ Delayed</span><?php endif; ?>
           <?php if (can_view('payment_type') && $o['payment_type'] === 'cod'): ?><?= payment_badge($o) ?><?php endif; ?>
-          <?php if (can_view('due_date') && $o['due_date'] && !$o['shipped']): ?><span data-due-text>Dispatch by <?= h(fmt_date($o['due_date'])) ?></span><?php endif; ?>
+          <span class="order-date" title="<?= can_view('due_date') && $o['due_date'] ? h('Dispatch by ' . fmt_date($o['due_date'])) : '' ?>">Ordered <?= h(fmt_date(substr((string)$o['created_at'], 0, 10))) ?></span>
           <?php if ($o['shipped'] && can_view('courier') && $o['courier']): ?><span><?= h($o['courier']) ?> <?= can_view('tracking_no') ? h($o['tracking_no']) : '' ?></span><?php endif; ?>
         </div>
       </div>

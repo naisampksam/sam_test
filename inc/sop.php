@@ -322,13 +322,13 @@ function sop_topics(): array
         ['find-order', 'orders', 'all', 'find order search order filter tab delayed due today to print to pack to ship shipped date customer phone print method dtf embroidery',
             ['Find an order', [
                 'Open “Orders”. :: In the top bar.',
-                'Tabs: To print, To pack, To ship, Delayed … :: Each tab shows how many orders are in it.',
+                'Tabs: To print, To pack, To ship, Delayed … :: Each tab shows how many orders are in it. Cards show the order date (oldest first); ⚠ Delayed when past the dispatch date. “← Back” goes to the page you came from.',
                 'Search: name, phone or order no. :: Also customer ID, tracking number or product.',
                 'Print row: DTF, Embroidery, HD … :: Shows only orders with that print, or 🏭 Production orders.',
             ], ''],
             ['ഓർഡർ കണ്ടെത്താൻ', [
                 '“Orders” തുറക്കുക. :: മുകളിലെ ബാറിൽ.',
-                'ടാബുകൾ: To print, To pack, To ship, Delayed … :: ഓരോ ടാബിലും എത്ര ഓർഡർ എന്ന് കാണാം.',
+                'ടാബുകൾ: To print, To pack, To ship, Delayed … :: ഓരോ ടാബിലും എത്ര ഓർഡർ എന്ന് കാണാം. കാർഡിൽ ഓർഡർ തീയതി (പഴയത് ആദ്യം); ഡിസ്പാച്ച് തീയതി കഴിഞ്ഞാൽ ⚠ Delayed. “← Back” വന്ന പേജിലേക്ക് തിരികെ പോകും.',
                 'സെർച്ച്: പേര്, ഫോൺ, ഓർഡർ നമ്പർ. :: കസ്റ്റമർ ID, ട്രാക്കിംഗ് നമ്പർ, പ്രോഡക്റ്റ് എന്നിവയും.',
                 'Print വരി: DTF, Embroidery, HD … :: ആ പ്രിന്റ് ഉള്ള ഓർഡർ മാത്രം, അല്ലെങ്കിൽ 🏭 Production.',
             ], '']],
@@ -569,14 +569,14 @@ function sop_topics(): array
             ['Plan a production', [
                 'Products & stock → “🧵 Plan production”. :: Or “✨ Suggested production” on a product that is below minimum (red).',
                 'Set the minimum stock per size → save. :: XS–XXL; “+ Size” adds 3XL etc. A colour can have its own numbers.',
-                'Tap “✨ Suggested production”. :: Rolls to order for every colour below minimum (1 roll = 20 kg ≈ 60 T-shirts) and the pieces per size.',
+                'Tap “✨ Suggested production”. :: Rolls to order for every colour below minimum (1 roll = 20 kg ≈ 60 T-shirts). Pieces per size: stock now + new pieces come out in the ratio of the minimum stock (low sizes get more).',
                 'Change rolls, kg or pieces if needed. :: Changed pieces turn yellow; “↺ Back to the calculated numbers” undoes it.',
                 'Type the fabric details → “⬇ Download both PDFs”. :: Fabric order (rolls + kg per colour) for the vendor, and the cutting sheet with pieces per size.',
             ], ''],
             ['പ്രൊഡക്ഷൻ പ്ലാൻ ചെയ്യാൻ', [
                 'Products & stock → “🧵 Plan production”. :: അല്ലെങ്കിൽ മിനിമത്തിന് താഴെയുള്ള (ചുവപ്പ്) പ്രോഡക്റ്റിലെ “✨ Suggested production”.',
                 'ഓരോ സൈസിനും മിനിമം സ്റ്റോക്ക് → സേവ്. :: XS–XXL; “+ Size” കൊണ്ട് 3XL മുതലായവ. ഒരു കളറിന് വേറെ എണ്ണം വയ്ക്കാം.',
-                '“✨ Suggested production” അമർത്തുക. :: മിനിമത്തിന് താഴെയുള്ള ഓരോ കളറിനും വാങ്ങേണ്ട റോൾ (1 റോൾ = 20 കിലോ ≈ 60 ടീ-ഷർട്ട്), ഓരോ സൈസിന്റെയും എണ്ണം.',
+                '“✨ Suggested production” അമർത്തുക. :: മിനിമത്തിന് താഴെയുള്ള ഓരോ കളറിനും വാങ്ങേണ്ട റോൾ (1 റോൾ = 20 കിലോ ≈ 60 ടീ-ഷർട്ട്). സൈസ് തിരിച്ച് എണ്ണം: ഇപ്പോഴുള്ള സ്റ്റോക്ക് + പുതിയത് മിനിമം സ്റ്റോക്കിന്റെ അനുപാതത്തിൽ വരും (കുറവുള്ള സൈസിന് കൂടുതൽ).',
                 'വേണമെങ്കിൽ റോൾ, കിലോ, എണ്ണം മാറ്റുക. :: മാറ്റിയ എണ്ണം മഞ്ഞ ആകും; “↺ Back to the calculated numbers” തിരികെ.',
                 'ഫാബ്രിക് വിവരങ്ങൾ ടൈപ്പ് ചെയ്യുക → “⬇ Download both PDFs”. :: വെണ്ടർക്ക് ഫാബ്രിക് ഓർഡർ (കളർ തിരിച്ച് റോൾ + കിലോ), കട്ടിംഗ് ഷീറ്റ് (സൈസ് തിരിച്ച് എണ്ണം).',
             ], '']],

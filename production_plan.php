@@ -1,6 +1,6 @@
 <?php
 // Plan a production: minimum stock to keep per size (and colour), what is below it, and how many pieces of each size
-// to cut from the fabric kg per colour — in the same ratio as the minimum stock. Download the plan as a PDF.
+// to cut from the fabric kg per colour — so that stock now + new pieces is in the ratio of the minimum stock. Download the plan as a PDF.
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/orders.php';
 require __DIR__ . '/inc/plan.php';
@@ -203,7 +203,7 @@ else:
 </script>
 <script src="<?= h(asset('assets/vendor/jspdf.umd.min.js')) ?>"></script>
 <script>
-// Pieces per size from the fabric kg of each colour, in the ratio of the minimum stock (same as plan_pieces() in inc/plan.php).
+// Pieces per size from the fabric kg of each colour: stock now + new pieces in the ratio of the minimum stock (same as plan_pieces() in inc/plan.php).
 (function () {
   var form = document.getElementById('planForm');
   if (!form) return;
@@ -214,29 +214,43 @@ else:
     form.querySelectorAll('[data-g]').forEach(function (i) { var v = parseFloat(i.value); if (v > 0) g[i.dataset.g] = v / (1 - w / 100); });
     return g;
   }
-  function pieces(kg, ratio, f) {
-    var sizes = D.sizes.filter(function (s) { return ratio[s] > 0; }), per = 0, out = {};
-    for (var i = 0; i < sizes.length; i++) { if (!f[sizes[i]]) return null; per += ratio[sizes[i]] * f[sizes[i]]; }
-    if (!per || kg <= 0) return {};
-    var k = kg * 1000 / per, left = kg * 1000;
-    sizes.forEach(function (s) { out[s] = Math.floor(k * ratio[s] + 1e-9); left -= out[s] * f[s]; });
+  // Stock now + new pieces in the ratio of the minimum stock: the level k where the pieces (or fabric) needed to lift
+  // every size that is behind to k × its ratio uses the whole budget (same as plan_level_fill() in inc/plan.php).
+  function levelFill(budget, ratio, stock, cost) {
+    var sizes = D.sizes.filter(function (s) { return ratio[s] > 0; });
+    var use = function (k) { return sizes.reduce(function (t, s) { return t + Math.max(0, k * ratio[s] - (stock[s] || 0)) * cost(s); }, 0); };
+    var lo = 0, hi = 1;
+    while (use(hi) < budget && hi < 1e9) hi *= 2;
+    for (var i = 0; i < 80; i++) { var mid = (lo + hi) / 2; if (use(mid) <= budget) lo = mid; else hi = mid; }
+    var exact = {}; sizes.forEach(function (s) { exact[s] = Math.max(0, lo * ratio[s] - (stock[s] || 0)); });
+    return { exact: exact, k: lo, sizes: sizes };
+  }
+  function pieces(kg, ratio, f, stock) {
+    stock = stock || {};
+    var sizes = D.sizes.filter(function (s) { return ratio[s] > 0; }), out = {};
+    for (var i = 0; i < sizes.length; i++) { if (!f[sizes[i]]) return null; }
+    if (!sizes.length || kg <= 0) return {};
+    var L = levelFill(kg * 1000, ratio, stock, function (s) { return f[s]; }), left = kg * 1000;
+    sizes.forEach(function (s) { out[s] = Math.floor(L.exact[s] + 1e-9); left -= out[s] * f[s]; });
+    var behind = function (s) { return L.k * ratio[s] - (stock[s] || 0) - out[s]; };
     for (;;) {
       var best = null;
-      sizes.forEach(function (s) { if (f[s] <= left + 1e-9 && (best === null || k * ratio[s] - out[s] > k * ratio[best] - out[best])) best = s; });
+      sizes.forEach(function (s) { if (f[s] <= left + 1e-9 && (best === null || behind(s) > behind(best))) best = s; });
       if (best === null) break;
       out[best]++; left -= f[best];
     }
     return out;
   }
-  // Simple way: kg × pieces per kg, split by the ratio (largest remainder) — same as plan_pieces_count() in inc/plan.php.
-  function piecesCount(total, ratio) {
-    var sizes = D.sizes.filter(function (s) { return ratio[s] > 0; }), sum = 0, out = {}, rest = [];
-    sizes.forEach(function (s) { sum += ratio[s]; });
-    if (!sum || total <= 0) return {};
-    sizes.forEach(function (s, i) { var ex = total * ratio[s] / sum; out[s] = Math.floor(ex + 1e-9); rest.push([ex - out[s], i, s]); });
+  // Simple way: kg × pieces per kg, shared so stock now + new pieces is in the ratio — same as plan_pieces_count() in inc/plan.php.
+  function piecesCount(total, ratio, stock) {
+    stock = stock || {};
+    var sizes = D.sizes.filter(function (s) { return ratio[s] > 0; }), out = {}, rest = [];
+    if (!sizes.length || total <= 0) return {};
+    var L = levelFill(total, ratio, stock, function () { return 1; });
+    sizes.forEach(function (s, i) { out[s] = Math.floor(L.exact[s] + 1e-9); rest.push([L.exact[s] - out[s], i, s]); });
     rest.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
     var left = total - sizes.reduce(function (a, s) { return a + out[s]; }, 0);
-    for (var i = 0; i < left; i++) out[rest[i][2]]++;
+    for (var i = 0; i < left; i++) out[rest[i % rest.length][2]]++;
     return out;
   }
   function method() { return form.querySelector('[name=method]:checked').value; }
@@ -269,7 +283,7 @@ else:
       if (needEl.dataset.h !== nh) { needEl.innerHTML = nh; needEl.dataset.h = nh; } // redrawn only when it changes, so a tap is not lost
       var kg = parseFloat(form.querySelector('[data-kg="' + i + '"]').value) || 0;
       if (kg <= 0) return;
-      var pcs = byCount ? piecesCount(Math.round(kg * perKg()), ratio) : pieces(kg, ratio, f);
+      var pcs = byCount ? piecesCount(Math.round(kg * perKg()), ratio, c.stock) : pieces(kg, ratio, f, c.stock); // stock + these = in the ratio
       if (!pcs) return;
       var total = 0, used = 0;
       D.sizes.forEach(function (s) { total += pcs[s] || 0; used += (pcs[s] || 0) * (f[s] || 0); });

@@ -1090,8 +1090,8 @@
         // Embroidery / HD … received: the dispatch date may have moved.
         if (/^recv_/.test(stage) && res.due) {
           if (document.getElementById('statusBadge')) { location.reload(); return; }
-          var dt = btn.closest('.order-card') && btn.closest('.order-card').querySelector('[data-due-text]');
-          if (dt) dt.textContent = res.due;
+          var dt = btn.closest('.order-card') && btn.closest('.order-card').querySelector('.order-date');
+          if (dt) dt.title = res.due; // the card shows the order date; the dispatch date is in its tooltip
         }
         var card = btn.closest('.order-card');
         if (card) {
@@ -1789,4 +1789,27 @@
 (function () {
   if (typeof window.SHIP_WAITING !== 'number' || !('setAppBadge' in navigator)) return;
   (window.SHIP_WAITING > 0 ? navigator.setAppBadge(window.SHIP_WAITING) : navigator.clearAppBadge()).catch(function () {});
+})();
+
+// "← Back" links go to the page you came from (e.g. the order list with its tab, search and page), not always to
+// the list's first page. This tab's pages are remembered; the same page opened again (after Save, Edit …) replaces
+// itself, so Back skips forms already saved. With nothing remembered, the link works as written.
+(function () {
+  var KEY = 'looma_trail', here = location.pathname + location.search, trail = [];
+  try { trail = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { trail = []; }
+  var path = function (u) { return String(u).split('?')[0]; };
+  if (trail.length && path(trail[trail.length - 1]) === location.pathname) trail[trail.length - 1] = here;
+  else trail.push(here);
+  trail = trail.slice(-30);
+  try { sessionStorage.setItem(KEY, JSON.stringify(trail)); } catch (e) {}
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.back');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    if (trail.length < 2) return; // nothing before this page: the link as written
+    e.preventDefault();
+    trail.pop();
+    var prev = trail[trail.length - 1];
+    try { sessionStorage.setItem(KEY, JSON.stringify(trail)); } catch (err) {}
+    location.href = prev;
+  });
 })();

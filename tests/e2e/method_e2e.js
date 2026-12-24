@@ -116,7 +116,7 @@ const plus = n => ymd(new Date(Date.now() + n * 864e5));
   sql(`UPDATE order_items SET quantity = 5 WHERE order_id = ${emb}`);
   await tickRecv(emb, 'emb');
   ok(due0(emb) === work(2), `5 embroidery pcs: dispatch 2 working days after received (${due0(emb)})`);
-  ok((await rp.locator(`.order-card[data-id="${emb}"] [data-due-text]`).innerText()).includes(String(new Date(work(2) + 'T12:00:00').getDate()).padStart(2, '0')), 'card shows the new dispatch date straight away');
+  ok((await rp.locator(`.order-card[data-id="${emb}"] .order-date`).getAttribute('title')).includes(String(new Date(work(2) + 'T12:00:00').getDate()).padStart(2, '0')) && /^Ordered /.test(await rp.locator(`.order-card[data-id="${emb}"] .order-date`).innerText()), 'card shows the order date; the new dispatch date is in its tooltip straight away');
   // DTF + embroidery + HD, 20 pcs: moves only after both are received, 3 days
   sql(`UPDATE order_items SET quantity = 20 WHERE order_id = ${mix}`);
   const before = due0(mix);

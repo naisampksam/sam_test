@@ -90,33 +90,68 @@ function plan_waste_pct(string $gsm, string $product): float
 }
 
 /**
- * Pieces per size from the fabric: the same ratio as $ratio [SIZE => n], each piece using $fabricG [SIZE => g of fabric].
- * Whole pieces; fabric left over goes to the sizes furthest behind their share. Returns [SIZE => pieces].
+ * How far each size is filled ("level" k): stock + new pieces = k × ratio for the sizes that are behind; a size already
+ * above that keeps its stock and gets none. $cost = what one piece uses (1 = count pieces, or g of fabric).
+ * Returns the exact (not yet whole) new pieces per size for a budget, found by halving.
  */
-function plan_pieces(float $kg, array $ratio, array $fabricG): array
+function plan_level_fill(float $budget, array $ratio, array $stock, array $cost): array
+{
+    $use = function (float $k) use ($ratio, $stock, $cost): float {
+        $t = 0.0;
+        foreach ($ratio as $sz => $r) {
+            $t += max(0.0, $k * $r - (float)($stock[$sz] ?? 0)) * $cost[$sz];
+        }
+        return $t;
+    };
+    $lo = 0.0;
+    $hi = 1.0;
+    while ($use($hi) < $budget && $hi < 1e9) {
+        $hi *= 2;
+    }
+    for ($i = 0; $i < 80; $i++) {
+        $mid = ($lo + $hi) / 2;
+        if ($use($mid) <= $budget) {
+            $lo = $mid;
+        } else {
+            $hi = $mid;
+        }
+    }
+    $exact = [];
+    foreach ($ratio as $sz => $r) {
+        $exact[$sz] = max(0.0, $lo * $r - (float)($stock[$sz] ?? 0));
+    }
+    return [$exact, $lo];
+}
+
+/**
+ * Pieces per size from the fabric, each piece using $fabricG [SIZE => g of fabric]: the stock now plus these pieces
+ * comes out in the ratio of $ratio [SIZE => minimum stock] (sizes low in stock get more). Whole pieces; fabric left over
+ * goes to the sizes furthest behind. $stock [SIZE => pieces now] — empty = split by the ratio only. Returns [SIZE => pieces].
+ */
+function plan_pieces(float $kg, array $ratio, array $fabricG, array $stock = []): array
 {
     $ratio = array_filter($ratio, fn($r) => $r > 0);
-    $per = 0.0;
     foreach ($ratio as $sz => $r) {
         if (empty($fabricG[$sz])) {
             return [];
         }
-        $per += $r * $fabricG[$sz];
     }
-    if ($per <= 0 || $kg <= 0) {
+    if (!$ratio || $kg <= 0) {
         return [];
     }
-    $k = $kg * 1000 / $per;
+    [$exact, $k] = plan_level_fill($kg * 1000, $ratio, $stock, $fabricG);
     $out = [];
     $left = $kg * 1000;
-    foreach ($ratio as $sz => $r) {
-        $out[$sz] = (int)floor($k * $r + 1e-9);
+    foreach ($exact as $sz => $x) {
+        $out[$sz] = (int)floor($x + 1e-9);
         $left -= $out[$sz] * $fabricG[$sz];
     }
+    // how far a size is below its share (reads $out as it is now)
+    $behind = function ($sz) use ($k, $ratio, $stock, &$out) { return $k * $ratio[$sz] - (float)($stock[$sz] ?? 0) - $out[$sz]; };
     while (true) {
         $best = null;
         foreach ($ratio as $sz => $r) {
-            if ($fabricG[$sz] <= $left + 1e-9 && ($best === null || $k * $r - $out[$sz] > $k * $ratio[$best] - $out[$best])) {
+            if ($fabricG[$sz] <= $left + 1e-9 && ($best === null || $behind($sz) > $behind($best))) {
                 $best = $sz;
             }
         }
@@ -129,24 +164,27 @@ function plan_pieces(float $kg, array $ratio, array $fabricG): array
     return $out;
 }
 
-/** Simple way: total pieces (kg × pieces per kg) split by the ratio, whole pieces (largest remainder first). [SIZE => pieces] */
-function plan_pieces_count(int $total, array $ratio): array
+/**
+ * Simple way: total pieces (kg × pieces per kg) shared so that stock now + new pieces is in the ratio (sizes low in
+ * stock get more; a size already above its share gets none). Whole pieces, largest remainder first. [SIZE => pieces]
+ */
+function plan_pieces_count(int $total, array $ratio, array $stock = []): array
 {
     $ratio = array_filter($ratio, fn($r) => $r > 0);
-    $sum = array_sum($ratio);
-    if ($sum <= 0 || $total <= 0) {
+    if (!$ratio || $total <= 0) {
         return [];
     }
+    [$exact] = plan_level_fill((float)$total, $ratio, $stock, array_fill_keys(array_keys($ratio), 1.0));
     $out = [];
     $rest = [];
-    foreach ($ratio as $sz => $r) {
-        $exact = $total * $r / $sum;
-        $out[$sz] = (int)floor($exact + 1e-9);
-        $rest[$sz] = $exact - $out[$sz];
+    foreach ($exact as $sz => $x) {
+        $out[$sz] = (int)floor($x + 1e-9);
+        $rest[$sz] = $x - $out[$sz];
     }
     arsort($rest);
-    foreach (array_slice(array_keys($rest), 0, $total - array_sum($out)) as $sz) {
-        $out[$sz]++;
+    $keys = array_keys($rest);
+    for ($i = 0, $n = $total - array_sum($out); $i < $n; $i++) {
+        $out[$keys[$i % count($keys)]]++;
     }
     return $out;
 }
