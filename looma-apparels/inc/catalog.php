@@ -60,7 +60,7 @@ function looma_products() {
 				array( 'Lavender', '#684BA2' ),
 				array( 'Red', '#C52E2E' ),
 				array( 'Green', '#24572A' ),
-				array( 'Brown', '#8A3526' ),
+				array( 'Brown', '#79472D' ),
 			),
 			'note'     => '100+ more colours available in production quantity (MOQ 60 pcs).',
 		),
