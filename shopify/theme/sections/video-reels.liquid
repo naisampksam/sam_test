@@ -1,0 +1,124 @@
+{%- comment -%}
+  Shoppable reels: vertical videos in a sideways row. One reel shows in full and the
+  next peeks in from the right; swipe (or use the arrows) for the next one. The reel in
+  view plays by itself (muted, tap the speaker for sound) and moves on when it ends.
+  Each reel can carry a product: tapping "Add to cart" opens the quick size picker.
+{%- endcomment -%}
+{{ 'video-reels.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'video-reels.js' | asset_url }}" defer="defer"></script>
+
+<section class="section reels" data-reels data-autoadvance="{{ section.settings.autoadvance }}">
+  <div class="page-width">
+    {%- if section.settings.heading != blank -%}
+      <div class="section__header section__header--center">
+        {% render 'kanji-kicker', text: section.settings.kanji %}
+        <h2 class="section__heading">{{ section.settings.heading | escape }}</h2>
+        {%- if section.settings.subheading != blank -%}<p class="reels__sub">{{ section.settings.subheading | escape }}</p>{%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+
+  <div class="reels__viewport">
+    <ul class="reels__track" role="list" data-reels-track aria-label="{{ section.settings.heading | default: 'Reels' | escape }}">
+      {%- for block in section.blocks -%}
+        {%- liquid
+          assign p = block.settings.product
+          if p == blank and block.settings.product_handle != blank
+            assign p = all_products[block.settings.product_handle]
+          endif
+          if p and p.id == blank
+            assign p = nil
+          endif
+          assign poster = ''
+          if block.settings.poster
+            assign poster = block.settings.poster | image_url: width: 720
+          elsif block.settings.asset_poster != blank
+            assign poster = block.settings.asset_poster | asset_url
+          endif
+        -%}
+        <li class="reels__item" data-reel {{ block.shopify_attributes }}>
+          <div class="reels__frame">
+            {%- if block.settings.video -%}
+              {%- assign src = block.settings.video.sources | where: 'mime_type', 'video/mp4' | first -%}
+              {%- if poster == blank and block.settings.video.preview_image -%}{%- assign poster = block.settings.video.preview_image | image_url: width: 720 -%}{%- endif -%}
+              <video class="reels__video" data-reel-video playsinline muted loop preload="{% if forloop.first %}auto{% else %}metadata{% endif %}"{% if poster != blank %} poster="{{ poster }}"{% endif %} aria-label="{{ block.settings.caption | default: 'HAIKUFIT reel' | escape }}">
+                <source src="{{ src.url }}" type="video/mp4">
+              </video>
+            {%- elsif block.settings.asset_video != blank -%}
+              <video class="reels__video" data-reel-video playsinline muted loop preload="{% if forloop.first %}auto{% else %}metadata{% endif %}"{% if poster != blank %} poster="{{ poster }}"{% endif %} aria-label="{{ block.settings.caption | default: 'HAIKUFIT reel' | escape }}">
+                <source src="{{ block.settings.asset_video | asset_url }}" type="video/mp4">
+              </video>
+            {%- elsif poster != blank -%}
+              <img class="reels__video" src="{{ poster }}" alt="" loading="lazy">
+            {%- endif -%}
+
+            <button type="button" class="reels__sound" data-reel-sound aria-pressed="false" aria-label="Turn sound on">
+              <svg class="reels__icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l4 6M21 9l-4 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg class="reels__icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+            </button>
+            <span class="reels__progress" aria-hidden="true"><span data-reel-progress></span></span>
+            {%- if block.settings.caption != blank -%}<p class="reels__caption">{{ block.settings.caption | escape }}</p>{%- endif -%}
+
+            <div class="reels__shop">
+              {%- if p -%}
+                <a href="{{ p.url }}" class="reels__product">
+                  {%- if p.featured_image -%}{{ p.featured_image | image_url: width: 120 | image_tag: class: 'reels__thumb', loading: 'lazy', alt: '' }}{%- endif -%}
+                  <span class="reels__meta">
+                    <span class="reels__title">{{ p.title | escape }}</span>
+                    <span class="reels__price">{{ p.price | money_without_trailing_zeros }}{% if p.compare_at_price > p.price %} <s>{{ p.compare_at_price | money_without_trailing_zeros }}</s>{% endif %}</span>
+                  </span>
+                </a>
+                {%- if p.available -%}
+                  <button type="button" class="button reels__buy" data-quick-add="{{ p.url }}"{% if p.has_only_default_variant %} data-variant-id="{{ p.selected_or_first_available_variant.id }}"{% endif %}>Add to cart</button>
+                {%- else -%}
+                  <a href="{{ p.url }}" class="button button--secondary reels__buy">Sold out</a>
+                {%- endif -%}
+              {%- else -%}
+                <span class="reels__meta">
+                  <span class="reels__title">{{ block.settings.fallback_title | default: 'Shop the look' | escape }}</span>
+                </span>
+                <a href="{% render 'safe-url', url: block.settings.link_path, fallback: '/collections/all' %}" class="button reels__buy">Shop now</a>
+              {%- endif -%}
+            </div>
+          </div>
+        </li>
+      {%- endfor -%}
+    </ul>
+    <button type="button" class="reels__arrow reels__arrow--prev" data-reels-prev aria-label="Previous reel">&#8249;</button>
+    <button type="button" class="reels__arrow reels__arrow--next" data-reels-next aria-label="Next reel">&#8250;</button>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Shoppable reels",
+  "class": "section-video-reels",
+  "max_blocks": 12,
+  "settings": [
+    { "type": "text", "id": "kanji", "label": "Japanese subtitle (kanji)", "info": "Only shown on Japanese pages" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Watch & shop" },
+    { "type": "text", "id": "subheading", "label": "Subheading", "default": "Swipe for the next look" },
+    { "type": "checkbox", "id": "autoadvance", "label": "Move to the next reel when one ends", "default": true }
+  ],
+  "blocks": [
+    {
+      "type": "reel",
+      "name": "Reel",
+      "settings": [
+        { "type": "video", "id": "video", "label": "Video", "info": "Upload a vertical (9:16) video. Recommended over the theme file below." },
+        { "type": "text", "id": "asset_video", "label": "Or theme video file", "info": "A video in the theme's assets, e.g. reel-chest-dragon.mp4" },
+        { "type": "image_picker", "id": "poster", "label": "Cover image (optional)" },
+        { "type": "text", "id": "asset_poster", "label": "Or theme cover image file" },
+        { "type": "text", "id": "caption", "label": "Caption" },
+        { "type": "product", "id": "product", "label": "Product in this reel", "info": "Shoppers can add it to the cart from the reel" },
+        { "type": "text", "id": "product_handle", "label": "Or product handle" },
+        { "type": "text", "id": "fallback_title", "label": "Text when no product is chosen", "default": "Shop the look" },
+        { "type": "text", "id": "link_path", "label": "Link when no product is chosen", "default": "/collections/all" }
+      ]
+    }
+  ],
+  "presets": [
+    { "name": "Shoppable reels", "blocks": [ { "type": "reel" }, { "type": "reel" } ] }
+  ]
+}
+{% endschema %}

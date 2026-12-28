@@ -688,12 +688,48 @@
         "k5",
         "k6"
       ]
+    },
+    "reels": {
+      "type": "video-reels",
+      "settings": {
+        "kanji": "",
+        "heading": "Watch & shop",
+        "subheading": "Swipe for the next look",
+        "autoadvance": true
+      },
+      "blocks": {
+        "r1": {
+          "type": "reel",
+          "settings": {
+            "asset_video": "reel-chest-dragon.mp4",
+            "asset_poster": "reel-chest-dragon.jpg",
+            "caption": "The blue dragon",
+            "fallback_title": "Shop the look",
+            "link_path": "/collections/all"
+          }
+        },
+        "r2": {
+          "type": "reel",
+          "settings": {
+            "asset_video": "reel-kalaripayattu.mp4",
+            "asset_poster": "reel-kalaripayattu.jpg",
+            "caption": "Kalaripayattu",
+            "fallback_title": "Shop the look",
+            "link_path": "/collections/all"
+          }
+        }
+      },
+      "block_order": [
+        "r1",
+        "r2"
+      ]
     }
   },
   "order": [
     "slideshow",
     "trust",
     "new",
+    "reels",
     "tiles",
     "fits",
     "colours",
