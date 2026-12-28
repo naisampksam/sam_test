@@ -91,49 +91,96 @@ def load_logo_parts():
     return seal, word
 
 
-def stitch_layer(color, inset, dash, gap, thick):
-    """Stitches around the label with shadow, highlight and needle holes."""
-    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(lay); ds = ImageDraw.Draw(sh)
-    x0, y0, x1, y1 = inset, inset, W - inset, H - inset
-    path = []
-    def run(ax, ay, bx, by):
-        length = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5
-        ux, uy = (bx - ax) / length, (by - ay) / length
-        t = gap / 2
-        while t + dash <= length - gap / 2 + 1:
-            j = random.uniform(-1.2, 1.2)
-            dl = dash + random.uniform(-1.5, 1.5)
-            sx, sy = ax + ux * t, ay + uy * t
-            ex, ey = ax + ux * (t + dl), ay + uy * (t + dl)
-            nx, ny = -uy * j, ux * j
-            path.append(((sx + nx, sy + ny), (ex + nx, ey + ny)))
-            t += dash + gap
-    run(x0, y0, x1, y0); run(x1, y0, x1, y1); run(x1, y1, x0, y1); run(x0, y1, x0, y0)
-    c = np.array(color, dtype=float)
-    dark = tuple(int(v) for v in np.clip(c * 0.55, 0, 255))
-    light = tuple(int(v) for v in np.clip(c * 1.22 + 10, 0, 255))
-    for (a, b) in path:
-        ds.line((a[0] + 2, a[1] + 2.5, b[0] + 2, b[1] + 2.5), fill=(0, 0, 0, 160), width=thick + 3)
-        for p in (a, b):  # needle holes
-            ds.ellipse((p[0] - 2.2, p[1] - 2.2, p[0] + 2.2, p[1] + 2.2), fill=(0, 0, 0, 150))
-    sh = sh.filter(ImageFilter.GaussianBlur(1.6))
-    for (a, b) in path:
-        d.line((a, b), fill=tuple(int(v) for v in c) + (255,), width=thick)
-        d.ellipse((a[0] - thick / 2, a[1] - thick / 2, a[0] + thick / 2, a[1] + thick / 2), fill=tuple(int(v) for v in c) + (255,))
-        d.ellipse((b[0] - thick / 2, b[1] - thick / 2, b[0] + thick / 2, b[1] + thick / 2), fill=tuple(int(v) for v in c) + (255,))
-    # twist highlight along each stitch
-    hl = Image.new('RGBA', (W, H), (0, 0, 0, 0)); dh = ImageDraw.Draw(hl)
-    for (a, b) in path:
-        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-        dh.line(((a[0] * .75 + mx * .25) - 0.8, (a[1] * .75 + my * .25) - 1.0, (b[0] * .75 + mx * .25) - 0.8, (b[1] * .75 + my * .25) - 1.0), fill=light + (170,), width=max(1, thick // 3))
-    hl = hl.filter(ImageFilter.GaussianBlur(0.6))
-    out = Image.alpha_composite(sh, lay)
-    return Image.alpha_composite(out, hl)
+def thread_stitches(color, inset, dash, gap, r):
+    """Fine running stitch drawn as real thread: rounded, twisted, sinking into needle holes.
+
+    Returns (rgb, alpha, groove): thread colour and coverage, and a darkening map for the
+    groove the thread pulls into the label and the shadow around each needle hole.
+    """
+    rng = np.random.default_rng(11)
+    col = np.array(color, np.float32)
+    rgb = np.zeros((H, W, 3), np.float32); alpha = np.zeros((H, W), np.float32); groove = np.zeros((H, W), np.float32)
+
+    def side(canvas_h, canvas_w, y0, x_start, x_end, transpose):
+        """Stitches along a horizontal line y0 on a (canvas_h, canvas_w) canvas."""
+        c_rgb = np.zeros((canvas_h, canvas_w, 3), np.float32); c_a = np.zeros((canvas_h, canvas_w), np.float32); c_g = np.zeros((canvas_h, canvas_w), np.float32)
+        x = x_start + gap / 2
+        twist = r * 2.2                       # one twist of the 2-ply thread
+        while x + dash <= x_end - gap / 2 + 1:
+            dl = dash + rng.uniform(-0.06, 0.06) * dash
+            yc = y0 + rng.uniform(-0.35, 0.35) * r
+            ang = rng.uniform(-0.012, 0.012)   # a stitch is never perfectly level
+            a, b = x, x + dl
+            ys, ye = int(yc - r - 3), int(yc + r + 4)
+            xs, xe = int(a - r - 4), int(b + r + 4)
+            yy = np.arange(ys, ye)[:, None].astype(np.float32)
+            xx = np.arange(xs, xe)[None, :].astype(np.float32)
+            cy = yc + (xx - a) * ang
+            t_across = (yy - cy) / r                                   # -1..1 across the thread
+            along = np.clip((xx - a) / (b - a), 0, 1)
+            # capsule distance: thread gets thinner where it dives into the hole
+            taper = np.minimum(1.0, np.minimum(xx - a, b - xx) / (r * 1.6) + 0.35)
+            width = r * np.clip(taper, 0.35, 1.0)
+            inside = (np.abs(yy - cy) <= width) & (xx >= a - r * 0.3) & (xx <= b + r * 0.3)
+            prof = np.sqrt(np.clip(1 - ((yy - cy) / np.maximum(width, 1e-3)) ** 2, 0, 1))
+            # 2-ply twist: diagonal dark lines along the thread
+            ph = ((xx - a) + (yy - cy) * 1.1) % twist / twist
+            ply = 0.80 + 0.20 * np.cos(ph * 2 * np.pi)
+            # light from the top left: brighter upper edge, darker lower edge
+            lit = 0.62 + 0.42 * prof - 0.16 * t_across
+            ends = 0.78 + 0.22 * np.clip(np.minimum(along, 1 - along) * 6, 0, 1)   # ends sink into the hole
+            shade = (lit * ply * ends)[..., None]
+            cov = inside * np.clip(prof * 3, 0, 1)
+            sl = (slice(max(ys, 0), min(ye, canvas_h)), slice(max(xs, 0), min(xe, canvas_w)))
+            oy, ox = sl[0].start - ys, sl[1].start - xs
+            hh, ww = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+            cv = cov[oy:oy + hh, ox:ox + ww]
+            c_rgb[sl] = c_rgb[sl] * (1 - cv[..., None]) + np.clip(col * shade[oy:oy + hh, ox:ox + ww], 0, 255) * cv[..., None]
+            c_a[sl] = np.maximum(c_a[sl], cv)
+            # needle holes + the small dimple the thread pulls around them
+            for hx in (a, b):
+                d2 = (xx - hx) ** 2 + (yy - cy) ** 2
+                hole = np.exp(-d2 / (2 * (r * 0.55) ** 2)) * 0.55 + np.exp(-d2 / (2 * (r * 1.6) ** 2)) * 0.18
+                c_g[sl] = np.maximum(c_g[sl], hole[oy:oy + hh, ox:ox + ww])
+            # soft cast shadow just below the thread
+            sh = np.exp(-((yy - cy - r * 0.9) ** 2) / (2 * (r * 0.7) ** 2)) * ((xx >= a) & (xx <= b)) * 0.28
+            c_g[sl] = np.maximum(c_g[sl], sh[oy:oy + hh, ox:ox + ww])
+            x += dash + gap
+        # the groove the stitch line pulls into the label, continuous along the line
+        gy = np.arange(canvas_h)[:, None].astype(np.float32)
+        gx = np.arange(canvas_w)[None, :]
+        line = np.exp(-((gy - y0) ** 2) / (2 * (r * 1.4) ** 2)) * ((gx >= x_start) & (gx <= x_end)) * 0.12
+        c_g = np.maximum(c_g, line)
+        if transpose:
+            return c_rgb.transpose(1, 0, 2), c_a.T, c_g.T
+        return c_rgb, c_a, c_g
+
+    parts = [side(H, W, inset, inset, W - inset, False), side(H, W, H - inset, inset, W - inset, False),
+             side(W, H, inset, inset, H - inset, True), side(W, H, W - inset, inset, H - inset, True)]
+    for c_rgb, c_a, c_g in parts:
+        rgb = rgb * (1 - c_a[..., None]) + c_rgb * c_a[..., None]
+        alpha = np.maximum(alpha, c_a)
+        groove = np.maximum(groove, c_g)
+    return rgb, alpha, groove
 
 
-def build(base, seal_tint, word_color, text_color, stitch_color, divider_color, name, text='MADE IN KERALA'):
+def fuzz_fibres(color, count, seed):
+    """Loose wool fibres lying on the surface: short, thin, slightly curved."""
+    lay = Image.new('RGBA', (W * 2, H * 2), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    r = random.Random(seed)
+    for _ in range(count):
+        x, y = r.uniform(0, W * 2), r.uniform(0, H * 2)
+        ln = r.uniform(10, 34); a = r.uniform(-0.5, 0.5) + (0 if r.random() < .7 else 1.5)
+        pts = []
+        for k in range(6):
+            t = k / 5
+            pts.append((x + np.cos(a + t * r.uniform(-.6, .6)) * ln * t * 2, y + np.sin(a + t * 0.4) * ln * t * 2))
+        d.line(pts, fill=tuple(color) + (int(r.uniform(40, 95)),), width=1)
+    return lay.resize((W, H), Image.LANCZOS)
+
+
+
+def build(base, seal_tint, word_color, text_color, stitch_color, divider_color, name, text='MADE IN KERALA', fuzz_color=(250, 246, 238)):
     shape = label_shape()
     shade = weave_shading() * edge_fold(shape)
     img = np.ones((H, W, 3), np.float32) * np.array(base, np.float32)
@@ -206,17 +253,27 @@ def build(base, seal_tint, word_color, text_color, stitch_color, divider_color, 
     sh2 = shade * (1 + 0.05 * ink * (shade - 1) * 4)
     img = np.clip(img * sh2[..., None], 0, 255)
 
+    # soft light across the label (top left brighter) and a slight pillow inside the stitch line
+    yy = np.arange(H)[:, None] / H; xx = np.arange(W)[None, :] / W
+    img = img * (1.035 - 0.07 * (0.45 * xx + 0.55 * yy))[..., None]
+
+    # fine running stitch: ~1.2 mm stitches, 0.42 mm gaps, 0.23 mm thread
+    s_rgb, s_a, groove = thread_stitches(stitch_color, inset=int(1.9 * MM), dash=1.2 * MM, gap=0.42 * MM, r=0.115 * MM)
+    img = img * (1 - groove[..., None])
+    img = img * (1 - s_a[..., None]) + s_rgb * s_a[..., None]
+    img = np.clip(img, 0, 255)
+
     rgba = np.dstack([img, shape * 255]).astype(np.uint8)
     out = Image.fromarray(rgba, 'RGBA')
-    st = stitch_layer(stitch_color, inset=int(2.0 * MM), dash=int(1.7 * MM), gap=int(0.7 * MM), thick=int(0.34 * MM))
-    st_a = np.asarray(st).copy(); st_a[:, :, 3] = (st_a[:, :, 3] * shape).astype(np.uint8)
-    out = Image.alpha_composite(out, Image.fromarray(st_a, 'RGBA'))
+    fz = np.asarray(fuzz_fibres(fuzz_color, 900, 5)).copy()
+    fz[:, :, 3] = (fz[:, :, 3] * shape).astype(np.uint8)
+    out = Image.alpha_composite(out, Image.fromarray(fz, 'RGBA'))
     out.save(f'{OUT}/{name}.png', dpi=(DPI, DPI))
     print(name, out.size, f'{W / MM:.1f} x {H / MM:.1f} mm @ {DPI} dpi')
 
 
 for place, suffix in (('KERALA', ''), ('INDIA', '-india')):
     build(base=(236, 229, 214), seal_tint=(200, 36, 30), word_color=(26, 24, 24), text_color=(150, 28, 24),
-          stitch_color=(150, 122, 86), divider_color=(150, 28, 24), name='haikufit-neck-label-ecru' + suffix, text='MADE IN ' + place)
+          stitch_color=(158, 132, 96), divider_color=(150, 28, 24), name='haikufit-neck-label-ecru' + suffix, text='MADE IN ' + place, fuzz_color=(252, 249, 242))
     build(base=(30, 29, 30), seal_tint=(200, 36, 30), word_color=(232, 224, 208), text_color=(214, 58, 48),
-          stitch_color=(132, 124, 116), divider_color=(214, 58, 48), name='haikufit-neck-label-black' + suffix, text='MADE IN ' + place)
+          stitch_color=(168, 162, 152), divider_color=(214, 58, 48), name='haikufit-neck-label-black' + suffix, text='MADE IN ' + place, fuzz_color=(90, 88, 86))
