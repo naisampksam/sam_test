@@ -39,13 +39,13 @@ def weave_shading():
     # rounded weft threads: bright in the middle of each row, dark in the gaps
     phase = (y % ROW) / ROW
     thread = 0.5 - 0.5 * np.cos(2 * np.pi * phase)           # 0 at gap, 1 at centre
-    shade = 0.86 + 0.20 * thread
+    shade = 0.965 + 0.05 * thread
     # warp interlacing: a staggered tie-down point every few px (twill line)
     row_i = (y // ROW).astype(int)
     tie = ((x.astype(int) + row_i * 3) % 9) < 2
-    shade = shade - 0.07 * tie * thread
+    shade = shade - 0.012 * tie * thread
     # fibre noise: long along x, short along y
-    shade = shade + 0.035 * smooth_noise((H, W), 9, 1, 1) + 0.02 * smooth_noise((H, W), 2, 2, 2)
+    shade = shade + 0.008 * smooth_noise((H, W), 9, 1, 1) + 0.004 * smooth_noise((H, W), 2, 2, 2)
     # slow tonal variation across the label
     shade = shade + 0.008 * smooth_noise((H, W), 120, 60, 3)
     return np.clip(shade, 0.6, 1.15)
@@ -59,7 +59,8 @@ def rows_quantize(mask):
     a = np.asarray(stepped).astype(np.float32) / 255.0
     a = (a > 0.5).astype(np.float32)
     a = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32) / 255
-    return a
+    # mostly the clean shape, with only a hint of the woven steps on the edges
+    return 0.8 * mask + 0.2 * a
 
 
 def label_shape():
@@ -74,7 +75,7 @@ def edge_fold(shape_mask):
     inner = Image.fromarray((shape_mask * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(1))
     d = inner.filter(ImageFilter.GaussianBlur(int(0.9 * MM)))
     a = np.asarray(d).astype(np.float32) / 255.0
-    return 0.78 + 0.22 * np.clip((a - 0.5) * 2.2, 0, 1)
+    return 0.9 + 0.1 * np.clip((a - 0.5) * 2.2, 0, 1)
 
 
 def load_logo_parts():
@@ -149,7 +150,7 @@ def thread_stitches(color, inset, dash, gap, r):
         # the groove the stitch line pulls into the label, continuous along the line
         gy = np.arange(canvas_h)[:, None].astype(np.float32)
         gx = np.arange(canvas_w)[None, :]
-        line = np.exp(-((gy - y0) ** 2) / (2 * (r * 1.4) ** 2)) * ((gx >= x_start) & (gx <= x_end)) * 0.12
+        line = np.exp(-((gy - y0) ** 2) / (2 * (r * 1.4) ** 2)) * ((gx >= x_start) & (gx <= x_end)) * 0.10
         c_g = np.maximum(c_g, line)
         if transpose:
             return c_rgb.transpose(1, 0, 2), c_a.T, c_g.T
@@ -255,7 +256,7 @@ def build(base, seal_tint, word_color, text_color, stitch_color, divider_color, 
 
     # soft light across the label (top left brighter) and a slight pillow inside the stitch line
     yy = np.arange(H)[:, None] / H; xx = np.arange(W)[None, :] / W
-    img = img * (1.035 - 0.07 * (0.45 * xx + 0.55 * yy))[..., None]
+    img = img * (1.015 - 0.03 * (0.45 * xx + 0.55 * yy))[..., None]
 
     # fine running stitch: ~1.2 mm stitches, 0.42 mm gaps, 0.23 mm thread
     s_rgb, s_a, groove = thread_stitches(stitch_color, inset=int(1.9 * MM), dash=1.2 * MM, gap=0.42 * MM, r=0.115 * MM)
@@ -265,7 +266,7 @@ def build(base, seal_tint, word_color, text_color, stitch_color, divider_color, 
 
     rgba = np.dstack([img, shape * 255]).astype(np.uint8)
     out = Image.fromarray(rgba, 'RGBA')
-    fz = np.asarray(fuzz_fibres(fuzz_color, 900, 5)).copy()
+    fz = np.asarray(fuzz_fibres(fuzz_color, 0, 5)).copy()   # no loose fibres: keep it clean
     fz[:, :, 3] = (fz[:, :, 3] * shape).astype(np.uint8)
     out = Image.alpha_composite(out, Image.fromarray(fz, 'RGBA'))
     out.save(f'{OUT}/{name}.png', dpi=(DPI, DPI))
