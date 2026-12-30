@@ -75,6 +75,7 @@
 		product: CFG.products[ 0 ].id, colour: CFG.products[ 0 ].display, view: 'front',
 		layers: [], method: { front: 'dtf', back: 'dtf', left: 'dtf', right: 'dtf' },
 		stitches: {}, sizes: {}, label: true,
+		ship: 'india', // delivery: 'kerala' | 'india' (outside Kerala)
 		items: [] // saved products of this order (the editor holds one more, the product being designed)
 	};
 	var thumbs = {}; // saved product id -> small mockup picture
@@ -1271,7 +1272,14 @@
 		state.items.forEach( function ( it, i ) { lines.push( { it: it, idx: i, Q: withItem( it, function () { return quote( undefined, ctx ); } ) } ); } );
 		if ( ! curEmpty() || ! state.items.length ) { lines.push( { it: null, idx: -1, Q: quote( undefined, ctx ) } ); }
 		var sub = lines.reduce( function ( t, l ) { return t + l.Q.sub; }, 0 ), gst = sub * BASE.gst / 100;
-		return { lines: lines, pcs: ctx.total, sub: sub, gst: gst, total: sub + gst };
+		var ship = shipCost( ctx.total, state.ship );
+		return { lines: lines, pcs: ctx.total, sub: sub, gst: gst, ship: ship, total: sub + gst + ship };
+	}
+	// Default shipping: per box of up to 3 pieces (Kerala / outside Kerala), plus a charge per extra piece. Not taxed.
+	function shipCost( pcs, zone ) {
+		var S = BASE.ship || { kerala: 60, india: 80, box: 3, extra: 20 };
+		if ( ! pcs ) { return 0; }
+		return ( zone === 'kerala' ? S.kerala : S.india ) + Math.max( 0, pcs - S.box ) * S.extra;
 	}
 	function quote( qOverride, ctx ) {
 		ctx = ctx || orderCounts();
@@ -1301,9 +1309,11 @@
 			}
 			prints.push( line );
 		} );
-		var per = tee + prints.reduce( function ( s, l ) { return s + l.price; }, 0 );
+		var lbl = BASE.dtf.label || { single: 10, bulk: 5 };
+		var labelCost = state.label && ! big ? ( orderQty >= 10 ? lbl.bulk : lbl.single ) : 0;
+		var per = tee + prints.reduce( function ( s, l ) { return s + l.price; }, 0 ) + labelCost;
 		var sub = per * q, gst = sub * BASE.gst / 100;
-		return { p: p, q: q, prodQty: prodQty, orderQty: orderQty, tee: tee, prints: prints, per: per, sub: sub, gst: gst, total: sub + gst, freeLabel: big, custom: custom };
+		return { p: p, q: q, prodQty: prodQty, orderQty: orderQty, tee: tee, prints: prints, per: per, sub: sub, gst: gst, total: sub + gst, freeLabel: big, labelCost: labelCost, custom: custom };
 	}
 
 	function itemTitle( it ) { var p = product( it.product ); return p.name + ' ' + p.gsm + ' · ' + it.colour; }
@@ -1329,7 +1339,7 @@
 			Q.prints.map( function ( l ) {
 				return '<li><span>' + POS_LABEL[ l.pos ] + ' · ' + esc( l.name ) + '<small>' + esc( piecesText( l ) ) + '</small></span><b>+' + rupee( l.price ) + '</b></li>';
 			} ).join( '' ) +
-			( state.label ? '<li><span>Neck label (your brand)' + ( Q.freeLabel ? '' : '<small>Free with an A2/A3/A4 print — otherwise we confirm the price</small>' ) + '</span><b>' + ( Q.freeLabel ? 'FREE' : '—' ) + '</b></li>' : '' ) +
+			( state.label ? '<li><span>Neck label (your brand)' + ( Q.freeLabel ? '' : '<small>Free with an A2/A3/A4 print</small>' ) + '</span><b>' + ( Q.freeLabel ? 'FREE' : '+' + rupee( Q.labelCost ) ) + '</b></li>' : '' ) +
 			( Q.custom ? '<li class="warn"><span>Print larger than A2 — we will confirm the price.</span></li>' : '' );
 		$( '[data-q-per-label]' ).textContent = many ? 'This product, per piece' : 'Per piece';
 		$( '[data-q-per]' ).textContent = many && curEmpty() ? '—' : rupee( Q.per );
@@ -1338,12 +1348,16 @@
 		$( '[data-q-sub-label]' ).textContent = ( many ? 'Order subtotal (' + products + ' product' + ( products === 1 ? '' : 's' ) + ', ' : 'Subtotal (' ) + O.pcs + ' pc' + ( O.pcs === 1 ? '' : 's' ) + ')';
 		$( '[data-q-sub]' ).textContent = rupee( O.sub );
 		$( '[data-q-gst]' ).textContent = rupee( O.gst );
+		$( '[data-q-ship]' ).textContent = rupee( O.ship );
+		$( '[data-q-ship-label]' ).textContent = 'Shipping (' + ( state.ship === 'kerala' ? 'Kerala' : 'outside Kerala' ) + ')';
+		Array.prototype.forEach.call( document.querySelectorAll( '[data-ship-zone]' ), function ( b ) { var on = b.getAttribute( 'data-ship-zone' ) === state.ship; b.classList.toggle( 'on', on ); b.setAttribute( 'aria-checked', on ? 'true' : 'false' ); } );
 		$( '[data-q-total]' ).textContent = rupee( O.total );
-		$( '[data-m-info]' ).textContent = ( many ? products + ' products · ' : '' ) + O.pcs + ' pcs · incl. GST · shipping extra';
+		$( '[data-m-info]' ).textContent = ( many ? products + ' products · ' : '' ) + O.pcs + ' pcs · incl. GST & shipping';
 		$( '[data-m-total]' ).textContent = rupee( O.total );
 		$( '[data-send-label]' ).textContent = many ? 'Send order on WhatsApp (' + products + ' products)' : 'Send design on WhatsApp';
 		$( '[data-qty-total]' ).textContent = Q.q + ' pcs';
-		$( '[data-label-note]' ).textContent = Q.freeLabel ? '(free with your print)' : '(free with an A2/A3/A4 print)';
+		var L = BASE.dtf.label || { single: 10, bulk: 5 };
+		$( '[data-label-note]' ).textContent = Q.freeLabel ? '(free with your print)' : '(₹' + L.single + '/pc, ₹' + L.bulk + '/pc from 10 pcs — free with an A2/A3/A4 print)';
 		POS.forEach( function ( pos ) {
 			var n = state.layers.filter( function ( l ) { return l.pos === pos; } ).length;
 			var b = $( '[data-count="' + pos + '"]' ); b.textContent = n || ''; b.hidden = ! n;
@@ -1396,6 +1410,7 @@
 		} );
 	}
 	$( '[data-label-opt]' ).addEventListener( 'change', function ( e ) { state.label = e.target.checked; commit(); } );
+	Array.prototype.forEach.call( document.querySelectorAll( '[data-ship-zone]' ), function ( b ) { b.addEventListener( 'click', function () { state.ship = b.getAttribute( 'data-ship-zone' ); renderQuote(); save(); } ); } );
 
 	/* ---------- update / history / persistence ---------- */
 	function renderPanel() {
@@ -1412,7 +1427,7 @@
 		render();
 	}
 	function snapshot() {
-		return JSON.stringify( { product: state.product, colour: state.colour, layers: state.layers, method: state.method, stitches: state.stitches, sizes: state.sizes, label: state.label, items: state.items } );
+		return JSON.stringify( { product: state.product, colour: state.colour, layers: state.layers, method: state.method, stitches: state.stitches, sizes: state.sizes, label: state.label, ship: state.ship, items: state.items } );
 	}
 	var last = null, cTimer = 0;
 	function commit() {
@@ -1626,8 +1641,7 @@
 			out.push( withItem( ln.it, function () { return itemSummary( ln.Q ); } ) );
 		} );
 		out.push( '', many ? 'ORDER TOTAL: ' + O.lines.length + ' products, ' + O.pcs + ' pcs' : 'Total: ' + O.pcs + ' pcs' );
-		out.push( 'Estimate: ' + rupee( O.sub ) + ' + GST ' + rupee( O.gst ) + ' = ' + rupee( O.total ) );
-		out.push( 'Shipping charges extra.' );
+		out.push( 'Estimate: ' + rupee( O.sub ) + ' + GST ' + rupee( O.gst ) + ' + shipping ' + rupee( O.ship ) + ' (' + ( state.ship === 'kerala' ? 'Kerala' : 'outside Kerala' ) + ') = ' + rupee( O.total ) );
 		return out.join( '\n' );
 	}
 	function itemSummary( Q ) {
@@ -1641,7 +1655,7 @@
 			} );
 		} else { lines.push( 'Prints: none (plain t-shirt)' ); }
 		lines.push( 'Sizes: ' + ( CFG.sizes.filter( function ( s ) { return state.sizes[ s ] > 0; } ).map( function ( s ) { return s + '×' + state.sizes[ s ]; } ).join( ', ' ) || '—' ) + ' (' + Q.q + ' pcs)' );
-		if ( state.label ) { lines.push( 'Neck label: yes' + ( Q.freeLabel ? ' (free)' : '' ) ); }
+		if ( state.label ) { lines.push( 'Neck label: yes' + ( Q.freeLabel ? ' (free)' : ' (' + rupee( Q.labelCost ) + '/pc)' ) ); }
 		lines.push( 'Price: ' + rupee( Q.per ) + '/pc × ' + Q.q + ' = ' + rupee( Q.sub ) + ' (+ GST)' );
 		return lines.join( '\n' );
 	}

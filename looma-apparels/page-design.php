@@ -224,14 +224,22 @@ $looma_pre = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET['prod
 						<p class="ds-order-h" data-cur-h><?php esc_html_e( 'Product you are designing', 'looma' ); ?></p>
 					</div>
 					<ul class="ds-q-lines" data-q-lines></ul>
+					<div class="ds-ship-opt">
+						<span class="ds-ship-h"><?php looma_the_icon( 'truck' ); ?> <?php esc_html_e( 'Deliver to', 'looma' ); ?></span>
+						<div class="ds-ship-zones" role="radiogroup" aria-label="<?php esc_attr_e( 'Deliver to', 'looma' ); ?>">
+							<button type="button" role="radio" data-ship-zone="kerala"><?php esc_html_e( 'Kerala', 'looma' ); ?></button>
+							<button type="button" role="radio" data-ship-zone="india"><?php esc_html_e( 'Outside Kerala', 'looma' ); ?></button>
+						</div>
+						<p class="ds-muted"><?php esc_html_e( '₹60 in Kerala / ₹80 outside Kerala per box of 3 pieces, +₹20 for each extra piece.', 'looma' ); ?></p>
+					</div>
 					<dl class="ds-q-totals">
 						<div><dt data-q-per-label><?php esc_html_e( 'Per piece', 'looma' ); ?></dt><dd data-q-per>—</dd></div>
 						<div><dt data-q-sub-label><?php esc_html_e( 'Subtotal', 'looma' ); ?></dt><dd data-q-sub>—</dd></div>
 						<div><dt><?php esc_html_e( 'GST (5%)', 'looma' ); ?></dt><dd data-q-gst>—</dd></div>
+						<div><dt data-q-ship-label><?php esc_html_e( 'Shipping', 'looma' ); ?></dt><dd data-q-ship>—</dd></div>
 						<div class="grand"><dt><?php esc_html_e( 'Estimated total', 'looma' ); ?></dt><dd data-q-total>—</dd></div>
 					</dl>
 					<div class="ds-hint" data-q-hint hidden></div>
-					<p class="ds-ship"><?php looma_the_icon( 'truck' ); ?> <?php esc_html_e( 'Shipping charges extra, as per actual weight & location.', 'looma' ); ?></p>
 
 					<div class="ds-send">
 						<button type="button" class="btn btn-wa btn-lg btn-block" data-send><?php looma_the_icon( 'whatsapp' ); ?> <span data-send-label><?php esc_html_e( 'Send design on WhatsApp', 'looma' ); ?></span></button>

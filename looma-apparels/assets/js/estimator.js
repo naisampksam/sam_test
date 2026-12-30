@@ -128,12 +128,15 @@
 			var qty = lineQty( l );
 			var tee = tierPrice( p.prices, perProduct[ l.product ] );
 			var front = printCost( l.front ), back = printCost( l.back );
-			var per = tee + front + back;
+			var freeLabel = /^a[234]$/.test( l.front.type ) || /^a[234]$/.test( l.back.type );
+			var lbl = D.dtf.label || { single: 10, bulk: 5 };
+			var labelCost = l.label && ! freeLabel ? ( dtfBulk ? lbl.bulk : lbl.single ) : 0;
+			var per = tee + front + back + labelCost;
 			var total = per * qty;
 			sub += total;
 			return {
 				line: l, p: p, qty: qty, tee: tee, front: front, back: back, per: per, total: total,
-				label: /^a[234]$/.test( l.front.type ) || /^a[234]$/.test( l.back.type ),
+				label: freeLabel, labelCost: labelCost, wantLabel: freeLabel || !! l.label,
 				next: nextTier( p.prices, perProduct[ l.product ] ), productQty: perProduct[ l.product ]
 			};
 		} );
@@ -141,11 +144,15 @@
 		var s = state.staff, discount = 0;
 		var dv = Math.max( 0, parseFloat( s.discount ) || 0 );
 		if ( B.staff && dv ) { discount = s.discountType === 'amt' ? Math.min( dv, sub ) : sub * Math.min( dv, 100 ) / 100; }
-		var ship = B.staff ? Math.max( 0, parseFloat( s.shipping ) || 0 ) : 0;
-		var taxable = sub - discount + ship;
+		var SH = D.ship || { kerala: 60, india: 80, box: 3, extra: 20 };
+		var zone = state.ship === 'kerala' ? 'kerala' : 'india';
+		var ship = orderQty ? SH[ zone ] + Math.max( 0, orderQty - SH.box ) * SH.extra : 0;
+		var staffShip = B.staff ? parseFloat( s.shipping ) : NaN;
+		if ( staffShip > 0 ) { ship = staffShip; }
+		var taxable = sub - discount;
 		var gst = taxable * D.gst / 100;
 		return {
-			lines: lines, orderQty: orderQty, sub: sub, discount: discount, ship: ship, gst: gst, total: taxable + gst,
+			lines: lines, orderQty: orderQty, sub: sub, discount: discount, ship: ship, zone: zone, gst: gst, total: taxable + gst + ship,
 			embRate: embRate, dtfBulk: dtfBulk, printCost: printCost
 		};
 	}
@@ -212,7 +219,8 @@
 						'<button type="button" data-fill="25">25 each</button><button type="button" data-fill="0">Clear</button></div>' +
 					'<p class="tier-hint" data-tier-hint></p></section>' +
 				'<section class="step"><h3><span class="step-no">4</span> Prints <span class="step-aside">optional</span></h3>' + places +
-					'<p class="label-note" data-label-note></p></section>' +
+					'<p class="label-note" data-label-note></p>' +
+					'<label class="label-opt" data-label-opt-row><input type="checkbox" data-label-opt> <span>Add my brand neck label <small data-label-price></small></span></label></section>' +
 			'</div></article>';
 	}
 
@@ -299,6 +307,8 @@
 				l.sizes[ t.getAttribute( 'data-size-input' ) ] = Math.max( 0, parseInt( t.value, 10 ) || 0 );
 			} else if ( t.hasAttribute( 'data-stitches' ) ) {
 				l[ t.getAttribute( 'data-stitches' ) ].stitches = Math.max( 0, parseInt( t.value, 10 ) || 0 );
+			} else if ( t.hasAttribute( 'data-label-opt' ) ) {
+				l.label = t.checked;
 			} else { return; }
 			update();
 		} );
@@ -377,7 +387,11 @@
 				: r.qty ? '<b>' + rupee( r.per ) + '</b>/pc — best bulk price for this line.' : '';
 			$( '[data-label-note]', node ).innerHTML = r.label
 				? icon( 'check' ) + ' Free neck label (your brand name) included.'
-				: 'Add an A2, A3 or A4 print to get a free neck label.';
+				: 'The neck label is free with an A2, A3 or A4 print.';
+			var lo = $( '[data-label-opt]', node ), L = D.dtf.label || { single: 10, bulk: 5 };
+			$( '[data-label-opt-row]', node ).hidden = r.label;
+			lo.checked = !! r.line.label;
+			$( '[data-label-price]', node ).textContent = '(+' + rupee( R.dtfBulk ? L.bulk : L.single ) + '/pc)';
 		} );
 		renderSummary();
 		save();
@@ -425,9 +439,10 @@
 		set( '[data-sum-total]', rupee( R.total ) );
 		$( '[data-sum-discount-row]', root ).hidden = ! R.discount;
 		$( '[data-sum-ship-row]', root ).hidden = ! R.ship;
-		set( '[data-sum-avg]', R.orderQty ? 'Average ' + rupee( R.total / R.orderQty ) + ' per piece incl. GST' : 'Add quantities to see your price.' );
-		set( '[data-mob-count]', R.orderQty + ' pcs · incl. GST' + ( R.ship ? '' : ' · shipping extra' ) );
-		var sn = $( '[data-ship-note]', root ); if ( sn ) { sn.hidden = !! R.ship; }
+		set( '[data-sum-ship-label]', 'Shipping (' + ( R.zone === 'kerala' ? 'Kerala' : 'outside Kerala' ) + ')' );
+		$$( '[data-ship-zone]', root ).forEach( function ( b ) { var on = b.getAttribute( 'data-ship-zone' ) === R.zone; b.classList.toggle( 'on', on ); b.setAttribute( 'aria-checked', on ? 'true' : 'false' ); } );
+		set( '[data-sum-avg]', R.orderQty ? 'Average ' + rupee( R.total / R.orderQty ) + ' per piece incl. GST & shipping' : 'Add quantities to see your price.' );
+		set( '[data-mob-count]', R.orderQty + ' pcs · incl. GST & shipping' );
 		set( '[data-mob-total]', rupee( R.total ) );
 
 		var text = quoteText();
@@ -442,16 +457,16 @@
 			out.push( ( i + 1 ) + '. ' + r.p.name + ' ' + r.p.spec + ' — ' + r.line.colour );
 			out.push( '   Sizes: ' + sizeText( r.line ) + ' (' + r.qty + ' pcs)' );
 			out.push( '   Front: ' + printLabel( r.line.front ) + ' · Back: ' + printLabel( r.line.back ) );
+			if ( r.wantLabel ) { out.push( '   Neck label: ' + ( r.label ? 'free' : rupee( r.labelCost ) + '/pc' ) ); }
 			out.push( '   ' + rupee( r.per ) + '/pc × ' + r.qty + ' = ' + rupee( r.total ) );
 		} );
 		out.push( '' );
 		out.push( 'Total pieces: ' + R.orderQty );
 		out.push( 'Subtotal: ' + rupee( R.sub ) );
 		if ( R.discount ) { out.push( 'Discount: −' + rupee( R.discount ) ); }
-		if ( R.ship ) { out.push( 'Shipping: ' + rupee( R.ship ) ); }
 		out.push( 'GST (5%): ' + rupee( R.gst ) );
+		if ( R.ship ) { out.push( 'Shipping (' + ( R.zone === 'kerala' ? 'Kerala' : 'outside Kerala' ) + '): ' + rupee( R.ship ) ); }
 		out.push( 'Estimated total: ' + rupee( R.total ) );
-		if ( ! R.ship ) { out.push( 'Shipping charges extra (as per actual).' ); }
 		return out.join( '\n' );
 	}
 
@@ -502,6 +517,11 @@
 		setTimeout( function () { t.hidden = true; }, 3000 );
 	}
 
+	/* ---------- delivery zone ---------- */
+	$$( '[data-ship-zone]', root ).forEach( function ( b ) {
+		b.addEventListener( 'click', function () { state.ship = b.getAttribute( 'data-ship-zone' ); update(); } );
+	} );
+
 	/* ---------- staff tools ---------- */
 	$$( '[data-staff]', root ).forEach( function ( inp ) {
 		var k = inp.getAttribute( 'data-staff' );
@@ -521,7 +541,7 @@
 		var s = state.staff;
 		var rows = R.lines.map( function ( r, i ) {
 			return '<tr><td>' + ( i + 1 ) + '</td><td><strong>' + esc( r.p.name + ' ' + r.p.spec ) + '</strong><br>' + esc( r.line.colour ) + ' · ' + esc( sizeText( r.line ) ) +
-				'<br><small>Front: ' + esc( printLabel( r.line.front ) ) + ' · Back: ' + esc( printLabel( r.line.back ) ) + ( r.label ? ' · Free neck label' : '' ) + '</small></td>' +
+				'<br><small>Front: ' + esc( printLabel( r.line.front ) ) + ' · Back: ' + esc( printLabel( r.line.back ) ) + ( r.label ? ' · Free neck label' : r.wantLabel ? ' · Neck label ' + rupee( r.labelCost ) + '/pc' : '' ) + '</small></td>' +
 				'<td>' + r.qty + '</td><td>' + rupee( r.tee ) + '</td><td>' + ( r.front + r.back ? rupee( r.front + r.back ) : '—' ) + '</td><td>' + rupee( r.per ) + '</td><td><strong>' + rupee( r.total ) + '</strong></td></tr>';
 		} ).join( '' );
 		doc.innerHTML =
@@ -532,9 +552,9 @@
 			'<table class="qd-table"><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>T-shirt</th><th>Prints</th><th>Per pc</th><th>Amount</th></tr></thead><tbody>' + rows + '</tbody></table>' +
 			'<table class="qd-totals"><tr><td>Subtotal (' + R.orderQty + ' pcs)</td><td>' + rupee( R.sub ) + '</td></tr>' +
 			( R.discount ? '<tr><td>Discount</td><td>−' + rupee( R.discount ) + '</td></tr>' : '' ) +
-			( R.ship ? '<tr><td>Shipping</td><td>' + rupee( R.ship ) + '</td></tr>' : '' ) +
-			'<tr><td>GST (5%)</td><td>' + rupee( R.gst ) + '</td></tr><tr class="grand"><td>Total</td><td>' + rupee( R.total ) + '</td></tr>' +
-			( R.ship ? '' : '<tr><td colspan="2" style="text-align:right;font-size:11px;color:#555">+ Shipping charges extra (as per actual)</td></tr>' ) + '</table>' +
+			'<tr><td>GST (5%)</td><td>' + rupee( R.gst ) + '</td></tr>' +
+			( R.ship ? '<tr><td>Shipping (' + ( R.zone === 'kerala' ? 'Kerala' : 'outside Kerala' ) + ')</td><td>' + rupee( R.ship ) + '</td></tr>' : '' ) +
+			'<tr class="grand"><td>Total</td><td>' + rupee( R.total ) + '</td></tr></table>' +
 			( s.notes ? '<p class="qd-notes"><strong>Notes:</strong> ' + esc( s.notes ) + '</p>' : '' ) +
 			'<p class="qd-terms">Estimate based on the Looma Apparels 2026 price list. Final price confirmed after artwork review. Embroidery digitizing, puff, HD and screen printing quoted separately. Pan-India delivery.</p>';
 	}

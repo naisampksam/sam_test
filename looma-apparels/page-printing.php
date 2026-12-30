@@ -64,7 +64,7 @@ get_header();
 						</tbody>
 					</table>
 				</div>
-				<p class="fineprint"><?php esc_html_e( 'Price per print. Free neck label applies only with an A2, A3 or A4 print. Custom sizes are priced by print size. GST extra.', 'looma' ); ?></p>
+				<p class="fineprint"><?php esc_html_e( 'Price per print. The neck label is free with an A2, A3 or A4 print. Custom sizes are priced by print size. GST extra. Shipping: ₹60 in Kerala / ₹80 outside Kerala per box of 3 pieces, +₹20 for each extra piece.', 'looma' ); ?></p>
 			</div>
 			<aside class="roll-card">
 				<span class="pill pill-light"><?php esc_html_e( 'New', 'looma' ); ?></span>

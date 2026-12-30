@@ -3,7 +3,7 @@ Theme Name: Looma Apparels
 Theme URI: https://www.loomaapparels.com
 Author: Looma Apparels
 Description: Multi-page website theme for Looma Apparels — shop with product pages, dropshipping, bulk orders, printing, price estimator, size guide, about, contact and a quote list. Activating the theme creates all pages and menus automatically. Edit business details in Appearance → Customize → Looma Business Details; edit products and prices in inc/catalog.php.
-Version: 3.4.0
+Version: 3.5.0
 Requires at least: 6.0
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1223,3 +1223,24 @@ a, button, summary, label, [role="tab"], [role="radio"] { -webkit-tap-highlight-
 .partner-video figcaption { margin-top: 10px; font-weight: 600; }
 .partner-terms { max-width: 900px; }
 .partner-terms h2 { margin-top: 0; }
+
+/* Design studio — delivery zone (shipping in the quote) */
+.ds-ship-opt { margin: 4px 0 14px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .06); }
+.ds-ship-h { display: flex; gap: 8px; align-items: center; font-size: 13.5px; font-weight: 600; color: #fff; margin-bottom: 8px; }
+.ds-ship-h .icon { width: 18px; height: 18px; }
+.ds-ship-zones { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ds-ship-zones button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 10px; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, .22); background: transparent; color: #d6d9e0; cursor: pointer; }
+.ds-ship-zones button.on { background: #fff; border-color: #fff; color: var(--ink); }
+.ds-ship-opt .ds-muted { color: #8f97a8; font-size: 12px; margin: 8px 0 0; }
+
+/* Price estimator — delivery zone + neck label option */
+.ship-zone { margin: 0 0 14px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .06); }
+.ship-zone-h { display: flex; gap: 8px; align-items: center; font-size: 13.5px; font-weight: 600; margin-bottom: 8px; }
+.ship-zone-h .icon { width: 18px; height: 18px; }
+.ship-zone-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ship-zone-btns button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 10px; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, .22); background: transparent; color: #d6d9e0; cursor: pointer; }
+.ship-zone-btns button.on { background: #fff; border-color: #fff; color: var(--ink); }
+.label-opt { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.label-opt input { width: 18px; height: 18px; accent-color: var(--ink); }
+.label-opt small { color: var(--muted); font-weight: 400; }
+.label-opt[hidden] { display: none; }

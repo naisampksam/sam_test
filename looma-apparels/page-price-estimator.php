@@ -37,7 +37,7 @@ $looma_pre      = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET[
 								<label class="field"><span><?php esc_html_e( 'Discount', 'looma' ); ?></span>
 									<span class="input-group"><input type="number" min="0" step="1" value="0" data-staff="discount" inputmode="decimal"><select data-staff="discountType"><option value="pct">%</option><option value="amt">₹</option></select></span>
 								</label>
-								<label class="field"><span><?php esc_html_e( 'Shipping (₹)', 'looma' ); ?></span><input type="number" min="0" step="1" value="0" data-staff="shipping" inputmode="decimal"></label>
+								<label class="field"><span><?php esc_html_e( 'Shipping (₹) — 0 = default rate', 'looma' ); ?></span><input type="number" min="0" step="1" value="0" data-staff="shipping" inputmode="decimal"></label>
 								<label class="field staff-notes"><span><?php esc_html_e( 'Notes on quotation', 'looma' ); ?></span><input type="text" data-staff="notes" placeholder="<?php esc_attr_e( 'e.g. Delivery in 7–10 working days after artwork approval', 'looma' ); ?>"></label>
 							</div>
 						</details>
@@ -58,7 +58,8 @@ $looma_pre      = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET[
 							<li><?php esc_html_e( 'Embroidery: ₹7 per 1000 stitches (1–9 pcs), ₹6 (10–49 pcs), ₹4 (50+ pcs). Digitizing charges extra.', 'looma' ); ?></li>
 							<li><?php esc_html_e( 'Neck label (your brand name) is free on items with an A2, A3 or A4 print.', 'looma' ); ?></li>
 							<li><?php esc_html_e( 'Puff, HD and screen printing are quoted per design — mention them in your message.', 'looma' ); ?></li>
-							<li><?php esc_html_e( 'Shipping charges are extra, as per actual weight and delivery location.', 'looma' ); ?></li>
+							<li><?php esc_html_e( 'Shipping: ₹60 in Kerala / ₹80 outside Kerala per box of 3 pieces, +₹20 for each extra piece.', 'looma' ); ?></li>
+							<li><?php esc_html_e( 'Neck label: free with an A2, A3 or A4 print, otherwise ₹10/pc (₹5/pc from 10 pcs).', 'looma' ); ?></li>
 							<li><?php esc_html_e( 'All prices per piece; 5% GST extra. This is an estimate — final price is confirmed after artwork review.', 'looma' ); ?></li>
 						</ul>
 					</details>
@@ -71,16 +72,22 @@ $looma_pre      = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET[
 							<span class="summary-count" data-sum-count>0 pcs</span>
 						</div>
 						<ul class="summary-lines" data-sum-lines></ul>
+						<div class="ship-zone">
+							<span class="ship-zone-h"><?php looma_the_icon( 'truck' ); ?> <?php esc_html_e( 'Deliver to', 'looma' ); ?></span>
+							<div class="ship-zone-btns" role="radiogroup" aria-label="<?php esc_attr_e( 'Deliver to', 'looma' ); ?>">
+								<button type="button" role="radio" data-ship-zone="kerala"><?php esc_html_e( 'Kerala', 'looma' ); ?></button>
+								<button type="button" role="radio" data-ship-zone="india"><?php esc_html_e( 'Outside Kerala', 'looma' ); ?></button>
+							</div>
+						</div>
 						<dl class="summary-totals">
 							<div><dt><?php esc_html_e( 'Subtotal', 'looma' ); ?></dt><dd data-sum-sub>₹0</dd></div>
 							<div data-sum-discount-row hidden><dt><?php esc_html_e( 'Discount', 'looma' ); ?></dt><dd data-sum-discount>−₹0</dd></div>
-							<div data-sum-ship-row hidden><dt><?php esc_html_e( 'Shipping', 'looma' ); ?></dt><dd data-sum-ship>₹0</dd></div>
 							<div><dt><?php esc_html_e( 'GST (5%)', 'looma' ); ?></dt><dd data-sum-gst>₹0</dd></div>
+							<div data-sum-ship-row hidden><dt data-sum-ship-label><?php esc_html_e( 'Shipping', 'looma' ); ?></dt><dd data-sum-ship>₹0</dd></div>
 							<div class="grand"><dt><?php esc_html_e( 'Estimated total', 'looma' ); ?></dt><dd data-sum-total>₹0</dd></div>
 						</dl>
 						<div class="order-hint" data-order-hint hidden></div>
 						<p class="summary-avg" data-sum-avg></p>
-						<p class="ship-note" data-ship-note><?php looma_the_icon( 'truck' ); ?> <span><?php esc_html_e( 'Shipping charges extra — calculated on actual weight & location at dispatch.', 'looma' ); ?></span></p>
 						<div class="summary-actions">
 							<a class="btn btn-wa btn-block" href="#" target="_blank" rel="noopener" data-sum-wa><?php looma_the_icon( 'whatsapp' ); ?> <?php esc_html_e( 'Send on WhatsApp', 'looma' ); ?></a>
 							<div class="summary-actions-row">

@@ -60,7 +60,8 @@ Everything lives in one file: `inc/catalog.php`. Edit it in **Appearance → The
 - **colours**: `array( 'Colour name', '#HEXCODE' )`. The shirt pictures recolour automatically.
 - **display**: the colour shown on product cards.
 - **shape**: `oversized`, `regular` or `fullsleeve` (which shirt drawing to use).
-- **looma_dtf_prices()**: DTF print charges. `single` applies to 1–9 pieces and `bulk` to 10 or more.
+- **looma_dtf_prices()**: DTF print charges (A2 ₹200/175, A3 ₹135/100, A4 ₹95/70, A5 ₹60/50, A6 ₹40/30, Logo/Pocket ₹20/10, neck label ₹10/5). `single` applies to 1–9 pieces and `bulk` to 10 or more.
+- **looma_shipping()**: default shipping (₹60 Kerala / ₹80 outside Kerala per box of 3, +₹20 per extra piece).
 
 The shop, product pages, estimator and quote list all update automatically.
 
@@ -80,7 +81,7 @@ At `/design/` customers upload artwork and see a **live mockup on the real t-shi
   - Centre snapping, flip, duplicate, and "Copy to back / other sleeve".
   - Undo/redo; the design autosaves in the browser.
 - **Print size and quality:** sizes are real inches (measured on a size M tee). A print-quality (DPI) warning appears for small images.
-- **Live quote:** each position is priced as Logo / A4 / A3 / A2 DTF from its actual size, or embroidery by stitches. Quantity is entered per size, the neck label is free with A2/A3/A4, and GST is added. Shipping is noted as extra.
+- **Live quote:** each position is priced as Logo / A4 / A3 / A2 DTF from its actual size, or embroidery by stitches. Quantity is entered per size. The neck label is free with A2/A3/A4, otherwise ₹10/pc (₹5/pc from 10 pcs). GST (5%) is added, then shipping: the customer picks **Kerala** (₹60) or **Outside Kerala** (₹80) per box of 3 pieces, +₹20 for each extra piece (not taxed).
 - **Send on WhatsApp:**
   - The mockups and original artwork are uploaded to `wp-content/uploads/looma-designs/`, and WhatsApp opens with the full order plus the file links.
   - Every design appears in **WordPress admin → Design Requests**, with thumbnails, details and a delete button. An email per design is optional: **Appearance → Customize → Looma Business Details → "Also email me each design…"** (off by default).
@@ -117,8 +118,8 @@ The **Price Estimator** page is a full order builder, for customers and for your
   - T-shirt tiers count all pieces of the same style together.
   - DTF uses the 10+ rate from 10 pieces per order.
   - Embroidery is ₹7, ₹6 or ₹4 per 1,000 stitches for 1–9, 10–49 and 50+ pieces.
-  - The neck label is free with an A2/A3/A4 print.
-- Shipping charges are shown as extra (staff can enter an exact shipping amount).
+  - The neck label is free with an A2/A3/A4 print; otherwise each item can add it for ₹10/pc (₹5/pc from 10 pcs in the order).
+- Shipping: Kerala ₹60 / outside Kerala ₹80 per box of 3 pieces, +₹20 for each extra piece, added after GST. Staff can type an exact shipping amount instead.
 - Send the order on WhatsApp, by email (form below the builder) or copy it as text. **PDF** prints a proper quotation (save it as PDF from the print dialog).
 - **Staff tools**: while logged in to WordPress, a yellow panel adds customer name/phone, discount (% or ₹), shipping and notes. These also appear on the PDF quotation. Visitors never see this panel.
 - The order is saved in the browser, so it's still there after a refresh. **Start over** clears it.

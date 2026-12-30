@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LOOMA_VERSION', '3.4.0' );
+define( 'LOOMA_VERSION', '3.5.0' );
 
 require get_template_directory() . '/inc/catalog.php';
 require get_template_directory() . '/inc/template-tags.php';
@@ -65,6 +65,7 @@ function looma_assets() {
 		array(
 			'products' => $products,
 			'dtf'      => looma_dtf_prices(),
+			'ship'     => looma_shipping(),
 			'gst'      => 5,
 			'whatsapp' => looma_whatsapp_number(),
 			'quoteUrl' => looma_page_url( 'quote' ),
