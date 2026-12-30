@@ -46,7 +46,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } elseif (in_array($act, ['ok', 'order', 'bill', 'free', 'partner', 'ignore', 'reset'], true)) {
-        $err = bank_decide((int)($_POST['id'] ?? 0), $act, (string)($_POST['value'] ?? ''));
+        $val = (string)($_POST['value'] ?? '');
+        if ($act === 'free' && $val === '' && isset($_POST['bill'])) {
+            $val = (string)(int)$_POST['bill']; // undo on a bill: only that bill's share of the line is freed
+        }
+        $err = bank_decide((int)($_POST['id'] ?? 0), $act, $val);
         flash($err ?? ['ok' => '✓ Checked.', 'order' => '✓ Matched to the order.', 'bill' => '✓ Bill matched to the bank.', 'partner' => '✓ Matched to the partner payment.', 'ignore' => 'Marked: not a bill payment.', 'reset' => 'Undone.', 'free' => 'Undone — that bank line is free again.'][$act], $err ? 'err' : 'ok');
         redirect('bank.php?' . $keep() . (isset($_POST['bill']) ? '#b' . (int)$_POST['bill'] : '#t' . (int)($_POST['id'] ?? 0)));
     } elseif ($act === 'mark' || $act === 'unmark') {
@@ -215,7 +219,11 @@ if ($tab === 'credits' && $canOrders):
     $order = ['check' => 0, 'part' => 1, 'none' => 2, 'in' => 3, 'other' => 4];
     usort($list, fn($a, $b) => $order[$a['st']] <=> $order[$b['st']] ?: strcmp($b['d'], $a['d']) ?: $b['id'] <=> $a['id']);
     $bf = in_array($_GET['bf'] ?? '', ['todo', 'in', 'other', 'all'], true) ? $_GET['bf'] : 'todo';
-    $line = fn(array $t) => h(fmt_date($t['txn_date'])) . ' · <b>' . h(money((float)$t['amount'])) . '</b> · ' . h($t['account']) . '<br><small class="muted">' . h(mb_substr($t['particulars'], 0, 70)) . '</small>';
+    // one payment for two orders: a line's share on this bill, or what is left of a line another bill already took
+    $line = fn(array $t) => h(fmt_date($t['txn_date'])) . ' · <b>' . h(money((float)$t['amount'])) . '</b>'
+        . (isset($t['left_of']) ? ' <span class="badge bank-st doubt">balance from another order</span> <small class="muted">left of a ' . h(money((float)$t['left_of'])) . ' payment · used for ' . h($t['used_for']) . '</small>'
+            : (!empty($t['shared']) ? ' <small class="muted">of a ' . h(money((float)$t['whole'])) . ' payment' . ($t['left'] >= 1 ? ' · ' . h(money((float)$t['left'])) . ' still free for another bill' : ' · shared with another bill') . '</small>' : ''))
+        . ' · ' . h($t['account']) . '<br><small class="muted">' . h(mb_substr($t['particulars'], 0, 70)) . '</small>';
     $billHidden = fn(int $tid, int $bid) => $hidden($tid) . '<input type="hidden" name="bill" value="' . $bid . '">';
     $ways = ['Cash', 'Another bank account', 'Adjusted / credit note', 'Not paid yet']; ?>
 <p class="bank-sum"><b><?= count($list) ?></b> bills <small class="muted">(by their last payment date)</small> · <span class="warn-text">? <?= $n['check'] ?> to tick</span> · <span class="err-text">✗ <?= $n['none'] + $n['part'] ?> not (fully) in the bank</span> · <span class="ok-text">✓ <?= $n['in'] ?> in the bank</span><?= $n['other'] ? ' · ' . $n['other'] . ' paid another way' : '' ?>
@@ -385,7 +393,8 @@ if ($tab === 'credits' && $canOrders):
   var rs = function (v) { return '₹' + (+v).toLocaleString('en-IN', { maximumFractionDigits: 2 }); };
   function row(kind, x) {
     if (kind === 'lines') return '<button type="button" class="bank-sugg' + (x.free ? '' : ' used') + '" data-pick="' + x.id + '"' + (x.free ? '' : ' disabled') + '>'
-      + (x.free ? '' : '<span class="badge bank-st auto">✓ ' + esc(x.used) + '</span> ') + esc(x.date) + ' · <b>' + rs(x.amount) + '</b> · ' + esc(x.account)
+      + (x.free ? '' : '<span class="badge bank-st auto">✓ ' + esc(x.used) + '</span> ') + esc(x.date) + ' · <b>' + rs(x.left !== null && x.left !== undefined ? x.left : x.amount) + '</b>'
+      + (x.left !== null && x.left !== undefined ? ' <span class="badge bank-st doubt">balance from another order</span> <small class="muted">left of a ' + rs(x.amount) + ' payment · ' + esc(x.left_used) + '</small>' : '') + ' · ' + esc(x.account)
       + '<br><small class="muted">' + esc(x.particulars) + '</small></button>';
     if (kind === 'bills') return '<button type="button" class="bank-sugg" data-pick="' + x.id + '"><b>' + esc(x.number) + '</b>' + (x.order ? ' · ' + esc(x.order) : '')
       + (x.cust ? ' · <span class="bank-cust">' + esc(x.cust) + '</span>' : '') + ' ' + esc(x.name) + ' · <b>' + rs(x.total) + '</b> · ' + esc(x.date)

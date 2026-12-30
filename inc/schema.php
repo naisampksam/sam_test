@@ -310,6 +310,10 @@ function schema_sql(): array
             kind VARCHAR(10) NOT NULL DEFAULT '', status VARCHAR(10) NOT NULL DEFAULT 'open', order_id INT NULL, bill_id INT NULL, ledger_id INT NULL,
             note VARCHAR(255) NOT NULL DEFAULT '', import_id INT NULL, matched_by INT NULL, matched_at DATETIME NULL, created_at DATETIME NOT NULL,
             UNIQUE KEY one_txn (account, txn_date, amount, ref, txn_time), INDEX (txn_date), INDEX (status), INDEX (order_id), INDEX (ledger_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        // Bank check: how much of one bank line went to each bill (one payment can pay two orders: ₹1,000 = ₹500 + ₹500)
+        "CREATE TABLE IF NOT EXISTS bank_allocs (
+            id INT AUTO_INCREMENT PRIMARY KEY, txn_id INT NOT NULL, bill_id INT NOT NULL, amount DECIMAL(12,2) NOT NULL,
+            created_by INT NULL, created_at DATETIME NOT NULL, UNIQUE KEY one_alloc (txn_id, bill_id), INDEX (bill_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         // Bank check: a bill whose money did not come into the uploaded accounts (cash, another account, adjusted …).
         "CREATE TABLE IF NOT EXISTS bank_bill_marks (
             bill_id INT PRIMARY KEY, note VARCHAR(255) NOT NULL DEFAULT '', created_by INT NULL, created_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
@@ -539,6 +543,12 @@ function column_exists(PDO $pdo, string $table, string $col): bool
 /** Upgrades databases created by the first version (one product per order) to orders with items. */
 function migrate(PDO $pdo): void
 {
+    // bank lines ticked for a bill before split payments: the whole line went to that bill (once)
+    if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'bank_allocs_filled'")->fetchColumn()) {
+        $pdo->exec("INSERT IGNORE INTO bank_allocs (txn_id, bill_id, amount, created_by, created_at)
+                    SELECT id, bill_id, amount, matched_by, COALESCE(matched_at, created_at) FROM bank_txns WHERE status = 'done' AND bill_id IS NOT NULL AND kind = 'order'");
+        $pdo->exec("INSERT IGNORE INTO settings (k, v) VALUES ('bank_allocs_filled', '1')");
+    }
     // Mars Polo is not offered to partners (Dec 2026): set once after the column exists — it can be ticked again on the product
     if (column_exists($pdo, 'products', 'partner') && !$pdo->query("SELECT 1 FROM settings WHERE k = 'partner_off_mars_polo'")->fetchColumn()) {
         $pdo->exec("UPDATE products SET partner = 0 WHERE REPLACE(LOWER(name), ' ', '') LIKE '%marspolo%'");

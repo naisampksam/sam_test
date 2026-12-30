@@ -164,7 +164,7 @@ function bank_match_all(): void
     // already used by a person's match (or a match outside this run)
     // what each bill already has from a person's tick (a bill can be paid in parts: one bank line per payment)
     $taken = [];
-    foreach (q("SELECT bill_id, amount FROM bank_txns WHERE bill_id IS NOT NULL AND matched_by IS NOT NULL AND status IN ('done', 'doubt')")->fetchAll() as $x) {
+    foreach (q("SELECT bill_id, amount FROM bank_allocs UNION ALL SELECT bill_id, amount FROM bank_txns WHERE bill_id IS NOT NULL AND matched_by IS NOT NULL AND status = 'doubt'")->fetchAll() as $x) {
         $taken[(int)$x['bill_id']][] = (float)$x['amount'];
     }
     $isTaken = function (array $c) use (&$taken): bool {
@@ -249,6 +249,26 @@ function bank_match_all(): void
     }
 }
 
+/** How much of each bank line is already given to bills (split payments): [txn_id => ₹]. */
+function bank_alloc_sums(array $ids = []): array
+{
+    $w = $ids ? ' WHERE txn_id IN (' . implode(',', array_map('intval', $ids)) . ')' : '';
+    return array_map('floatval', q("SELECT txn_id, SUM(amount) FROM bank_allocs$w GROUP BY txn_id")->fetchAll(PDO::FETCH_KEY_PAIR));
+}
+
+/** What a bill still needs from the bank: its total minus lines given to it and cash typed on it. */
+function bank_bill_left(int $billId): float
+{
+    $b = q('SELECT total FROM bills WHERE id = ?', [$billId])->fetch();
+    if (!$b) {
+        return 0.0;
+    }
+    $got = (float)q('SELECT IFNULL(SUM(amount), 0) FROM bank_allocs WHERE bill_id = ?', [$billId])->fetchColumn()
+        + (float)q("SELECT IFNULL(SUM(amount), 0) FROM bank_txns WHERE bill_id = ? AND status = 'auto' AND matched_by IS NULL", [$billId])->fetchColumn()
+        + (float)q("SELECT IFNULL(SUM(amount), 0) FROM bill_payments WHERE bill_id = ? AND mode IN ('Cash', 'COD')", [$billId])->fetchColumn();
+    return max(0.0, round((float)$b['total'] - $got, 2));
+}
+
 /** A person's decision on one credit: ok (doubt → checked), order (match to an order no.), partner, ignore, reset. */
 function bank_decide(int $id, string $what, string $value = ''): ?string
 {
@@ -277,20 +297,37 @@ function bank_decide(int $id, string $what, string $value = ''): ?string
                 return 'Order “' . $value . '” not found.';
             }
             $bill = order_auto_bill($oid);
+            q('DELETE FROM bank_allocs WHERE txn_id = ?', [$id]);
             q("UPDATE bank_txns SET status = 'done', kind = 'order', order_id = ?, bill_id = ?, ledger_id = NULL, note = ?, matched_by = ?, matched_at = ? WHERE id = ?",
                 [$oid, $bill['id'] ?? null, 'matched by hand', $me, now(), $id]);
+            if ($bill) {
+                q('INSERT INTO bank_allocs (txn_id, bill_id, amount, created_by, created_at) VALUES (?, ?, ?, ?, ?)', [$id, $bill['id'], (float)$t['amount'], $me, now()]);
+            }
             bank_match_all(); // what that order was matched to before is looked at again
             return null;
-        case 'bill': // this bank line paid that bill (the team works from the bills)
+        case 'bill': // this bank line (or what is left of it) paid that bill (the team works from the bills)
             $b = q("SELECT id, order_id FROM bills WHERE id = ? AND status = 'final'", [(int)$value])->fetch();
             if (!$b) {
                 return 'Bill not found.';
             }
-            if (in_array($t['status'], BANK_MATCHED, true) && (int)$t['bill_id'] !== (int)$b['id'] && $t['matched_by']) {
-                return 'That bank line is already ticked for another bill — undo it there first.';
+            if ($t['status'] === 'ignored' || ($t['kind'] === 'partner' && in_array($t['status'], BANK_MATCHED, true))) {
+                return 'That bank line is used for something else — undo it there first.';
             }
-            q("UPDATE bank_txns SET status = 'done', kind = 'order', order_id = ?, bill_id = ?, ledger_id = NULL, note = '', matched_by = ?, matched_at = ? WHERE id = ?",
-                [$b['order_id'], $b['id'], $me, now(), $id]);
+            if (q('SELECT 1 FROM bank_allocs WHERE txn_id = ? AND bill_id = ?', [$id, $b['id']])->fetchColumn()) {
+                return 'That bank line is already ticked for this bill.';
+            }
+            // one payment for two orders (₹1,000 = ₹500 + ₹500): the bill takes what it still needs, the rest of the line
+            // stays free for the customer's other bill
+            $left = (float)$t['amount'] - (bank_alloc_sums([$id])[$id] ?? 0.0);
+            if ($left < 1) {
+                return 'That bank line is already used in full for other bills.';
+            }
+            $need = bank_bill_left((int)$b['id']);
+            $give = round(min($left, $need >= 1 ? $need : $left), 2);
+            q('INSERT INTO bank_allocs (txn_id, bill_id, amount, created_by, created_at) VALUES (?, ?, ?, ?, ?)', [$id, $b['id'], $give, $me, now()]);
+            $first = $t['status'] === 'done' && $t['matched_by'] && $t['bill_id'] ? null : $b; // the line shows its first bill
+            q("UPDATE bank_txns SET status = 'done', kind = 'order', order_id = COALESCE(?, order_id), bill_id = COALESCE(?, bill_id), ledger_id = NULL, note = '', matched_by = ?, matched_at = ? WHERE id = ?",
+                [$first['order_id'] ?? null, $first['id'] ?? null, $me, now(), $id]);
             bank_match_all(); // the app's other guesses are looked at again (a bill paid in parts keeps its other lines)
             return null;
         case 'partner':
@@ -298,20 +335,33 @@ function bank_decide(int $id, string $what, string $value = ''): ?string
             if (!$l) {
                 return 'Partner payment not found.';
             }
+            q('DELETE FROM bank_allocs WHERE txn_id = ?', [$id]);
             q("UPDATE bank_txns SET status = 'done', kind = 'partner', ledger_id = ?, order_id = NULL, bill_id = NULL, note = ?, matched_by = ?, matched_at = ? WHERE id = ?",
                 [$l['id'], $l['name'], $me, now(), $id]);
             bank_match_all();
             return null;
         case 'ignore':
+            q('DELETE FROM bank_allocs WHERE txn_id = ?', [$id]);
             q("UPDATE bank_txns SET status = 'ignored', kind = '', order_id = NULL, bill_id = NULL, ledger_id = NULL, note = ?, matched_by = ?, matched_at = ? WHERE id = ?",
                 [mb_substr(trim($value) ?: 'not an order payment', 0, 255), $me, now(), $id]);
             bank_match_all();
             return null;
-        case 'free': // not this bill's money: the line stays free (the app does not put it back by itself)
+        case 'free': // not this bill's money: that share of the line is free again (the app does not put it back by itself)
+            if ((int)$value) {
+                q('DELETE FROM bank_allocs WHERE txn_id = ? AND bill_id = ?', [$id, (int)$value]);
+                $rest = q('SELECT a.bill_id, b.order_id FROM bank_allocs a JOIN bills b ON b.id = a.bill_id WHERE a.txn_id = ? ORDER BY a.id LIMIT 1', [$id])->fetch();
+                if ($rest) { // still paying another bill
+                    q('UPDATE bank_txns SET bill_id = ?, order_id = ? WHERE id = ?', [$rest['bill_id'], $rest['order_id'], $id]);
+                    bank_match_all();
+                    return null;
+                }
+            }
+            q('DELETE FROM bank_allocs WHERE txn_id = ?', [$id]);
             q("UPDATE bank_txns SET status = 'open', kind = '', order_id = NULL, bill_id = NULL, ledger_id = NULL, note = 'unticked', matched_by = ?, matched_at = ? WHERE id = ?", [$me, now(), $id]);
             bank_match_all();
             return null;
         case 'reset':
+            q('DELETE FROM bank_allocs WHERE txn_id = ?', [$id]);
             q("UPDATE bank_txns SET status = 'open', kind = '', order_id = NULL, bill_id = NULL, ledger_id = NULL, note = '', matched_by = NULL, matched_at = NULL WHERE id = ?", [$id]);
             bank_match_all();
             return null;
@@ -417,8 +467,17 @@ function bank_bills_check(string $from, string $to, string $account = ''): array
     }
     $ids = implode(',', array_map(fn($r) => (int)$r['id'], $rows));
     $in = $guess = $pays = [];
-    foreach (q("SELECT * FROM bank_txns WHERE bill_id IN ($ids) AND status IN ('auto', 'done', 'doubt') ORDER BY txn_date, id")->fetchAll() as $t) {
-        if (in_array($t['status'], BANK_MATCHED, true)) {
+    // lines a person gave to the bill (a line can be shared: ₹1,000 paying two ₹500 bills — each bill sees its share)
+    foreach (q("SELECT t.*, a.bill_id abill, a.amount alloc, (SELECT SUM(a2.amount) FROM bank_allocs a2 WHERE a2.txn_id = t.id) used
+                FROM bank_allocs a JOIN bank_txns t ON t.id = a.txn_id WHERE a.bill_id IN ($ids) ORDER BY t.txn_date, t.id")->fetchAll() as $t) {
+        $t['whole'] = (float)$t['amount'];
+        $t['amount'] = (float)$t['alloc'];
+        $t['shared'] = $t['whole'] - $t['amount'] >= 0.5;
+        $t['left'] = max(0.0, round($t['whole'] - (float)$t['used'], 2));
+        $in[(int)$t['abill']][] = $t;
+    }
+    foreach (q("SELECT * FROM bank_txns WHERE bill_id IN ($ids) AND matched_by IS NULL AND status IN ('auto', 'doubt') ORDER BY txn_date, id")->fetchAll() as $t) {
+        if ($t['status'] === 'auto') {
             $in[(int)$t['bill_id']][] = $t;
         } else {
             $guess[(int)$t['bill_id']][] = $t;
@@ -428,8 +487,17 @@ function bank_bills_check(string $from, string $to, string $account = ''): array
         $pays[(int)$p['bill_id']][] = $p;
     }
     $acc = $account !== '' ? ' AND account = ?' : '';
-    $free = q("SELECT * FROM bank_txns WHERE (status = 'open' OR (status = 'doubt' AND matched_by IS NULL)) AND kind <> 'partner' AND txn_date BETWEEN ? AND ?$acc ORDER BY txn_date, id",
-        array_merge([date('Y-m-d', strtotime($from . ' -' . (BANK_PAY_BEFORE + 31) . ' days')), date('Y-m-d', strtotime($to . ' +' . (BANK_PAY_AFTER + 5) . ' days'))], $account !== '' ? [$account] : []))->fetchAll();
+    $win = array_merge([date('Y-m-d', strtotime($from . ' -' . (BANK_PAY_BEFORE + 31) . ' days')), date('Y-m-d', strtotime($to . ' +' . (BANK_PAY_AFTER + 5) . ' days'))], $account !== '' ? [$account] : []);
+    $free = q("SELECT * FROM bank_txns WHERE (status = 'open' OR (status = 'doubt' AND matched_by IS NULL)) AND kind <> 'partner' AND txn_date BETWEEN ? AND ?$acc ORDER BY txn_date, id", $win)->fetchAll();
+    // what is left of a line already given to a bill (one payment for two orders): offered as “balance from another order”
+    foreach (q("SELECT t.*, SUM(a.amount) used, GROUP_CONCAT(b.number ORDER BY a.id SEPARATOR ', ') bills
+                FROM bank_txns t JOIN bank_allocs a ON a.txn_id = t.id JOIN bills b ON b.id = a.bill_id
+                WHERE t.status = 'done' AND t.kind = 'order' AND t.txn_date BETWEEN ? AND ?$acc GROUP BY t.id HAVING t.amount - SUM(a.amount) >= 1", $win)->fetchAll() as $t) {
+        $t['left_of'] = (float)$t['amount'];
+        $t['amount'] = round((float)$t['amount'] - (float)$t['used'], 2);
+        $t['used_for'] = (string)$t['bills'];
+        $free[] = $t;
+    }
     $fits = function (array $t, float $amount, array $days): ?int { // days from the nearest of the part's days, or null
         if (!bank_amount_ok((float)$t['amount'], $amount)) {
             return null;
@@ -624,12 +692,16 @@ function bank_search_where(string $q, array $text, string $amountCol): array
 function bank_search_lines(string $q, bool $all = false, int $limit = 40): array
 {
     [$w, $p] = bank_search_where($q, ['cols' => ['t.particulars', 't.ref', 't.account'], 'date' => 't.txn_date'], 't.amount');
-    $st = $all ? '' : " AND (t.status = 'open' OR (t.status = 'doubt' AND t.matched_by IS NULL))";
+    $st = $all ? '' : " AND (t.status = 'open' OR (t.status = 'doubt' AND t.matched_by IS NULL)
+        OR (t.status = 'done' AND t.kind = 'order' AND t.amount - (SELECT IFNULL(SUM(a.amount), 0) FROM bank_allocs a WHERE a.txn_id = t.id) >= 1))";
     $rows = q("SELECT t.*, b.number bill_no, p.name partner FROM bank_txns t LEFT JOIN bills b ON b.id = t.bill_id
                LEFT JOIN partner_ledger l ON l.id = t.ledger_id LEFT JOIN partners p ON p.id = l.partner_id
                WHERE $w$st ORDER BY t.txn_date DESC, t.id DESC LIMIT " . max(1, min(200, $limit)), $p)->fetchAll();
-    return array_map(function ($t) {
-        $free = $t['status'] === 'open' || ($t['status'] === 'doubt' && !$t['matched_by']);
+    $sums = bank_alloc_sums(array_column($rows, 'id'));
+    return array_map(function ($t) use ($sums) {
+        $left = round((float)$t['amount'] - ($sums[(int)$t['id']] ?? 0.0), 2);
+        $part = $t['status'] === 'done' && $t['kind'] === 'order' && ($sums[(int)$t['id']] ?? 0) > 0 && $left >= 1; // the rest of a shared payment
+        $free = $t['status'] === 'open' || ($t['status'] === 'doubt' && !$t['matched_by']) || $part;
         $used = '';
         if (!$free) {
             $used = $t['status'] === 'ignored' ? 'Not a bill' . ($t['note'] !== '' ? ' (' . $t['note'] . ')' : '')
@@ -637,7 +709,8 @@ function bank_search_lines(string $q, bool $all = false, int $limit = 40): array
                 : ($t['bill_no'] ? 'Bill ' . $t['bill_no'] : ($t['order_id'] ? 'Order ' . order_no((int)$t['order_id']) : 'Matched')));
         }
         return ['id' => (int)$t['id'], 'date' => fmt_date($t['txn_date']), 'time' => $t['txn_time'], 'account' => $t['account'], 'amount' => (float)$t['amount'],
-            'particulars' => mb_substr($t['particulars'], 0, 120), 'ref' => $t['ref'], 'status' => $t['status'], 'free' => $free, 'used' => $used];
+            'particulars' => mb_substr($t['particulars'], 0, 120), 'ref' => $t['ref'], 'status' => $t['status'], 'free' => $free, 'used' => $used,
+            'left' => $part ? $left : null, 'left_used' => $part ? ($t['bill_no'] ? 'Bill ' . $t['bill_no'] : 'another bill') : ''];
     }, $rows);
 }
 
