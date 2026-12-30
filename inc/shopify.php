@@ -105,7 +105,7 @@ function shop_resolve_items(array $p, array $items): array
         $usualOf[(int)$d['id']] = partner_design_usual($d); // the product's print sizes (set when made, imported, or on an earlier order)
         $fixedOf[(int)$d['id']] = partner_design_fixed($d); // made by Looma: its print is fixed
         $colourOf[(int)$d['id']] = (string)$d['color'];
-        $aliasOf[(int)$d['id']] = (array)($d['extra']['shop_colours'] ?? []); // their Shopify colour names, e.g. chocolate → Brown
+        $aliasOf[(int)$d['id']] = (array)($d['extra']['shop_colours'] ?? []); // their Shopify colour names, e.g. chocolate → Brick
         if ($d['product'] !== '') {
             $own[shop_title_key($d['name'])] ??= ['design_id' => (int)$d['id'], 'gsm' => $d['gsm'], 'product' => $d['product']];
         }

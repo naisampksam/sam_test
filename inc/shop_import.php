@@ -1,7 +1,7 @@
 <?php
 // Partner imports their Shopify products (Shopify → Products → Export → CSV) as their products (portal → Products):
 // one product per Shopify product, named as in Shopify (so their Shopify orders match it by name), with the T-shirt and
-// the colour names matched to Looma's (e.g. "Chocolate" → Brown, kept for their orders). The Shopify pictures are
+// the colour names matched to Looma's (e.g. "Chocolate" → Brick, kept for their orders). The Shopify pictures are
 // downloaded afterwards, one by one, and stored small.
 declare(strict_types=1);
 
@@ -13,7 +13,7 @@ const SHOP_IMPORT_MAX = 200;
 
 /** Other words for colours (lower case) → the word to look for in Looma's colour names. */
 const SHOP_COLOUR_WORDS = [
-    'chocolate' => 'brown', 'coffee' => 'brown', 'mocha' => 'brown', 'rust' => 'brown', 'tan' => 'beige', 'sand' => 'beige', 'khaki' => 'beige',
+    'chocolate' => 'brick', 'coffee' => 'brick', 'mocha' => 'brick', 'rust' => 'brick', 'brown' => 'brick', 'tan' => 'beige', 'sand' => 'beige', 'khaki' => 'beige',
     'cream' => 'beige', 'off white' => 'white', 'offwhite' => 'white', 'ivory' => 'white', 'jet black' => 'black', 'charcoal' => 'black',
     'navy' => 'navy blue', 'dark blue' => 'navy blue', 'royal' => 'royal blue', 'cobalt' => 'royal blue',
     'purple' => 'lavender', 'lilac' => 'lavender', 'violet' => 'lavender', 'maroon' => 'red', 'wine' => 'red', 'burgundy' => 'red',

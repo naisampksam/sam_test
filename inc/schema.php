@@ -549,6 +549,48 @@ function migrate(PDO $pdo): void
                     SELECT id, bill_id, amount, matched_by, COALESCE(matched_at, created_at) FROM bank_txns WHERE status = 'done' AND bill_id IS NOT NULL AND kind = 'order'");
         $pdo->exec("INSERT IGNORE INTO settings (k, v) VALUES ('bank_allocs_filled', '1')");
     }
+    // 250 GSM French Terry: the colour “Brown” is now called “Brick” (same colour) — renamed once everywhere the name is
+    // kept (catalogue, stock, minimum stock, orders, damages, production, products, partner orders / stock). Bills keep
+    // the name they were made with.
+    if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'brick_rename'")->fetchColumn()) {
+        $ft = "gsm LIKE '250%' AND product LIKE '%French Terry%' AND color = 'Brown'";
+        $pdo->exec("UPDATE product_colors c JOIN products p ON p.id = c.product_id JOIN gsm_options g ON g.id = p.gsm_id
+                    SET c.name = 'Brick' WHERE c.name = 'Brown' AND g.label LIKE '250%' AND p.name LIKE '%French Terry%'");
+        $pdo->exec("UPDATE stock_items SET color = 'Brick', name = REPLACE(name, 'Brown', 'Brick') WHERE $ft");
+        $pdo->exec("UPDATE stock_min m JOIN products p ON p.id = m.product_id JOIN gsm_options g ON g.id = p.gsm_id
+                    SET m.color = 'Brick' WHERE m.color = 'Brown' AND g.label LIKE '250%' AND p.name LIKE '%French Terry%'");
+        foreach (['order_items', 'damages', 'production_batches', 'partner_stock'] as $tb) {
+            $pdo->exec("UPDATE $tb SET color = 'Brick' WHERE $ft");
+        }
+        $pdo->exec("UPDATE designs SET color = 'Brick' WHERE $ft");
+        // colours kept inside products' extra (colours it comes in, Shopify colour names) and partner orders' lines
+        $swap = function ($v) use (&$swap) {
+            if (is_array($v)) {
+                return array_map($swap, $v);
+            }
+            return $v === 'Brown' ? 'Brick' : $v;
+        };
+        foreach ($pdo->query("SELECT id, extra FROM designs WHERE extra LIKE '%\"Brown\"%'")->fetchAll() as $d) {
+            $x = json_decode((string)$d['extra'], true);
+            if (is_array($x)) {
+                $pdo->prepare('UPDATE designs SET extra = ? WHERE id = ?')->execute([json_encode($swap($x), JSON_UNESCAPED_UNICODE), $d['id']]);
+            }
+        }
+        foreach ($pdo->query("SELECT id, items FROM partner_orders WHERE items LIKE '%French Terry%' AND items LIKE '%Brown%'")->fetchAll() as $po) {
+            $items = json_decode((string)$po['items'], true);
+            if (!is_array($items)) {
+                continue;
+            }
+            foreach ($items as &$it) {
+                if (is_array($it) && ($it['color'] ?? '') === 'Brown' && str_contains((string)($it['product'] ?? ''), 'French Terry')) {
+                    $it['color'] = 'Brick';
+                }
+            }
+            unset($it);
+            $pdo->prepare('UPDATE partner_orders SET items = ? WHERE id = ?')->execute([json_encode($items, JSON_UNESCAPED_UNICODE), $po['id']]);
+        }
+        $pdo->exec("INSERT IGNORE INTO settings (k, v) VALUES ('brick_rename', '1')");
+    }
     // Mars Polo is not offered to partners (Dec 2026): set once after the column exists — it can be ticked again on the product
     if (column_exists($pdo, 'products', 'partner') && !$pdo->query("SELECT 1 FROM settings WHERE k = 'partner_off_mars_polo'")->fetchColumn()) {
         $pdo->exec("UPDATE products SET partner = 0 WHERE REPLACE(LOWER(name), ' ', '') LIKE '%marspolo%'");
@@ -986,7 +1028,7 @@ function sample_catalog_text(): string
     // Looma Apparels Catalog 2026 (ready stock).
     // Format: GSM | Product | Colors (comma separated, optional #hex) | Sizes (comma separated)
     return <<<TXT
-250 GSM | Oversized Fit - French Terry | Black #131313, Royal Blue #083D8A, Lavender #684BA2, Red #C52E2E, Green #24572A, White #F2EAEA, Beige #EBE6D4, Brown #79472D, Navy Blue #1F273A | XS, S, M, L, XL, XXL
+250 GSM | Oversized Fit - French Terry | Black #131313, Royal Blue #083D8A, Lavender #684BA2, Red #C52E2E, Green #24572A, White #F2EAEA, Beige #EBE6D4, Brick #79472D, Navy Blue #1F273A | XS, S, M, L, XL, XXL
 250 GSM | Oversized Fit - Acid Wash | Black #313131, Green #24572A, Royal Blue #083D8A | XS, S, M, L, XL, XXL
 250 GSM | Fullsleeve Oversized Fit | Black #131313 | XS, S, M, L, XL, XXL
 190 GSM | Oversized Fit | Black #131313, White #F2EAEA | XS, S, M, L, XL, XXL

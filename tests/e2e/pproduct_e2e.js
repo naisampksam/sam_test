@@ -30,9 +30,10 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   ok(await t.locator('#pdColors .pt-sw').count() > 1, 'T-shirt chosen → its colours');
   await t.locator(`#pdColors .pt-sw:has(input[value="${c1}"])`).click();
   // the Design Studio (from the website): art on the front, text on the back, on the real T-shirt photo
-  // Looma's Brown is a chocolate brown: the studio recolours the website's darker Brown photo (and any colour without a photo)
-  const brown = JSON.parse(await t.locator('[data-studio]').getAttribute('data-cfg')).products.flatMap(p => p.colours).filter(c => c.name === 'Brown');
-  ok(brown.length && brown.every(c => /#tint=A4441C$/.test(c.front) && /#tint=A4441C$/.test(c.back)), 'Brown photo recoloured to the real chocolate brown #A4441C');
+  // Looma's Brick (called Brown before, 250 GSM French Terry): the studio recolours its photo to the real fabric colour
+  const brick = JSON.parse(await t.locator('[data-studio]').getAttribute('data-cfg')).products.flatMap(p => p.colours).filter(c => c.name === 'Brick');
+  ok(brick.length && brick.every(c => /-brick(-back)?\.jpg/.test(c.front + c.back) && /#tint=A4441C$/.test(c.front) && /#tint=A4441C$/.test(c.back)), 'Brick: its own photo, recoloured to the real fabric #A4441C');
+  ok(!JSON.parse(await t.locator('[data-studio]').getAttribute('data-cfg')).products.some(p => p.colours.some(c => c.name === 'Brown')), 'no colour called Brown any more (now Brick)');
   ok(await t.locator('[data-studio]').isVisible() && await t.evaluate(() => window.ptStudio.state.product) === tsh && await t.evaluate(() => window.ptStudio.state.colour) === c1,
     'studio shows the chosen T-shirt and colour');
   await t.locator('[data-studio] [data-file]').setInputFiles(ART);

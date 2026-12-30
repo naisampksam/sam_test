@@ -1,6 +1,6 @@
 <?php
 // Partner: import their Shopify products as products. 1) upload Shopify's products export (CSV); 2) check the
-// match — our T-shirt and, for each Shopify colour, our colour (guessed; Chocolate → Brown); 3) import. Their Shopify
+// match — our T-shirt and, for each Shopify colour, our colour (guessed; Chocolate → Brick); 3) import. Their Shopify
 // pictures are then downloaded one by one on the Products page (fetch).
 require __DIR__ . '/../inc/bootstrap.php';
 require __DIR__ . '/../inc/shop_import.php';
@@ -69,7 +69,7 @@ partner_head('Import from Shopify', 'designs', $pu);
       <form method="post" enctype="multipart/form-data" class="pt-form-block" id="ptImpUp"><?= csrf_field() ?><input type="hidden" name="action" value="upload">
         <div class="pt-fields"><label><span>Shopify products file (.csv)</span><input type="file" name="csv" accept=".csv,text/csv" required></label></div>
         <button class="pt-btn filled wide">Upload and check</button></form></div></li>
-    <li><span class="pt-stepn">3</span><div class="pt-stepb"><b>Check the match</b><p class="pt-hint">We match each product to our T-shirt and colours (e.g. your “Chocolate” = our Brown). You fix anything we could not match, then import.</p></div></li>
+    <li><span class="pt-stepn">3</span><div class="pt-stepb"><b>Check the match</b><p class="pt-hint">We match each product to our T-shirt and colours (e.g. your “Chocolate” = our Brick). You fix anything we could not match, then import.</p></div></li>
   </ol>
 <?php else:
     $guess = [];

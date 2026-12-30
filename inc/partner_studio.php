@@ -7,7 +7,7 @@ declare(strict_types=1);
 /** Photo sets of the studio: id => [colour => hex] (photos: assets/studio/tees/{id}-{colour-slug}[-back].jpg). */
 const STUDIO_TEES = [
     'oversized-tee-250-gsm-french-terry' => ['Black' => '#131313', 'White' => '#F2EAEA', 'Beige' => '#EBE6D4', 'Navy Blue' => '#1F273A', 'Royal Blue' => '#083D8A',
-        'Lavender' => '#684BA2', 'Red' => '#C52E2E', 'Green' => '#24572A', 'Brown' => '#79472D'],
+        'Lavender' => '#684BA2', 'Red' => '#C52E2E', 'Green' => '#24572A', 'Brick' => '#79472D'],
     'acid-wash-oversized-tee-250-gsm' => ['Black' => '#313131', 'Green' => '#24572A', 'Royal Blue' => '#083D8A'],
     'full-sleeve-oversized-tee-250-gsm' => ['Black' => '#131313'],
     'oversized-tee-230-gsm' => ['Black' => '#131313', 'White' => '#F2EAEA'],
@@ -75,11 +75,11 @@ function studio_tee_colour(string $id, string $name, string $hex): string
     return (string)array_key_first($set);
 }
 
-/** Photos whose colour differs from Looma's real fabric: recoloured to the real one (Brown is a chocolate brown). */
-const STUDIO_PHOTO_FIX = ['brown' => '#A4441C'];
+/** Photos whose colour differs from Looma's real fabric: recoloured to the real one (Brick, called Brown before). */
+const STUDIO_PHOTO_FIX = ['brick' => '#A4441C'];
 
 /** Colours known by name, for a catalogue colour saved without its hex. */
-const STUDIO_NAMED = ['chocolate' => '#A4441C', 'brown' => '#A4441C', 'maroon' => '#5E1A22', 'olive' => '#5D6236', 'bottle green' => '#1F3B2B', 'mustard' => '#D9A21B',
+const STUDIO_NAMED = ['chocolate' => '#A4441C', 'brick' => '#A4441C', 'brown' => '#A4441C', 'maroon' => '#5E1A22', 'olive' => '#5D6236', 'bottle green' => '#1F3B2B', 'mustard' => '#D9A21B',
     'sky blue' => '#8EC3E6', 'grey' => '#9A9A9A', 'gray' => '#9A9A9A', 'charcoal' => '#3A3B3D', 'cream' => '#EFE6D2', 'pink' => '#E7A6B8',
     'yellow' => '#E8C33A', 'orange' => '#E2662A', 'purple' => '#5B3A7A', 'navy' => '#1F273A', 'beige' => '#EBE6D4'];
 
