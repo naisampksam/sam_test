@@ -86,6 +86,7 @@ get_header();
 				<?php looma_faq( array( looma_faqs()[0], looma_faqs()[4], looma_faqs()[2] ) ); ?>
 			</div>
 			<div class="form-card">
+				<?php looma_order_notice( 'full' ); ?>
 				<?php looma_enquiry_notice(); ?>
 				<?php looma_enquiry_form( __( 'Bulk order', 'looma' ) ); ?>
 			</div>

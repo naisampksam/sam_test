@@ -472,6 +472,7 @@
 		if ( R.ship ) { out.push( 'Shipping (' + ( R.zone === 'kerala' ? 'Kerala' : 'outside Kerala' ) + '): ' + rupee( R.ship ) ); }
 		if ( R.byWeight ) { out.push( 'Shipping (' + ( R.zone === 'kerala' ? 'Kerala' : 'outside Kerala' ) + '): by weight — to be confirmed' ); }
 		out.push( 'Estimated total: ' + rupee( R.total ) );
+		out.push( '', 'Note: colours can vary slightly between production batches. A sample is recommended before a bulk order; colour differences are not refunded.' );
 		return out.join( '\n' );
 	}
 

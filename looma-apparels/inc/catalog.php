@@ -355,6 +355,8 @@ function looma_faqs() {
 		array( 'Do you deliver outside Kerala?', 'Yes — we deliver across India through Delhivery, Ecom Express, Blue Dart, India Post, DTDC, Speed & Safe and more, and share tracking details with you.' ),
 		array( 'Are prices inclusive of GST?', 'No. All prices are per piece and 5% GST is extra.' ),
 		array( 'Can you make colours or garments that are not listed?', 'Yes. 100+ colours are available in production quantity (MOQ 60 pcs), and we can manufacture other styles, fabrics and garments — like hoodies — to your requirement.' ),
+		array( 'Will the colour match exactly?', 'Colours can vary slightly between production batches and from what you see on screen. Before a bulk order, order one sample and confirm the colour. After the order is placed, we cannot give a refund because of a colour difference.' ),
+		array( 'Can I order a sample first?', 'Yes — and we recommend it. Order a single piece (plain or printed) to check the colour, fabric, fit and print quality before you place a bulk order.' ),
 		array( 'How do I place a dropshipping order?', 'Choose your products, fill in the order details in the shared Google Sheet or WhatsApp group with your design files, make the payment and share the screenshot. We print, pack and ship directly to your customer.' ),
 	);
 }

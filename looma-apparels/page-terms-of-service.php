@@ -56,6 +56,7 @@ $looma_address = looma_opt( 'looma_address' );
 			<h2 id="quality">5. Colours, sizes and print results</h2>
 			<ul>
 				<li>Screens show colours differently, and mockups are previews. Fabric and print colours can vary slightly from what you see on screen, and between production batches.</li>
+				<li><strong>Order a sample first.</strong> Before a bulk order, please order one sample piece and confirm the colour, fabric, fit and print. Once an order is placed, we cannot give a refund, return or replacement because of a colour difference.</li>
 				<li>Print placement and size can vary by up to about half an inch between pieces and sizes. Small images may print blurry; we will warn you if your file is low resolution.</li>
 				<li>DTF and embroidery cannot print shadows, glows or similar screen effects. Embroidery is limited to about 10 × 10 inches per design.</li>
 				<li>Measurements in our Size Guide are approximate and may vary by about half an inch. Please check the guide before ordering; we do not exchange correctly made pieces because of the wrong size choice.</li>
@@ -79,6 +80,7 @@ $looma_address = looma_opt( 'looma_address' );
 			<ul>
 				<li>Please check your order as soon as it arrives. Report any defect, damage, missing item or wrong item <strong>within 48 hours of delivery</strong> on WhatsApp, with photos and an unboxing video.</li>
 				<li>If the mistake is ours — a manufacturing defect, a print that does not match the approved proof, a wrong or missing item — we will reprint, replace or refund the affected pieces, at our choice. Unused, unwashed pieces may need to be returned first.</li>
+				<li>Small colour differences between batches, or between the screen and the fabric, are not a defect and are not refunded.</li>
 				<li>Custom pieces made correctly to the approved proof are not returnable. Blank stock in its original condition may be exchanged within 7 days, if you pay the shipping.</li>
 				<li>In a large order, a small number of pieces with minor faults may happen; we replace those pieces rather than the whole order.</li>
 				<li>Approved refunds are paid to the original payment method within 7 working days.</li>

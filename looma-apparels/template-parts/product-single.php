@@ -93,6 +93,7 @@ $looma_c0  = looma_display_colour( $looma_p );
 					<button type="button" class="btn btn-dark btn-lg" data-add-quote><?php looma_the_icon( 'bag' ); ?> <?php esc_html_e( 'Add to quote list', 'looma' ); ?></button>
 					<a class="btn btn-wa btn-lg" href="<?php echo esc_url( looma_whatsapp_link() ); ?>" target="_blank" rel="noopener" data-order-wa><?php looma_the_icon( 'whatsapp' ); ?> <?php esc_html_e( 'Order on WhatsApp', 'looma' ); ?></a>
 				</div>
+				<?php looma_order_notice( 'compact' ); ?>
 				<a class="pdp-customise pdp-design" href="<?php echo esc_url( add_query_arg( 'product', $looma_p['id'], looma_page_url( 'design' ) ) ); ?>">
 					<?php looma_the_icon( 'sparkle' ); ?>
 					<span><strong><?php esc_html_e( 'Design this tee', 'looma' ); ?></strong> <?php esc_html_e( 'Upload your artwork and see a live mockup with price.', 'looma' ); ?></span>
@@ -111,6 +112,14 @@ $looma_c0  = looma_display_colour( $looma_p );
 				</ul>
 
 				<div class="pdp-acc">
+					<details>
+						<summary><?php esc_html_e( 'Before you order', 'looma' ); ?><span class="faq-icon"><?php looma_the_icon( 'plus' ); ?></span></summary>
+						<ul class="feature-list">
+							<?php foreach ( looma_order_precautions() as $looma_pc ) : ?>
+								<li><?php looma_the_icon( 'check' ); ?><span><?php echo esc_html( $looma_pc[1] ); ?></span></li>
+							<?php endforeach; ?>
+						</ul>
+					</details>
 					<details open>
 						<summary><?php esc_html_e( 'Description', 'looma' ); ?><span class="faq-icon"><?php looma_the_icon( 'plus' ); ?></span></summary>
 						<p><?php echo esc_html( $looma_p['desc'] ); ?></p>

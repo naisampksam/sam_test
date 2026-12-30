@@ -89,6 +89,7 @@ $looma_pre      = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET[
 						</dl>
 						<div class="order-hint" data-order-hint hidden></div>
 						<p class="summary-avg" data-sum-avg></p>
+						<?php looma_order_notice( 'dark' ); ?>
 						<div class="summary-actions">
 							<a class="btn btn-wa btn-block" href="#" target="_blank" rel="noopener" data-sum-wa><?php looma_the_icon( 'whatsapp' ); ?> <?php esc_html_e( 'Send on WhatsApp', 'looma' ); ?></a>
 							<div class="summary-actions-row">

@@ -256,6 +256,7 @@ $looma_videos = array_values( array_filter( $looma_videos, function ( $v ) { ret
 				<li><?php esc_html_e( 'Payments count only when they reach Looma’s bank — fake screenshots close the account.', 'looma' ); ?></li>
 				<li><?php esc_html_e( 'Wallet money is for orders and is refunded (minus dues) when an account closes.', 'looma' ); ?></li>
 				<li><?php esc_html_e( 'Designs must be your own; the brand, not Looma, is responsible for copyright.', 'looma' ); ?></li>
+				<li><?php esc_html_e( 'Colours can vary slightly between production batches — order a sample to confirm the colour before bulk orders. No refunds for colour differences.', 'looma' ); ?></li>
 				<li><?php esc_html_e( 'Mock-ups are previews. Printing faults reported with photos within 3 days are reprinted or credited; custom-printed pieces are not refunded.', 'looma' ); ?></li>
 				<li><?php esc_html_e( 'Indian law; courts in Kerala.', 'looma' ); ?></li>
 			</ul>

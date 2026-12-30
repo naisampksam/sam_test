@@ -52,6 +52,10 @@ Go to **Appearance → Looma Setup** in WordPress. It lists every page with a �
 - **Pages → About Us**: the story text on this page is general marketing copy I wrote. Edit it in `page-about.php` to tell your own story.
 - **Enquiry emails**: install the free **WP Mail SMTP** plugin and connect it to a Hostinger mailbox (`smtp.hostinger.com`, port 465, SSL). Without it, form messages may land in spam or not arrive. The WhatsApp buttons work without any setup.
 
+## Colour note and order precautions
+
+A "Colour note" appears under the order buttons on every product page, above the WhatsApp button in Design your Product and in the Price Estimator summary: colours can vary slightly between production batches, so order one sample and confirm the colour before a bulk order; no refunds for colour differences. The full **Before you order** list (colour sample, size check, approve the proof, high-resolution artwork, no returns once production starts, unboxing video within 48 hours, washing care) is on the Bulk Orders page and in a "Before you order" section on each product page. The same points are in the Terms of Service, two new FAQs and the WhatsApp messages. Edit the text in `inc/template-tags.php` → `looma_order_notice()` / `looma_order_precautions()`.
+
 ## Editing products and prices
 
 Everything lives in one file: `inc/catalog.php`. Edit it in **Appearance → Theme File Editor → inc/catalog.php** or with Hostinger File Manager.

@@ -3,7 +3,7 @@ Theme Name: Looma Apparels
 Theme URI: https://www.loomaapparels.com
 Author: Looma Apparels
 Description: Multi-page website theme for Looma Apparels — shop with product pages, dropshipping, bulk orders, printing, price estimator, size guide, about, contact and a quote list. Activating the theme creates all pages and menus automatically. Edit business details in Appearance → Customize → Looma Business Details; edit products and prices in inc/catalog.php.
-Version: 3.5.2
+Version: 3.6.0
 Requires at least: 6.0
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1245,3 +1245,18 @@ a, button, summary, label, [role="tab"], [role="radio"] { -webkit-tap-highlight-
 .label-opt small { color: var(--muted); font-weight: 400; }
 .label-opt[hidden] { display: none; }
 .ship-zone-note { color: #8f97a8; font-size: 12px; margin: 8px 0 0; line-height: 1.45; }
+
+/* Order precautions (colour sample note) */
+.order-notice { border-radius: 14px; font-size: 14px; line-height: 1.55; }
+.order-notice p { margin: 0; }
+.order-notice a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.order-notice-compact { margin: 14px 0 6px; padding: 12px 14px; background: #fff7e8; border: 1px solid #f3d9a6; color: #5b4317; }
+.order-notice-dark { margin: 0 0 14px; padding: 11px 13px; background: rgba(255, 179, 71, .1); border: 1px solid rgba(255, 179, 71, .25); color: #ffd9a8; font-size: 13px; }
+.order-notice-full { margin: 0 0 22px; padding: 18px; background: #fff7e8; border: 1px solid #f3d9a6; color: #3a2f1c; }
+.order-notice-title { font-size: 18px; margin: 0 0 10px; }
+.order-notice-colour { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 0 0 12px !important; border-radius: 10px; background: #fff; border: 1px solid #f3d9a6; }
+.order-notice-full ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.order-notice-full li, .order-notice-colour { font-size: 14px; }
+.order-notice-full li { display: flex; gap: 10px; align-items: flex-start; }
+.order-notice-full .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; color: #b26a00; }
+.order-notice-more { margin-top: 12px !important; font-size: 13.5px; }

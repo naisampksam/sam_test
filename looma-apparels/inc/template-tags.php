@@ -425,3 +425,43 @@ function looma_measure_diagram() {
 	</figure>
 	<?php
 }
+
+/**
+ * Order precautions. Colour variation + sample advice first, then the other checks.
+ *
+ * @param string $variant 'full' (heading + list), 'compact' (colour note + link) or 'dark' (compact, on dark cards).
+ */
+function looma_order_precautions() {
+	return array(
+		array( 'ruler', __( 'Check your size in the Size Guide before ordering — measurements can vary by about ½ inch.', 'looma' ) ),
+		array( 'sparkle', __( 'Check your mockup and proof carefully, including spelling. We print exactly what you approve.', 'looma' ) ),
+		array( 'printer', __( 'Send high-resolution artwork (300 DPI PNG, PDF or vector). Low-resolution images print blurry.', 'looma' ) ),
+		array( 'shield', __( 'Custom-printed pieces are made for you: once production starts they cannot be cancelled, returned or refunded.', 'looma' ) ),
+		array( 'box', __( 'Record an unboxing video and report any damage, defect or missing item within 48 hours of delivery.', 'looma' ) ),
+		array( 'layers', __( 'Wash inside out in cold water and do not iron directly on the print, so it lasts longer.', 'looma' ) ),
+	);
+}
+
+function looma_order_notice( $variant = 'full' ) {
+	$colour = __( 'Colours can vary slightly between production batches and from what you see on screen. Before a bulk order, order one sample and confirm the colour. After the order is placed, we cannot give a refund because of a colour difference.', 'looma' );
+	if ( 'full' !== $variant ) {
+		?>
+		<div class="order-notice order-notice-<?php echo esc_attr( $variant ); ?>" role="note">
+			<p><strong><?php esc_html_e( 'Colour note:', 'looma' ); ?></strong> <?php echo esc_html( $colour ); ?> <a href="<?php echo esc_url( looma_page_url( 'terms-of-service' ) . '#quality' ); ?>"><?php esc_html_e( 'More before you order', 'looma' ); ?></a></p>
+		</div>
+		<?php
+		return;
+	}
+	?>
+	<div class="order-notice order-notice-full" role="note">
+		<h2 class="order-notice-title"><?php esc_html_e( 'Before you order', 'looma' ); ?></h2>
+		<p class="order-notice-colour"><?php looma_the_icon( 'tag' ); ?> <span><strong><?php esc_html_e( 'Order a sample to confirm the colour.', 'looma' ); ?></strong> <?php echo esc_html( $colour ); ?></span></p>
+		<ul>
+			<?php foreach ( looma_order_precautions() as $looma_pc ) : ?>
+				<li><?php looma_the_icon( $looma_pc[0] ); ?><span><?php echo esc_html( $looma_pc[1] ); ?></span></li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="order-notice-more"><a href="<?php echo esc_url( looma_page_url( 'size-guide' ) ); ?>"><?php esc_html_e( 'Size Guide', 'looma' ); ?></a> · <a href="<?php echo esc_url( looma_page_url( 'terms-of-service' ) ); ?>"><?php esc_html_e( 'Terms of Service', 'looma' ); ?></a></p>
+	</div>
+	<?php
+}

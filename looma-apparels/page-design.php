@@ -242,6 +242,7 @@ $looma_pre = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET['prod
 					<div class="ds-hint" data-q-hint hidden></div>
 
 					<div class="ds-send">
+						<?php looma_order_notice( 'dark' ); ?>
 						<button type="button" class="btn btn-wa btn-lg btn-block" data-send><?php looma_the_icon( 'whatsapp' ); ?> <span data-send-label><?php esc_html_e( 'Send design on WhatsApp', 'looma' ); ?></span></button>
 						<p class="ds-send-note"><?php esc_html_e( 'Your WhatsApp opens a chat with Looma Apparels with all your details; then send your mockup images to the same chat in one tap.', 'looma' ); ?></p>
 						<div class="ds-send-status" data-status hidden></div>
