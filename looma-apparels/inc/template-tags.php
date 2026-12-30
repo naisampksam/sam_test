@@ -442,8 +442,24 @@ function looma_order_precautions() {
 	);
 }
 
-function looma_order_notice( $variant = 'full' ) {
+function looma_order_notice( $variant = 'full', $topic = '' ) {
 	$colour = __( 'Colours can vary slightly between production batches and from what you see on screen. Before a bulk order, order one sample and confirm the colour. After the order is placed, we cannot give a refund because of a colour difference.', 'looma' );
+	// Quiet, collapsed note (Design your Product steps). 'colour' = when choosing the t-shirt, 'design' = when adding artwork.
+	if ( 'details' === $variant ) {
+		$all   = looma_order_precautions();
+		$items = 'colour' === $topic ? array( $colour, $all[0][1], $all[5][1] ) : array( $all[2][1], $all[1][1], $all[3][1], $all[4][1] );
+		?>
+		<details class="ds-note">
+			<summary><?php echo esc_html( 'colour' === $topic ? __( 'Colour may vary slightly — good to know', 'looma' ) : __( 'Before you order — artwork & proof', 'looma' ) ); ?></summary>
+			<ul>
+				<?php foreach ( $items as $looma_it ) : ?>
+					<li><?php echo esc_html( $looma_it ); ?></li>
+				<?php endforeach; ?>
+			</ul>
+		</details>
+		<?php
+		return;
+	}
 	if ( 'full' !== $variant ) {
 		?>
 		<div class="order-notice order-notice-<?php echo esc_attr( $variant ); ?>" role="note">

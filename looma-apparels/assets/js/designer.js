@@ -1647,7 +1647,6 @@
 		out.push( O.byWeight
 			? 'Estimate: ' + rupee( O.sub ) + ' + GST ' + rupee( O.gst ) + ' = ' + rupee( O.total ) + ' + shipping by weight (' + zoneTxt + ')'
 			: 'Estimate: ' + rupee( O.sub ) + ' + GST ' + rupee( O.gst ) + ' + shipping ' + rupee( O.ship ) + ' (' + zoneTxt + ') = ' + rupee( O.total ) );
-		out.push( '', 'Note: colours can vary slightly between production batches. A sample is recommended before a bulk order; colour differences are not refunded.' );
 		return out.join( '\n' );
 	}
 	function itemSummary( Q ) {

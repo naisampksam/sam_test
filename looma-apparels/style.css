@@ -3,7 +3,7 @@ Theme Name: Looma Apparels
 Theme URI: https://www.loomaapparels.com
 Author: Looma Apparels
 Description: Multi-page website theme for Looma Apparels — shop with product pages, dropshipping, bulk orders, printing, price estimator, size guide, about, contact and a quote list. Activating the theme creates all pages and menus automatically. Edit business details in Appearance → Customize → Looma Business Details; edit products and prices in inc/catalog.php.
-Version: 3.6.1
+Version: 3.6.2
 Requires at least: 6.0
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1264,3 +1264,12 @@ a, button, summary, label, [role="tab"], [role="radio"] { -webkit-tap-highlight-
 .order-notice-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 5px; }
 .order-notice-dark .order-notice-h strong { color: #fff; }
 .order-notice-compact .order-notice-more, .order-notice-dark .order-notice-more { margin-top: 8px !important; font-size: 13px; }
+
+/* Design your Product — quiet collapsible notes */
+.ds-note { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.ds-note summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--muted); }
+.ds-note summary::-webkit-details-marker { display: none; }
+.ds-note summary::before { content: "i"; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 10px/1 var(--body); font-style: italic; }
+.ds-note summary::after { content: "›"; transition: transform .2s ease; }
+.ds-note[open] summary::after { transform: rotate(90deg); }
+.ds-note ul { margin: 8px 0 0; padding: 10px 12px 10px 28px; display: grid; gap: 6px; background: var(--tint); border-radius: 10px; line-height: 1.5; }

@@ -86,6 +86,7 @@ $looma_pre = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET['prod
 					<div class="ds-products" data-products role="radiogroup" aria-label="<?php esc_attr_e( 'T-shirt', 'looma' ); ?>"></div>
 					<p class="ds-label"><?php esc_html_e( 'Colour', 'looma' ); ?>: <b data-colour-name></b></p>
 					<div class="ds-colours" data-colours role="radiogroup" aria-label="<?php esc_attr_e( 'Colour', 'looma' ); ?>"></div>
+					<?php looma_order_notice( 'details', 'colour' ); ?>
 				</section>
 
 				<section class="ds-card">
@@ -97,6 +98,7 @@ $looma_pre = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET['prod
 					</div>
 					<ul class="ds-layers" data-layers></ul>
 					<p class="ds-tip" data-tip><?php esc_html_e( 'Tip: PNG with a transparent background gives the cleanest print. Use at least 2000 px wide for big prints.', 'looma' ); ?></p>
+					<?php looma_order_notice( 'details', 'design' ); ?>
 				</section>
 
 				<section class="ds-card" data-editor hidden>
@@ -242,7 +244,6 @@ $looma_pre = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET['prod
 					<div class="ds-hint" data-q-hint hidden></div>
 
 					<div class="ds-send">
-						<?php looma_order_notice( 'dark' ); ?>
 						<button type="button" class="btn btn-wa btn-lg btn-block" data-send><?php looma_the_icon( 'whatsapp' ); ?> <span data-send-label><?php esc_html_e( 'Send design on WhatsApp', 'looma' ); ?></span></button>
 						<p class="ds-send-note"><?php esc_html_e( 'Your WhatsApp opens a chat with Looma Apparels with all your details; then send your mockup images to the same chat in one tap.', 'looma' ); ?></p>
 						<div class="ds-send-status" data-status hidden></div>
