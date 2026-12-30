@@ -98,7 +98,8 @@ function print_spec(array $it): array
         $out[$k] = ['m' => isset(PRINT_METHODS[$p['m'] ?? '']) ? $p['m'] : 'dtf', 'n' => max(1, (int)($p['n'] ?? 1)), 'st' => max(0, (int)($p['st'] ?? 0)),
             'pr' => isset($p['pr']) && $p['pr'] !== '' && $p['pr'] !== null ? (float)$p['pr'] : null,
             'dg' => isset($p['dg']) && $p['dg'] !== '' && $p['dg'] !== null ? (float)$p['dg'] : null,
-            'sd' => isset(SLEEVE_SIDES[$p['sd'] ?? '']) ? $p['sd'] : ''];
+            'sd' => isset(SLEEVE_SIDES[$p['sd'] ?? '']) ? $p['sd'] : '',
+            'sz2' => $k !== 'sleeve_print' ? mb_substr(trim((string)($p['sz2'] ?? '')), 0, 40) : '']; // front / back: a second, separate design and its size
         if ($k === 'sleeve_print') { // the sleeve side decides how many prints; DTF or embroidery only
             $out[$k]['n'] = $out[$k]['sd'] === 'B' ? 2 : 1;
             // both sleeves, different sizes: the sleeve size is the left one, sz2 the right one ('' = same size)
@@ -121,6 +122,9 @@ function print_method_text(array $sp): string
         return SLEEVE_SIDES[$sp['sd']] . ($sp['m'] === 'emb' ? ' · Embroidery' . ($sp['st'] ? ' · ' . number_format($sp['st']) . ' stitches' : '') : '');
     }
     if ($sp['m'] === 'dtf') {
+        if (($sp['sz2'] ?? '') !== '') {
+            return '+ 2nd design ' . trim((string)strtok($sp['sz2'] . ' ', '('));
+        }
         return $sp['n'] > 1 ? $sp['n'] . ' prints' : '';
     }
     return ($sp['n'] > 1 ? $sp['n'] . ' × ' : '') . PRINT_METHODS[$sp['m']] . ($sp['m'] === 'emb' && $sp['st'] ? ' · ' . number_format($sp['st']) . ' stitches' : '');

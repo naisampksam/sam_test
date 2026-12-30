@@ -265,7 +265,12 @@ function partner_print_pickers(string $prefix, array $v = []): string
     $nm = fn($k) => h($prefix === '' ? $k : $prefix . '[' . $k . ']');
     $h = '<div class="pt-prints" data-prints>'
         . '<label class="pt-pp"><span>Front print</span><select name="' . $nm('pf') . '" data-pf>' . $sizeOpts($v['pf'] ?? '', true) . '</select></label>'
+        // a second, separate design on the front / back (e.g. chest logo + big print): its own size, shown when there is one
+        . '<label class="pt-pp" data-pf2-wrap' . (($v['pf2'] ?? '') === '' ? ' hidden' : '') . '><span>Front — 2nd design</span><select name="' . $nm('pf2') . '" data-pf2>'
+        . str_replace('>Choose…<', '>No 2nd design<', $sizeOpts($v['pf2'] ?? '', false)) . '</select></label>'
         . '<label class="pt-pp"><span>Back print</span><select name="' . $nm('pb') . '" data-pb>' . $sizeOpts($v['pb'] ?? '', true) . '</select></label>'
+        . '<label class="pt-pp" data-pb2-wrap' . (($v['pb2'] ?? '') === '' ? ' hidden' : '') . '><span>Back — 2nd design</span><select name="' . $nm('pb2') . '" data-pb2>'
+        . str_replace('>Choose…<', '>No 2nd design<', $sizeOpts($v['pb2'] ?? '', false)) . '</select></label>'
         . '<label class="pt-pp"><span>Sleeve print</span><select name="' . $nm('sd') . '" data-sd>' . $opt('', 'No sleeve print', $sd);
     foreach (SLEEVE_SIDES as $k => $l) {
         $h .= $opt($k, $l, $sd);

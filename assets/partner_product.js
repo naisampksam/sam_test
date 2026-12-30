@@ -104,6 +104,13 @@
       var m = sz[pos], s = box(BOX[pos]); if (!m || !s) return;
       var k = keyFor(m.size); if (s.value !== k) { s.value = k; flash(s); changed.push(s); }
     });
+    // a second, separate design on the front / back: its own size box shows (and goes when there is one design)
+    [['front', 'pf2'], ['back', 'pb2']].forEach(function (x) {
+      var m = sz[x[0]], s2 = box(x[1]), w = prints.querySelector('[data-' + x[1] + '-wrap]'); if (!s2 || !w) return;
+      var want = m && m.size2 ? keyFor(m.size2) : '';
+      if (s2.value !== want) { s2.value = want; if (want) flash(s2); changed.push(s2); }
+      w.hidden = !want;
+    });
     if (sz.front && !sz.back) { var b = box('pb'); if (b && !b.value) { b.value = 'none'; changed.push(b); } }
     var sl = ['left', 'right'].filter(function (x) { return sz[x]; });
     if (sl.length) {
@@ -121,13 +128,7 @@
     if (!S()) return false;
     S().onChange = autoSize;
     limitSleeves();
-    // the size buttons shown in the studio for a side: the choices of its box, and the one chosen
-    S().sizeChoices = function (pos) {
-      var s = box(boxKey(pos)); if (!s || upload()) return null;
-      var mx = pos === 'left' || pos === 'right' ? sleeveMax() : '';
-      var list = [].filter.call(s.options, function (o) { return real(o.value) && (!mx || rank(o.value) <= rank(mx)); }).map(function (o) { return [o.value, o.textContent.replace(/\s*\(.*$/, '').replace('Pocket / Logo', 'Pocket')]; });
-      return { list: list, cur: sideSize(pos) };
-    };
+    // print sizes are picked in one place: the Front / Back / Sleeve boxes in step 1 (not in the designer)
     // a size picked in the studio (or by a place like Left chest): set the box, then resize the design
     S().pickSize = function (pos, key, after) {
       if (pos === 'left' || pos === 'right') addSleeve(pos);
@@ -149,7 +150,7 @@
     return true;
   }
   // resize the design of a side; sleeves: each sleeve with a design takes its own size
-  function fit(pos, key, after) {
+  function fit(pos, key, after, piece) {
     var list = sidesWith(pos); if (!list.length) { if (after) after(); return; }
     sizing++;
     var done = false, end = function () {
@@ -163,14 +164,59 @@
       if (after) after();
     };
     setTimeout(function () { if (!done) { done = true; sizing = Math.max(0, sizing - 1); } }, 2500); // never stays stuck
-    list.forEach(function (x, i) { if (!S().fitSize(x, x === 'left' || x === 'right' ? (sideSize(x) || key) : key, i === list.length - 1 ? end : null) && i === list.length - 1) end(); });
+    list.forEach(function (x, i) { if (!S().fitSize(x, x === 'left' || x === 'right' ? (sideSize(x) || key) : key, i === list.length - 1 ? end : null, piece) && i === list.length - 1) end(); });
   }
   if (!hook()) window.addEventListener('load', hook);
+  // Custom size (next to the size boxes): pick the design, type its width — the height follows its shape, with the size
+  // it is priced as; “Set width” resizes it on the mock-up and the size box follows
+  if (prints) {
+    var cz = document.createElement('div'); cz.className = 'pt-custom';
+    cz.innerHTML = '<button type="button" class="pt-linkbtn" data-cz-open>Custom size? Tap here</button>'
+      + '<div class="pt-custom-row" data-cz hidden><select data-cz-side aria-label="Which design"></select>'
+      + '<label>Width <input type="number" step="0.1" min="0.5" inputmode="decimal" data-cz-w aria-label="Width in inches"> in</label>'
+      + '<span class="pt-hint" data-cz-h></span><button type="button" class="pt-btn tinted pt-small" data-cz-set>Set width</button><span class="pt-hint" data-cz-note></span></div>';
+    prints.after(cz);
+    var NAMES = { front: 'Front', back: 'Back', left: 'Left sleeve', right: 'Right sleeve' };
+    var czOpts = function () {
+      var o = [];
+      ['front', 'back', 'left', 'right'].forEach(function (pos) {
+        var ps = S() && S().pieceSizes ? S().pieceSizes(pos) : [];
+        ps.forEach(function (pc, i) { o.push([pos + '|' + i, NAMES[pos] + (ps.length > 1 ? (i ? ' — 2nd design' : ' — main design') : ''), pc]); });
+      });
+      return o;
+    };
+    var czCur = function () { var v = cz.querySelector('[data-cz-side]').value.split('|'); return { pos: v[0], i: +v[1] }; };
+    var czHint = function () {
+      var c = czCur(), ps = S() && S().pieceSizes ? S().pieceSizes(c.pos) : [], pc = ps[c.i], w = parseFloat(String(cz.querySelector('[data-cz-w]').value).replace(',', '.'));
+      cz.querySelector('[data-cz-h]').textContent = pc && w > 0 ? '× ' + (Math.round(pc.h * w / pc.w * 10) / 10).toFixed(1) + ' in high · priced as ' + S().sizeName(w, pc.h * w / pc.w) : '';
+    };
+    var czFill = function () {
+      var o = czOpts(), sideSel = cz.querySelector('[data-cz-side]'), note = cz.querySelector('[data-cz-note]');
+      sideSel.innerHTML = o.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join('');
+      note.textContent = o.length ? '' : 'Add your design in step 2 first.';
+      var c = o[0]; cz.querySelector('[data-cz-w]').value = c ? (Math.round(c[2].w * 10) / 10).toFixed(1) : ''; czHint();
+    };
+    cz.addEventListener('click', function (e) {
+      if (e.target.closest('[data-cz-open]')) { var r = cz.querySelector('[data-cz]'); r.hidden = !r.hidden; if (!r.hidden) czFill(); return; }
+      if (!e.target.closest('[data-cz-set]')) return;
+      var c = czCur(), w = parseFloat(String(cz.querySelector('[data-cz-w]').value).replace(',', '.')), note = cz.querySelector('[data-cz-note]');
+      if (!(w >= 0.5) || !c.pos) { note.textContent = 'Type the width in inches, e.g. 7.5'; return; }
+      var ps = S().pieceSizes(c.pos), piece = (c.pos === 'front' || c.pos === 'back') && ps.length > 1 ? c.i : undefined;
+      S().setWidth(c.pos, w, function (got, capped) { note.textContent = capped ? 'Wider than the print area — set to ' + got.toFixed(1) + ' in, the most that fits.' : '✓ Set'; czHint(); }, piece);
+    });
+    cz.addEventListener('input', function (e) { if (e.target.matches('[data-cz-w]')) czHint(); });
+    cz.addEventListener('change', function (e) {
+      if (!e.target.matches('[data-cz-side]')) return;
+      var c = czCur(), pc = (S().pieceSizes(c.pos) || [])[c.i]; cz.querySelector('[data-cz-w]').value = pc ? (Math.round(pc.w * 10) / 10).toFixed(1) : ''; czHint();
+    });
+  }
   // A size picked in the Front / Back / Sleeve size boxes resizes that side's design on the mock-up.
   if (prints) prints.addEventListener('change', function (e) {
     if (fromDesign || !S() || !S().fitSize || upload()) return; // only the partner's own choice
-    var t = e.target, pos = t.matches('[data-pf]') ? 'front' : t.matches('[data-pb]') ? 'back' : t.matches('[data-ssz], [data-ssz2]') ? 'left' : '';
+    var t = e.target, pos = t.matches('[data-pf], [data-pf2]') ? 'front' : t.matches('[data-pb], [data-pb2]') ? 'back' : t.matches('[data-ssz], [data-ssz2]') ? 'left' : '';
     if (!pos) return;
+    if (t.matches('[data-pf2], [data-pb2]')) { if (real(t.value)) fit(pos, t.value, null, 1); return; } // the second design on that side
+    if (pos === 'front' || pos === 'back') { picked[BOX[pos]] = real(t.value); if (real(t.value)) fit(pos, t.value, null, 0); return; }
     var k = t.matches('[data-ssz2]') ? 'ssz2' : BOX[pos];
     picked[k] = real(t.value) || k === 'ssz2';
     if (real(t.value) || k === 'ssz2') fit(pos, t.value);
@@ -180,7 +226,13 @@
   var make = document.getElementById('pdMake'), drop = document.getElementById('ptDrop');
   function upload() { return form.querySelector('[name=mk_mode]:checked').value === 'upload'; }
   var ups = document.getElementById('pdUps');
-  function mode() { make.hidden = upload(); drop.hidden = !upload(); ups.hidden = !upload() || !ups.querySelector('.pt-up'); }
+  function mode() { make.hidden = upload(); drop.hidden = !upload(); ups.hidden = !upload() || !ups.querySelector('.pt-up');
+    var back = form.querySelector('[data-mk="make"]'); if (back) back.hidden = !upload(); }
+  // step 2 is the designer; ready photos are a small link (and back)
+  form.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mk]'); if (!b) return;
+    var r = form.querySelector('[name=mk_mode][value="' + b.dataset.mk + '"]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+  });
   form.addEventListener('change', function (e) { if (e.target.name === 'mk_mode') mode(); });
   // photos upload as soon as they are picked (assets/partner_upload.js) and show as tiles under the box
   ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.add('over'); }); });

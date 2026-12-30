@@ -240,6 +240,11 @@
 		var g = pieces( pos );
 		return g.length ? g.reduce( unite ) : null;
 	}
+	// The designs of a side biggest first, at most two: the main design and a second one (any more go with the second)
+	function ranked( pos ) {
+		var g = pieces( pos ).slice().reverse();
+		return g.length > 2 ? [ g[ 0 ], g.slice( 1 ).reduce( unite ) ] : g;
+	}
 	/* ---------- embroidery hoop: one design is at most 10 × 10 in ---------- */
 	var EMB_MAX = 10;
 	var reduceMotion = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
@@ -1421,15 +1426,23 @@
 				if ( ! b || state.method[ pos ] === 'emb' ) { out[ pos ] = null; return; }
 				var big = pieces( pos ).reduce( function ( m, pc ) { var c = sizeClass( pc ); return [ 'logo', 'a6', 'a5', 'a4', 'a3', 'a2', 'xl' ].indexOf( c ) > [ 'logo', 'a6', 'a5', 'a4', 'a3', 'a2', 'xl' ].indexOf( m ) ? c : m; }, 'logo' );
 				out[ pos ] = { size: { logo: 'Logo', a6: 'A6', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'A2' }[ big ], w: inch( b.w ), h: inch( b.h ) };
+				// front / back with two separate designs: each its own size (main = the bigger one)
+				var rk = ranked( pos );
+				if ( rk.length === 2 && ( pos === 'front' || pos === 'back' ) ) {
+					var nm = { logo: 'Logo', a6: 'A6', a5: 'A5', a4: 'A4', a3: 'A3', a2: 'A2', xl: 'A2' };
+					out[ pos ] = { size: nm[ sizeClass( rk[ 0 ] ) ], w: inch( rk[ 0 ].w ), h: inch( rk[ 0 ].h ), size2: nm[ sizeClass( rk[ 1 ] ) ], w2: inch( rk[ 1 ].w ), h2: inch( rk[ 1 ].h ) };
+				}
 			} );
 			return out;
 		},
 		// The other way round: a print size picked in the form (Logo / A6 / A5 / A4 / A3 / A2) resizes that side's design
 		// to the biggest it can be inside that size (proportions kept, top edge and centre kept), within the print area.
 		// Returns false when there is nothing on that side.
-		fitSize: function ( pos, key, after ) {
+		fitSize: function ( pos, key, after, piece ) {
 			var want = { LOGO: 'logo', POCKET: 'logo', A6: 'a6', A5: 'a5', A4: 'a4', A3: 'a3', A2: 'a2' }[ String( key || '' ).toUpperCase() ];
-			var b = bbox( pos ); if ( ! want || ! b || b.w < 0.01 || b.h < 0.01 ) { return false; }
+			// two separate designs on the side: only one of them (0 = the main, bigger one; 1 = the second) takes the size
+			var rk = ranked( pos ), only = rk.length === 2 && ( pos === 'front' || pos === 'back' ) ? rk[ piece === 1 ? 1 : 0 ] : null;
+			var b = only || bbox( pos ); if ( ! want || ! b || b.w < 0.01 || b.h < 0.01 ) { return false; }
 			var z = zone( pos ), rank = CLASSES.indexOf( want );
 			// the biggest scale at which the design still counts as that size (same rule as above), within the print area
 			var ok = function ( k ) { return CLASSES.indexOf( sizeClass( { w: b.w * k, h: b.h * k } ) ) <= rank && b.w * k <= z.wi - 0.2 && b.h * k <= z.hi - 0.2; };
@@ -1439,7 +1452,7 @@
 			var k = lo * 0.995;
 			var cx = ( b.x0 + b.x1 ) / 2, top = b.y0, tg = [];
 			state.layers.forEach( function ( l ) {
-				if ( l.pos !== pos ) { return; }
+				if ( l.pos !== pos || ( only && only.ids.indexOf( l.id ) < 0 ) ) { return; }
 				tg.push( { l: l, w: l.w * k, dx: cx + ( l.dx - cx ) * k, dy: top + ( l.dy - top ) * k } );
 			} );
 			if ( state.view !== pos && POS.indexOf( pos ) >= 0 ) { state.view = pos; update(); }
@@ -1448,18 +1461,21 @@
 		},
 		// Custom size: the side's design is made this wide (inches; height follows its shape, top edge and centre kept),
 		// at most the print area. after(widthSet, capped). Returns false when there is nothing on that side.
-		setWidth: function ( pos, w, after ) {
-			var b = bbox( pos ); if ( ! b || b.w < 0.01 || ! ( w > 0 ) ) { return false; }
+		setWidth: function ( pos, w, after, piece ) {
+			var rk = ranked( pos ), only = rk.length === 2 && ( pos === 'front' || pos === 'back' ) && piece !== undefined ? rk[ piece === 1 ? 1 : 0 ] : null;
+			var b = only || bbox( pos ); if ( ! b || b.w < 0.01 || ! ( w > 0 ) ) { return false; }
 			var z = zone( pos ), k = w / b.w, kmax = Math.min( ( z.wi - 0.2 ) / b.w, ( z.hi - 0.2 ) / b.h ), capped = k > kmax;
 			if ( capped ) { k = kmax; }
 			var cx = ( b.x0 + b.x1 ) / 2, top = b.y0, tg = [];
 			state.layers.forEach( function ( l ) {
-				if ( l.pos !== pos ) { return; }
+				if ( l.pos !== pos || ( only && only.ids.indexOf( l.id ) < 0 ) ) { return; }
 				tg.push( { l: l, w: l.w * k, dx: cx + ( l.dx - cx ) * k, dy: top + ( l.dy - top ) * k } );
 			} );
 			springTo( tg, function () { commit(); if ( after ) { after( b.w * k, capped ); } } );
 			return true;
 		},
+		// The separate designs of a side, biggest first (at most 2): [{ w, h }] in inches — for the custom size box.
+		pieceSizes: function ( pos ) { return ranked( pos ).map( function ( pc ) { return { w: pc.w, h: pc.h }; } ); },
 		// The size name a design of w × h inches counts as (Pocket, A6 … A2).
 		sizeName: function ( w, h ) { return DTF_NAME[ sizeClass( { w: w, h: h } ) ]; },
 		// The biggest print size that fits a place on this T-shirt (a sleeve is small: A6, or A5 on a long sleeve).

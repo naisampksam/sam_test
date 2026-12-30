@@ -78,7 +78,7 @@ const IMG = __dirname + '/shots/partner-mock.png';
   const firstProduct = await t.locator('#pdTshirt option').nth(1).getAttribute('value');
   await t.selectOption('#pdTshirt', firstProduct); await t.locator('#pdColors .pt-sw').first().click();
   const firstColour = await t.locator('#pdColors .pt-sw input').first().getAttribute('value');
-  await t.click('.pt-mk-mode label:has-text("Upload photos")');
+  await t.click('[data-mk="upload"]');
   await t.fill('[name=name]', 'Kanye Test'); await t.setInputFiles('[name="photos[]"]', IMG); await t.fill('[name=note]', 'Front A3');
   await Promise.all([t.waitForNavigation(), t.click('#newDesign button.pt-btn.filled')]); // waits for the photo still uploading
   const did = sql("SELECT d.id FROM designs d JOIN design_customers dc ON dc.design_id = d.id WHERE dc.customer_code = 'PTEST1' AND d.name = 'Kanye Test' AND d.active = 1");

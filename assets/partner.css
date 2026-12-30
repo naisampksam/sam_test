@@ -1258,3 +1258,10 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-moreopts summary { cursor: pointer; font-weight: 600; }
 .pt-moreopts summary small { display: block; font-weight: 400; color: var(--text-2); }
 @media (max-width: 520px) { .pt-tees { grid-template-columns: repeat(2, 1fr); gap: 8px; } .pt-tee { padding: 6px 6px 8px; } .pt-tee b { font-size: .86rem; } }
+/* create product: link buttons, custom size row */
+.pt-linkbtn { border: 0; background: none; padding: 6px 0; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.pt-custom { margin: 4px 0 10px; }
+.pt-custom-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.pt-custom-row label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.pt-custom-row input { width: 84px; }
+.pt-custom-row select { max-width: 100%; }

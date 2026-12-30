@@ -532,7 +532,8 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     if ($terr) {
         $errors[] = $terr;
     }
-    [$usual] = partner_print_clean(['pf' => $in['pf'] ?? '', 'pb' => $in['pb'] ?? '', 'sd' => $in['sd'] ?? '', 'sm' => $in['sm'] ?? '', 'ssz' => $in['ssz'] ?? '', 'ssz2' => $in['ssz2'] ?? ''], '');
+    [$usual] = partner_print_clean(['pf' => $in['pf'] ?? '', 'pb' => $in['pb'] ?? '', 'sd' => $in['sd'] ?? '', 'sm' => $in['sm'] ?? '', 'ssz' => $in['ssz'] ?? '', 'ssz2' => $in['ssz2'] ?? '',
+        'pf2' => $in['pf2'] ?? '', 'pb2' => $in['pb2'] ?? ''], '');
     $neckOn = !empty($in['neck_on']) ? 1 : 0;
     $link = partner_print_link((string)($in['print_link'] ?? ''));
     if ($link === null) {
@@ -675,6 +676,11 @@ function partner_print_clean(array $x, string $what): array
     // both sleeves can have their own size: ssz = left sleeve, ssz2 = right sleeve ('' = the same as the left)
     $s2 = trim((string)($x['ssz2'] ?? ''));
     $v['ssz2'] = $v['sd'] === 'B' && in_array($s2, $ok, true) && $s2 !== $v['ssz'] ? $s2 : '';
+    // a second, separate design on the front / back (e.g. a chest logo and a big print): priced as its own size
+    foreach (['pf2' => 'pf', 'pb2' => 'pb'] as $k2 => $k) {
+        $s = trim((string)($x[$k2] ?? ''));
+        $v[$k2] = in_array($v[$k], $ok, true) && in_array($s, $ok, true) ? $s : '';
+    }
     return [$v, $e];
 }
 
@@ -709,6 +715,11 @@ function partner_item_print_fields(array $it, ?array $design = null): array
         }
     }
     $spec = [];
+    foreach (['front_print' => ['pf', 'pf2'], 'back_print' => ['pb', 'pb2']] as $k => [$f, $f2]) { // a second design on that side
+        if (($it[$f2] ?? '') !== '' && ($it[$f] ?? 'none') !== 'none') {
+            $spec[$k] = ['m' => 'dtf', 'n' => 1, 'st' => 0, 'pr' => null, 'dg' => null, 'sd' => '', 'sz2' => partner_size_full((string)$it[$f2])];
+        }
+    }
     if (($it['sd'] ?? '') !== '') {
         $row['sleeve_print'] = trim((string)($design['sleeve_print'] ?? '')) !== '' ? (string)$design['sleeve_print'] : (string)($it['design'] ?? '');
         $spec['sleeve_print'] = ['m' => $it['sm'] ?: 'dtf', 'n' => $it['sd'] === 'B' ? 2 : 1, 'st' => 0, 'pr' => null, 'dg' => null, 'sd' => $it['sd'],
@@ -735,7 +746,8 @@ function partner_print_text(array $it): string
     if (($it['pf'] ?? '') === 'none' && ($it['pb'] ?? '') === 'none' && ($it['sd'] ?? '') === '') {
         return 'Plain T-shirt (no print)';
     }
-    $t = 'Front ' . $lab((string)$it['pf']) . ' · Back ' . $lab((string)$it['pb']);
+    $t = 'Front ' . $lab((string)$it['pf']) . (($it['pf2'] ?? '') !== '' ? ' + ' . $lab((string)$it['pf2']) : '')
+        . ' · Back ' . $lab((string)$it['pb']) . (($it['pb2'] ?? '') !== '' ? ' + ' . $lab((string)$it['pb2']) : '');
     if (($it['sd'] ?? '') !== '') {
         $t .= ' · ' . (($it['ssz2'] ?? '') !== '' && $it['sd'] === 'B' ? 'Left sleeve ' . $lab((string)$it['ssz']) . ' · Right sleeve ' . $lab((string)$it['ssz2'])
             : SLEEVE_SIDES[$it['sd']] . ' ' . ($it['sm'] === 'emb' ? 'embroidery' : $lab((string)$it['ssz'])));
@@ -875,6 +887,8 @@ function partner_usual_extra(array $x, array $usual): array
     $x['sleeve_side'] = $usual['sd'] ?? '';
     $x['sleeve_method'] = $usual['sm'] !== '' ? $usual['sm'] : 'dtf';
     $x['sleeve_size2'] = ($usual['sd'] ?? '') === 'B' ? (string)($usual['ssz2'] ?? '') : ''; // the right sleeve's own size
+    $x['front_size2'] = (string)($usual['pf2'] ?? ''); // a second design on the front / back, its own size
+    $x['back_size2'] = (string)($usual['pb2'] ?? '');
     $x['print_none'] = array_keys(array_filter(['front' => ($usual['pf'] ?? '') === 'none', 'back' => ($usual['pb'] ?? '') === 'none']));
     return $x;
 }
@@ -920,7 +934,8 @@ function partner_design_usual(array $d): array
     $sd = isset(SLEEVE_SIDES[$x['sleeve_side'] ?? '']) ? (string)$x['sleeve_side'] : '';
     return ['pf' => $pf !== '' ? $pf : (in_array('front', $none, true) ? 'none' : ''), 'pb' => $pb !== '' ? $pb : (in_array('back', $none, true) ? 'none' : ''),
         'sd' => $sd, 'sm' => $sd !== '' ? (in_array($x['sleeve_method'] ?? '', SLEEVE_METHODS, true) ? $x['sleeve_method'] : 'dtf') : '',
-        'ssz' => $sd !== '' ? partner_size_key((string)($d['sleeve_size'] ?? '')) : '', 'ssz2' => $sd === 'B' ? (string)($x['sleeve_size2'] ?? '') : ''];
+        'ssz' => $sd !== '' ? partner_size_key((string)($d['sleeve_size'] ?? '')) : '', 'ssz2' => $sd === 'B' ? (string)($x['sleeve_size2'] ?? '') : '',
+        'pf2' => $pf !== '' ? (string)($x['front_size2'] ?? '') : '', 'pb2' => $pb !== '' ? (string)($x['back_size2'] ?? '') : ''];
 }
 
 /**
@@ -1143,7 +1158,7 @@ function partner_order_clean(array $p, array $in): array
             foreach ((array)($ln['qty'] ?? []) as $sz => $n) {
                 if ((int)$n > 0) {
                     $rawItems[] = ['design_id' => $ln['design_id'] ?? 0, 'gsm' => $lg, 'product' => $lp, 'color' => $ln['color'] ?? '', 'size' => (string)$sz, 'qty' => (int)$n,
-                        'src' => (string)($ln['src'] ?? 'new'), 'line' => $li + 1] + array_intersect_key($ln, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz', 'ssz2']));
+                        'src' => (string)($ln['src'] ?? 'new'), 'line' => $li + 1] + array_intersect_key($ln, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz', 'ssz2', 'pf2', 'pb2']));
                     $any = true;
                 }
             }
@@ -1305,10 +1320,11 @@ function partner_lines(array $items): array
 {
     $lines = [];
     foreach ($items as $it) {
-        $pk = implode('/', [$it['pf'] ?? '', $it['pb'] ?? '', $it['sd'] ?? '', $it['sm'] ?? '', $it['ssz'] ?? '', $it['ssz2'] ?? '']);
+        $pk = implode('/', [$it['pf'] ?? '', $it['pb'] ?? '', $it['sd'] ?? '', $it['sm'] ?? '', $it['ssz'] ?? '', $it['ssz2'] ?? '', $it['pf2'] ?? '', $it['pb2'] ?? '']);
         $k = (int)$it['design_id'] . '|' . $it['gsm'] . '|' . $it['product'] . '|' . $it['color'] . '|' . ($it['src'] ?? 'new') . '|' . $pk;
         $lines[$k] ??= ['design_id' => (int)$it['design_id'], 'tshirt' => $it['gsm'] . '|' . $it['product'], 'color' => $it['color'], 'qty' => [], 'src' => $it['src'] ?? 'new',
-            'pf' => $it['pf'] ?? '', 'pb' => $it['pb'] ?? '', 'sd' => $it['sd'] ?? '', 'sm' => $it['sm'] ?? '', 'ssz' => $it['ssz'] ?? '', 'ssz2' => $it['ssz2'] ?? ''];
+            'pf' => $it['pf'] ?? '', 'pb' => $it['pb'] ?? '', 'sd' => $it['sd'] ?? '', 'sm' => $it['sm'] ?? '', 'ssz' => $it['ssz'] ?? '', 'ssz2' => $it['ssz2'] ?? '',
+            'pf2' => $it['pf2'] ?? '', 'pb2' => $it['pb2'] ?? ''];
         $lines[$k]['qty'][$it['size']] = ($lines[$k]['qty'][$it['size']] ?? 0) + (int)$it['qty'];
     }
     return array_values($lines);

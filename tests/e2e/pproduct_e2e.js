@@ -25,7 +25,7 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
 
   // 1. new product: T-shirt and colour are needed
   await t.goto(U + 'partner/designs.php?new=1');
-  ok(await t.locator('#pdMake').isVisible() && await t.locator('#ptDrop').isHidden(), '“Make it here” is the default; upload is the other choice');
+  ok(await t.locator('#pdMake').isVisible() && await t.locator('#ptDrop').isHidden(), 'the designer is the default; “I already have mock-up photos” is a small link');
   await t.selectOption('#pdTshirt', tsh);
   ok(await t.locator('#pdColors .pt-sw').count() > 1, 'T-shirt chosen → its colours');
   await t.locator(`#pdColors .pt-sw:has(input[value="${c1}"])`).click();
@@ -40,12 +40,12 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   ok(await t.locator('[data-editor]').isVisible() && await t.locator('[data-count="front"]').innerText() === '1', 'art placed on the front, Adjust panel open');
   await t.waitForTimeout(900);
   ok(await t.inputValue('#newDesign [data-pf]') === 'A4' && await t.evaluate(() => window.ptStudio.printSizes().front.size) === 'A4', 'a new design starts at A4 on the front');
-  ok(await t.locator('.ds-sel [data-h="scale"]').count() === 0 && await t.locator('[data-size-btns] button.is-active').innerText() === 'A4', 'no drag-to-resize handles; the size is picked (A4 shown)');
+  ok(await t.locator('.ds-sel [data-h="scale"]').count() === 0 && !(await t.locator('[data-size-wrap]').isVisible()), 'no drag-to-resize handles; no size buttons in the designer (sizes are picked in step 1 only)');
   await t.locator('[data-presets] button:has-text("Left chest")').click(); await t.waitForTimeout(900);
   const w = await t.evaluate(() => window.ptStudio.state.layers[0].w);
   ok(w > 0 && w < 4 && await t.inputValue('#newDesign [data-pf]') === 'Logo', 'place “Left chest” sets the Pocket size: ' + w.toFixed(1) + ' in');
-  await t.locator('[data-size-btns] button:has-text("A2")').click(); await t.waitForTimeout(900);
-  ok(await t.inputValue('#newDesign [data-pf]') === 'A2' && await t.evaluate(() => window.ptStudio.printSizes().front.size) === 'A2', 'A2 picked on the mock-up → the box and the design are A2');
+  await t.selectOption('#newDesign [data-pf]', 'A2'); await t.waitForTimeout(900);
+  ok(await t.inputValue('#newDesign [data-pf]') === 'A2' && await t.evaluate(() => window.ptStudio.printSizes().front.size) === 'A2', 'A2 picked in the Front print box → the design is A2');
   // the other way round: picking a print size resizes the design on the mock-up
   for (const sz of ['A6', 'A4', 'A5']) {
     await t.selectOption('#newDesign [data-pf]', sz); await t.waitForTimeout(900);
@@ -61,12 +61,12 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   ok(/^A5 /.test(thin[5]) && /^A4 /.test(thin[7]) && /^A3 /.test(thin[10]) && /^A2 /.test(thin[13]), 'size by width: ~4.6 in → A5, ~6.4 → A4, ~9.2 → A3, ~11.9 → A2 — ' + JSON.stringify(thin));
   ok(await t.evaluate(() => window.ptStudio.sizeName(5, 10)) === 'A4', 'a tall narrow design (5 × 10 in) moves up: A4, not A5');
   // custom size: type the width, the height follows, the design takes it, the price size follows
-  await t.click('[data-view="back"]'); await t.waitForTimeout(400);
-  await t.click('[data-custom-open]');
-  await t.fill('[data-custom-w]', '7');
-  const hint = await t.locator('[data-custom-h]').innerText();
-  ok(/in high · priced as A4/.test(hint), 'custom width 7 in: the height fills in, “priced as A4” — ' + hint);
-  await t.click('[data-custom-apply]'); await t.waitForTimeout(1200);
+  await t.click('[data-cz-open]');
+  await t.selectOption('[data-cz-side]', 'back|0');
+  await t.fill('[data-cz-w]', '7');
+  const hint = await t.locator('[data-cz-h]').innerText();
+  ok(/in high · priced as A4/.test(hint), 'custom size next to the size boxes: width 7 in → the height fills in, “priced as A4” — ' + hint);
+  await t.click('[data-cz-set]'); await t.waitForTimeout(1200);
   const bk = await t.evaluate(() => window.ptStudio.printSizes().back);
   ok(Math.abs(parseFloat(bk.w) - 7) < 0.15 && bk.size === 'A4' && await t.inputValue('#newDesign [data-pb]') === 'A4', 'custom width applied: back design 7 in wide → A4 in the print size — ' + JSON.stringify(bk));
   // colour change in the form changes the studio's T-shirt
@@ -91,7 +91,7 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   ok(await t.locator('.pt-mk-old').count() === 2, 'saved pictures shown, each can be removed');
   await t.locator(`#pdColors .pt-sw:has(input[value="${c2}"])`).click();
   await t.locator('.pt-mk-old').nth(1).click();
-  await t.click('.pt-mk-mode label:has-text("Upload photos")'); await t.setInputFiles('[name="photos[]"]', PHOTO);
+  await t.click('[data-mk="upload"]'); await t.setInputFiles('[name="photos[]"]', PHOTO);
   await t.fill('[name=name]', 'Made Tee 2');
   await Promise.all([t.waitForNavigation(), t.click('#newDesign button.pt-btn.filled')]); // waits for the photo still uploading
   ok(sql(`SELECT CONCAT_WS('|', name, color) FROM designs WHERE id = ${did}`) === `Made Tee 2|${c2}`, 'edit saved: new name and colour');
@@ -149,7 +149,7 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   await t.goto(U + 'partner/designs.php?new=1');
   await t.selectOption('#pdTshirt', { index: 2 });
   ok(await t.locator('#pdColors input:checked').count() === 1 && await t.locator('[data-studio]').isVisible(), 'T-shirt chosen → a colour is chosen and the designer shows');
-  await t.click('.pt-mk-mode label:has-text("Upload photos")'); await t.click('.pt-mk-mode label:has-text("Make it here")');
+  await t.click('[data-mk="upload"]'); await t.click('[data-mk="make"]');
   ok(await t.locator('[data-studio]').isVisible(), 'Upload photos → Make it here: the designer is back');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close();

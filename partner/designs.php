@@ -128,25 +128,26 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <div class="pt-optsed" data-optsed data-cat="<?= h(json_encode($cat, JSON_UNESCAPED_UNICODE)) ?>" data-main-select="#pdTshirt" data-main-colour="[name=color]"
       data-sel="<?= h(json_encode(['colours' => $_POST ? (array)($_POST['colours'] ?? []) : (array)($edOpts['colours'] ?? []), 'more' => $_POST ? array_values((array)($_POST['more'] ?? [])) : (array)($edOpts['options_more'] ?? [])], JSON_UNESCAPED_UNICODE)) ?>"></div>
     </details>
-    <div class="pt-sub2">Usual print <small>— filled in on new orders; you can change it on each order</small></div>
-    <?php $uNow = $_POST ? array_intersect_key($_POST, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz', 'ssz2'])) : ($ed ? partner_design_usual($ed) : []); ?>
+    <div class="pt-sub2">Print size <small>— your design on the mock-up takes this size; filled in on new orders</small></div>
+    <?php $uNow = $_POST ? array_intersect_key($_POST, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz', 'ssz2', 'pf2', 'pb2'])) : ($ed ? partner_design_usual($ed) : []); ?>
     <?= partner_print_pickers('', $uNow) ?>
     <label class="pt-switch pt-neckopt"><span>Neck label with my brand<small>Free with an A4 / A3 / A2 print</small></span><input type="checkbox" name="neck_on" value="1" role="switch" id="pdNeck" <?= ($_POST ? !empty($_POST['neck_on']) : !empty($ed['neck_label_on'])) ? 'checked' : '' ?>><i></i></label>
-    <p class="pt-hint">Pick the print size (Pocket, A6, A5, A4, A3, A2) — here or on the mock-up — and your design takes that size. A design on a sleeve sets the sleeve print by itself.</p>
+    <p class="pt-hint">Pocket, A6, A5, A4, A3 or A2 — the size goes by the design’s width. Two separate designs on one side (e.g. a chest logo and a big print)? Each gets its own size box. A design on a sleeve sets the sleeve print by itself.</p>
     <div class="pt-price" id="pdPrice" data-t="<?= h(json_encode($ptab)) ?>" hidden></div>
   </section>
 
   </div><div class="pt-pf-mock">
   <h2 class="pt-h2" id="pdStep2"><span class="pt-stepn2">2</span> Add your design</h2>
-  <div class="pt-seg pt-mk-mode" role="radiogroup" aria-label="Mock-up">
+  <div class="pt-seg pt-mk-mode pt-vh" role="radiogroup" aria-label="Mock-up">
     <label><input type="radio" name="mk_mode" value="make" checked><span>Make it here</span></label>
     <label><input type="radio" name="mk_mode" value="upload"><span>Upload photos</span></label>
   </div>
   <div id="pdMake">
     <p class="pt-hint" id="pdPick">Pick a T-shirt and a colour in step 1 — the designer opens here to add your design or text.</p>
     <?php require __DIR__ . '/../inc/partner_studio_markup.php'; ?>
-    <p class="pt-hint">Only the finished mock-up is saved (small, to keep space). Send the print file by Google Drive link below.</p>
+    <button type="button" class="pt-linkbtn" data-mk="upload">📷 I already have mock-up photos</button>
   </div>
+  <button type="button" class="pt-linkbtn" data-mk="make" hidden>← Make it here instead</button>
   <label class="pt-drop" id="ptDrop" hidden>
     <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple data-up="<?= h(base_url('partner/upload_temp.php')) ?>" data-up-kind="photo" data-up-name="tmp_photo[]" data-up-list="#pdUps" data-up-max="8">
     <span class="pt-drop-empty"><span class="pt-empty-ico">🖼</span><b>Add mock-up photos</b><small>Front and back · JPG, PNG or WEBP · up to 8 · made small on your phone and sent at once</small></span>
@@ -184,7 +185,8 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     var ts = T.tshirt[sel.value]; box.hidden = !ts; if (!ts) return;
     var pf = g('pf'), pb = g('pb'), sd = g('sd'), sm = g('sm'), ssz = g('ssz'), ssz2 = g('ssz2'), neck = document.getElementById('pdNeck').checked;
     var s1 = 0, s10 = 0, big = false, emb = false, unset = !pf || !pb;
-    [pf, pb].forEach(function (z) { if (z && z !== 'none' && T.print[z]) { s1 += T.print[z][0]; s10 += T.print[z][1]; if (['A4', 'A3', 'A2'].indexOf(z.toUpperCase()) >= 0) big = true; } });
+    // a second design on the front / back is priced by its own size
+    [pf && pf !== 'none' ? g('pf2') : '', pb && pb !== 'none' ? g('pb2') : '', pf, pb].forEach(function (z) { if (z && z !== 'none' && T.print[z]) { s1 += T.print[z][0]; s10 += T.print[z][1]; if (['A4', 'A3', 'A2'].indexOf(z.toUpperCase()) >= 0) big = true; } });
     if (sd) { var n = sd === 'B' ? 2 : 1; if (sm === 'emb') emb = true; else if (ssz && T.print[ssz]) {
       var r2 = sd === 'B' && ssz2 && T.print[ssz2] ? T.print[ssz2] : null; // both sleeves, right one its own size
       s1 += r2 ? T.print[ssz][0] + r2[0] : T.print[ssz][0] * n; s10 += r2 ? T.print[ssz][1] + r2[1] : T.print[ssz][1] * n; } else unset = true; }
@@ -211,7 +213,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
       + (emb ? '<span class="pt-hint">Sleeve embroidery: Looma adds its price (by stitches).</span>' : '')
       + (unset ? '<span class="pt-hint">Pick the print sizes for the exact price.</span>' : '') + '</div>';
   }
-  f.addEventListener('change', function (e) { if (e.target.matches('#pdTshirt, [data-pf], [data-pb], [data-sd], [data-sm], [data-ssz], [data-ssz2], #pdNeck')) show(); }); show();
+  f.addEventListener('change', function (e) { if (e.target.matches('#pdTshirt, [data-pf], [data-pb], [data-pf2], [data-pb2], [data-sd], [data-sm], [data-ssz], [data-ssz2], #pdNeck')) show(); }); show();
 })();
 </script>
 <?php if ($ed): ?>

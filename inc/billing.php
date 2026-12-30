@@ -645,9 +645,15 @@ function print_charge(array $it, float $pieces): array
         }
         $place = str_replace(' print', '', $label);
         $short = trim(strtok($size . ' ', '('));
-        $big = $big || ($k !== 'sleeve_print' && $sp['m'] === 'dtf' && in_array(strtoupper($short), ['A2', 'A3', 'A4'], true)); // free neck label from A4 up (not a sleeve)
+        $short2 = $k !== 'sleeve_print' ? trim((string)strtok(($sp['sz2'] ?? '') . ' ', '(')) : '';
+        $big = $big || ($k !== 'sleeve_print' && $sp['m'] === 'dtf' && (in_array(strtoupper($short), ['A2', 'A3', 'A4'], true) || in_array(strtoupper($short2), ['A2', 'A3', 'A4'], true))); // free neck label from A4 up (not a sleeve)
         if ($sp['pr'] !== null) {
             $p = $sp['pr']; // price typed for this print
+        } elseif ($sp['m'] === 'dtf' && $short2 !== '') {
+            // front / back with a second, separate design: each design priced by its own size
+            $pl = $size !== '' ? print_price($size, $pieces) : null;
+            $pr2 = print_price($sp['sz2'], $pieces);
+            $p = $pl !== null && $pr2 !== null ? $pl + $pr2 : null;
         } elseif ($sp['m'] === 'dtf' && ($sp['sz2'] ?? '') !== '') {
             // both sleeves, two sizes: left (the sleeve size) + right — one price for the pair
             $pl = $size !== '' ? print_price($size, $pieces) : null;
@@ -665,8 +671,9 @@ function print_charge(array $it, float $pieces): array
             $parts[] = $place . ' ' . ($sp['sd'] !== '' ? '(' . ['L' => 'left', 'R' => 'right', 'B' => 'both'][$sp['sd']] . ') ' : $times) . 'embroidery' . ($sp['st'] ? ' ' . number_format($sp['st']) . ' st' : '');
             $digit += (float)$sp['dg'];
         } else {
-            $parts[] = ($sp['sz2'] ?? '') !== '' ? $place . ' (left ' . $short . ', right ' . trim((string)strtok($sp['sz2'] . ' ', '(')) . ') DTF'
-                : $place . ' ' . ($sp['sd'] !== '' ? '(' . ['L' => 'left', 'R' => 'right', 'B' => 'both'][$sp['sd']] . ') ' : $times) . trim(($short !== '' ? $short . ' ' : '') . ($sp['m'] === 'dtf' ? 'DTF' : PRINT_METHODS[$sp['m']]));
+            $parts[] = $short2 !== '' ? $place . ' ' . $short . ' + ' . $short2 . ' DTF'
+                : (($sp['sz2'] ?? '') !== '' ? $place . ' (left ' . $short . ', right ' . trim((string)strtok($sp['sz2'] . ' ', '(')) . ') DTF'
+                : $place . ' ' . ($sp['sd'] !== '' ? '(' . ['L' => 'left', 'R' => 'right', 'B' => 'both'][$sp['sd']] . ') ' : $times) . trim(($short !== '' ? $short . ' ' : '') . ($sp['m'] === 'dtf' ? 'DTF' : PRINT_METHODS[$sp['m']])));
         }
         if ($p === null) {
             $missing = true;

@@ -89,7 +89,7 @@ const info = f => JSON.parse(execSync(`php -r 'require "${ROOT}/inc/bootstrap.ph
   await t.goto(U + 'partner/designs.php?new=1');
   const tsh = await t.locator('#pdTshirt option').nth(1).getAttribute('value');
   await t.selectOption('#pdTshirt', tsh); await t.locator('#pdColors .pt-sw').first().click();
-  await t.click('.pt-mk-mode label:has-text("Upload photos")');
+  await t.click('[data-mk="upload"]');
   await t.setInputFiles('[name="photos[]"]', PHOTO);
   await t.waitForSelector('#pdUps .pt-up.done', { timeout: 20000 });
   sql("UPDATE designs SET active = 0 WHERE name = 'Fast Photo Tee'");
