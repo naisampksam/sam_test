@@ -93,36 +93,57 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   <?php if ($errors): ?><div class="pt-note err" role="alert"><?= implode('<br>', array_map('h', $errors)) ?></div><?php endif; ?>
 
   <div class="pt-pform"><div class="pt-pf-ts">
-  <h2 class="pt-h2">T-shirt</h2>
+  <?php
+  // Step 1: the T-shirts as picture cards (photo, name, GSM, T-shirt price), then colour circles; the select below stays
+  // for the form (and for no-JS) but is hidden behind the cards
+  $ptab = partner_price_table($p, $ed ? (int)$ed['id'] : 0);
+  $teeCards = [];
+  foreach (studio_config()['products'] as $sp) {
+      $own = array_values(array_filter($sp['colours'], fn($c) => !str_contains($c['front'], '#tint')));
+      $teeCards[$sp['id']] = ['img' => ($own[0] ?? $sp['colours'][0])['front'], 'n' => count($sp['colours'])];
+  }
+  ?>
+  <h2 class="pt-h2"><span class="pt-stepn2">1</span> Choose your T-shirt</h2>
   <section class="pt-card pt-line pt-prod-ts">
-    <label class="pt-pick"><span>T-shirt</span><select name="tshirt" id="pdTshirt" required>
+    <div class="pt-tees" id="pdTees" role="radiogroup" aria-label="T-shirt">
+      <?php foreach ($cat as $g): foreach ($g['products'] as $pr): $k = $g['gsm'] . '|' . $pr['name']; $tc = $teeCards[$k] ?? null; $tp = $ptab['tshirt'][$k][0] ?? 0; ?>
+        <button type="button" class="pt-tee<?= $v['tshirt'] === $k ? ' on' : '' ?>" data-tee="<?= h($k) ?>" role="radio" aria-checked="<?= $v['tshirt'] === $k ? 'true' : 'false' ?>">
+          <span class="pt-tee-img"><?php if ($tc): ?><img src="<?= h(preg_replace('/#.*$/', '', $tc['img'])) ?>" alt="" loading="lazy"><?php else: ?>👕<?php endif; ?></span>
+          <b><?= h($pr['name']) ?></b><small><?= h($g['gsm']) ?> · <?= count($pr['colors']) ?> colour<?= count($pr['colors']) === 1 ? '' : 's' ?></small>
+          <?php if ($tp > 0): ?><em>T-shirt ₹<?= h(number_format($tp)) ?></em><?php endif; ?>
+        </button>
+      <?php endforeach; endforeach; ?>
+    </div>
+    <label class="pt-pick pt-vh"><span>T-shirt</span><select name="tshirt" id="pdTshirt" required tabindex="-1">
       <option value="">Choose…</option>
       <?php foreach ($cat as $g): foreach ($g['products'] as $pr): $k = $g['gsm'] . '|' . $pr['name']; ?>
         <option value="<?= h($k) ?>" <?= $v['tshirt'] === $k ? 'selected' : '' ?>><?= h($pr['name'] . ' · ' . $g['gsm']) ?></option>
       <?php endforeach; endforeach; ?>
     </select></label>
-    <div class="pt-sub2">Colour</div>
+    <div class="pt-sub2" id="pdColHead">Colour <small>— tap one; your design goes on it next</small></div>
     <div class="pt-sws" role="radiogroup" id="pdColors" data-color="<?= h($v['color']) ?>"><p class="pt-hint">Choose the T-shirt to see its colours.</p></div>
     <p class="pt-hint" id="pdSizes" hidden></p>
     <?php $edOpts = $ed ? design_extra($ed) : []; ?>
+    <details class="pt-more pt-moreopts"><summary>More options <small>— other T-shirts &amp; colours this product comes in</small></summary>
     <div class="pt-optsed" data-optsed data-cat="<?= h(json_encode($cat, JSON_UNESCAPED_UNICODE)) ?>" data-main-select="#pdTshirt" data-main-colour="[name=color]"
       data-sel="<?= h(json_encode(['colours' => $_POST ? (array)($_POST['colours'] ?? []) : (array)($edOpts['colours'] ?? []), 'more' => $_POST ? array_values((array)($_POST['more'] ?? [])) : (array)($edOpts['options_more'] ?? [])], JSON_UNESCAPED_UNICODE)) ?>"></div>
+    </details>
     <div class="pt-sub2">Usual print <small>— filled in on new orders; you can change it on each order</small></div>
     <?php $uNow = $_POST ? array_intersect_key($_POST, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz', 'ssz2'])) : ($ed ? partner_design_usual($ed) : []); ?>
     <?= partner_print_pickers('', $uNow) ?>
     <label class="pt-switch pt-neckopt"><span>Neck label with my brand<small>Free with an A4 / A3 / A2 print</small></span><input type="checkbox" name="neck_on" value="1" role="switch" id="pdNeck" <?= ($_POST ? !empty($_POST['neck_on']) : !empty($ed['neck_label_on'])) ? 'checked' : '' ?>><i></i></label>
     <p class="pt-hint">Pick the print size (Pocket, A6, A5, A4, A3, A2) — here or on the mock-up — and your design takes that size. A design on a sleeve sets the sleeve print by itself.</p>
-    <div class="pt-price" id="pdPrice" data-t="<?= h(json_encode(partner_price_table($p, $ed ? (int)$ed['id'] : 0))) ?>" hidden></div>
+    <div class="pt-price" id="pdPrice" data-t="<?= h(json_encode($ptab)) ?>" hidden></div>
   </section>
 
   </div><div class="pt-pf-mock">
-  <h2 class="pt-h2">Mock-up</h2>
+  <h2 class="pt-h2" id="pdStep2"><span class="pt-stepn2">2</span> Add your design</h2>
   <div class="pt-seg pt-mk-mode" role="radiogroup" aria-label="Mock-up">
     <label><input type="radio" name="mk_mode" value="make" checked><span>Make it here</span></label>
     <label><input type="radio" name="mk_mode" value="upload"><span>Upload photos</span></label>
   </div>
   <div id="pdMake">
-    <p class="pt-hint" id="pdPick">Choose the T-shirt and tap a colour (under “T-shirt”) — the designer opens here to add your design or text.</p>
+    <p class="pt-hint" id="pdPick">Pick a T-shirt and a colour in step 1 — the designer opens here to add your design or text.</p>
     <?php require __DIR__ . '/../inc/partner_studio_markup.php'; ?>
     <p class="pt-hint">Only the finished mock-up is saved (small, to keep space). Send the print file by Google Drive link below.</p>
   </div>
@@ -143,7 +164,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   <?php endif; ?>
   <div id="pdMade"></div>
   </div><div class="pt-pf-det">
-  <h2 class="pt-h2">Details</h2>
+  <h2 class="pt-h2"><span class="pt-stepn2">3</span> Name &amp; save</h2>
   <section class="pt-card pt-fields">
     <label><span>Product name</span><input name="name" required maxlength="150" value="<?= h($v['name']) ?>" placeholder="As you call it, e.g. Kanye Black Oversized"></label>
     <label><span>Print file</span><input name="print_link" type="url" inputmode="url" value="<?= h($v['print_link']) ?>" placeholder="Google Drive link (optional)"></label>

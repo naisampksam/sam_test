@@ -32,6 +32,23 @@
   }
   sel.addEventListener('change', drawColors);
   cols.addEventListener('change', function (e) { if (e.target.name === 'color') { cols.dataset.color = e.target.value; sync(); } });
+  // Step 1 picture cards: a tap picks the T-shirt (the hidden select), then the colours show; a colour tap goes on to
+  // Step 2 (the designer) on a phone
+  var tees = document.getElementById('pdTees');
+  function markTee() { if (tees) [].forEach.call(tees.querySelectorAll('[data-tee]'), function (b) { var on = b.dataset.tee === sel.value; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); }
+  if (tees) {
+    tees.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tee]'); if (!b) return;
+      sel.value = b.dataset.tee; sel.dispatchEvent(new Event('change', { bubbles: true })); markTee();
+      var head = document.getElementById('pdColHead'); if (head && window.innerWidth < 900) head.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    sel.addEventListener('change', markTee);
+    cols.addEventListener('click', function (e) {
+      if (!e.target.closest('.pt-sw') || window.innerWidth >= 900) return;
+      setTimeout(function () { var st = document.getElementById('pdStep2'); if (st) st.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+    });
+    markTee();
+  }
 
   // Print size and design go together. The size of each side is picked (Pocket … A2) — in the studio or in the
   // Front / Back / Sleeve boxes — and the design on the mock-up takes that size. When the design itself changes (more
