@@ -230,7 +230,7 @@ $looma_pre = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET['prod
 							<button type="button" role="radio" data-ship-zone="kerala"><?php esc_html_e( 'Kerala', 'looma' ); ?></button>
 							<button type="button" role="radio" data-ship-zone="india"><?php esc_html_e( 'Outside Kerala', 'looma' ); ?></button>
 						</div>
-						<p class="ds-muted"><?php esc_html_e( '₹60 in Kerala / ₹80 outside Kerala per box of 3 pieces, +₹20 for each extra piece.', 'looma' ); ?></p>
+						<p class="ds-muted"><?php esc_html_e( '₹60 in Kerala / ₹80 outside Kerala per box of 3 pieces, +₹20 for each extra piece (1–9 pcs). Bulk orders (10+ pcs): shipping by weight, confirmed with your quote.', 'looma' ); ?></p>
 					</div>
 					<dl class="ds-q-totals">
 						<div><dt data-q-per-label><?php esc_html_e( 'Per piece', 'looma' ); ?></dt><dd data-q-per>—</dd></div>

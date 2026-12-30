@@ -260,10 +260,12 @@ function looma_dtf_prices() {
 }
 
 /**
- * Default shipping: per box of up to 3 pieces, plus a charge for each extra piece.
+ * Default shipping for single orders (1–9 pcs): per box of up to 3 pieces, plus a charge for each extra piece.
+ * Bulk orders (from 'bulk' pieces) are charged by weight, so no fixed price is shown.
  */
 function looma_shipping() {
 	return array(
+		'bulk'   => 10,
 		'kerala' => 60,
 		'india'  => 80,
 		'box'    => 3,

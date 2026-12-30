@@ -180,7 +180,7 @@ $looma_videos = array_values( array_filter( $looma_videos, function ( $v ) { ret
 						<tr><td><?php esc_html_e( 'T-shirt (per piece)', 'looma' ); ?></td><td><?php printf( esc_html__( 'From %s — see each style in the shop; the exact price is shown in the app', 'looma' ), esc_html( looma_rupee( min( array_map( 'looma_from_price', looma_products() ) ) ) ) ); ?></td></tr>
 						<tr><td><?php esc_html_e( 'DTF print per piece', 'looma' ); ?><small><?php esc_html_e( '1–9 pcs / 10+ pcs', 'looma' ); ?></small></td><td>A2 ₹200 / ₹175 · A3 ₹135 / ₹100 · A4 ₹95 / ₹70 · A5 ₹60 / ₹50 · A6 ₹40 / ₹30 · <?php esc_html_e( 'Pocket', 'looma' ); ?> ₹20 / ₹10</td></tr>
 						<tr><td><?php esc_html_e( 'Neck label', 'looma' ); ?></td><td><?php esc_html_e( 'Free with an A4 / A3 / A2 print, otherwise ₹10 (1–9) / ₹5 (10+)', 'looma' ); ?></td></tr>
-						<tr><td><?php esc_html_e( 'Shipping (default)', 'looma' ); ?></td><td><?php esc_html_e( '₹60 Kerala / ₹80 outside Kerala per box of 3 pieces, +₹20 each extra piece', 'looma' ); ?></td></tr>
+						<tr><td><?php esc_html_e( 'Shipping (default)', 'looma' ); ?></td><td><?php esc_html_e( 'Single orders: ₹60 Kerala / ₹80 outside Kerala per box of 3 pieces, +₹20 each extra piece. Bulk orders: by weight', 'looma' ); ?></td></tr>
 						<tr><td><?php esc_html_e( 'Wholesale', 'looma' ); ?></td><td><?php esc_html_e( 'Lower prices from 10 pieces in one order', 'looma' ); ?></td></tr>
 						<tr><td><?php esc_html_e( 'GST', 'looma' ); ?></td><td><?php esc_html_e( '5% on T-shirts, added on the bill', 'looma' ); ?></td></tr>
 						<tr><td><?php esc_html_e( 'Joining amount', 'looma' ); ?></td><td><?php esc_html_e( '₹1,000 — goes fully into your wallet and is used for orders', 'looma' ); ?></td></tr>

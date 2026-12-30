@@ -1272,13 +1272,15 @@
 		state.items.forEach( function ( it, i ) { lines.push( { it: it, idx: i, Q: withItem( it, function () { return quote( undefined, ctx ); } ) } ); } );
 		if ( ! curEmpty() || ! state.items.length ) { lines.push( { it: null, idx: -1, Q: quote( undefined, ctx ) } ); }
 		var sub = lines.reduce( function ( t, l ) { return t + l.Q.sub; }, 0 ), gst = sub * BASE.gst / 100;
-		var ship = shipCost( ctx.total, state.ship );
-		return { lines: lines, pcs: ctx.total, sub: sub, gst: gst, ship: ship, total: sub + gst + ship };
+		var ship = shipCost( ctx.total, state.ship ), byWeight = ship === null;
+		return { lines: lines, pcs: ctx.total, sub: sub, gst: gst, ship: ship || 0, byWeight: byWeight, total: sub + gst + ( ship || 0 ) };
 	}
-	// Default shipping: per box of up to 3 pieces (Kerala / outside Kerala), plus a charge per extra piece. Not taxed.
+	// Single orders: per box of up to 3 pieces (Kerala / outside Kerala), plus a charge per extra piece. Not taxed.
+	// Bulk orders (10+ pcs) ship by weight: null = confirmed with the quote.
 	function shipCost( pcs, zone ) {
-		var S = BASE.ship || { kerala: 60, india: 80, box: 3, extra: 20 };
+		var S = BASE.ship || { bulk: 10, kerala: 60, india: 80, box: 3, extra: 20 };
 		if ( ! pcs ) { return 0; }
+		if ( pcs >= ( S.bulk || 10 ) ) { return null; }
 		return ( zone === 'kerala' ? S.kerala : S.india ) + Math.max( 0, pcs - S.box ) * S.extra;
 	}
 	function quote( qOverride, ctx ) {
@@ -1348,11 +1350,11 @@
 		$( '[data-q-sub-label]' ).textContent = ( many ? 'Order subtotal (' + products + ' product' + ( products === 1 ? '' : 's' ) + ', ' : 'Subtotal (' ) + O.pcs + ' pc' + ( O.pcs === 1 ? '' : 's' ) + ')';
 		$( '[data-q-sub]' ).textContent = rupee( O.sub );
 		$( '[data-q-gst]' ).textContent = rupee( O.gst );
-		$( '[data-q-ship]' ).textContent = rupee( O.ship );
+		$( '[data-q-ship]' ).textContent = O.byWeight ? 'By weight' : rupee( O.ship );
 		$( '[data-q-ship-label]' ).textContent = 'Shipping (' + ( state.ship === 'kerala' ? 'Kerala' : 'outside Kerala' ) + ')';
 		Array.prototype.forEach.call( document.querySelectorAll( '[data-ship-zone]' ), function ( b ) { var on = b.getAttribute( 'data-ship-zone' ) === state.ship; b.classList.toggle( 'on', on ); b.setAttribute( 'aria-checked', on ? 'true' : 'false' ); } );
 		$( '[data-q-total]' ).textContent = rupee( O.total );
-		$( '[data-m-info]' ).textContent = ( many ? products + ' products · ' : '' ) + O.pcs + ' pcs · incl. GST & shipping';
+		$( '[data-m-info]' ).textContent = ( many ? products + ' products · ' : '' ) + O.pcs + ' pcs · incl. GST' + ( O.byWeight ? ' · shipping by weight' : ' & shipping' );
 		$( '[data-m-total]' ).textContent = rupee( O.total );
 		$( '[data-send-label]' ).textContent = many ? 'Send order on WhatsApp (' + products + ' products)' : 'Send design on WhatsApp';
 		$( '[data-qty-total]' ).textContent = Q.q + ' pcs';
@@ -1641,7 +1643,10 @@
 			out.push( withItem( ln.it, function () { return itemSummary( ln.Q ); } ) );
 		} );
 		out.push( '', many ? 'ORDER TOTAL: ' + O.lines.length + ' products, ' + O.pcs + ' pcs' : 'Total: ' + O.pcs + ' pcs' );
-		out.push( 'Estimate: ' + rupee( O.sub ) + ' + GST ' + rupee( O.gst ) + ' + shipping ' + rupee( O.ship ) + ' (' + ( state.ship === 'kerala' ? 'Kerala' : 'outside Kerala' ) + ') = ' + rupee( O.total ) );
+		var zoneTxt = state.ship === 'kerala' ? 'Kerala' : 'outside Kerala';
+		out.push( O.byWeight
+			? 'Estimate: ' + rupee( O.sub ) + ' + GST ' + rupee( O.gst ) + ' = ' + rupee( O.total ) + ' + shipping by weight (' + zoneTxt + ')'
+			: 'Estimate: ' + rupee( O.sub ) + ' + GST ' + rupee( O.gst ) + ' + shipping ' + rupee( O.ship ) + ' (' + zoneTxt + ') = ' + rupee( O.total ) );
 		return out.join( '\n' );
 	}
 	function itemSummary( Q ) {

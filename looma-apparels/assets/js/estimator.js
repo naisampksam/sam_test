@@ -146,13 +146,15 @@
 		if ( B.staff && dv ) { discount = s.discountType === 'amt' ? Math.min( dv, sub ) : sub * Math.min( dv, 100 ) / 100; }
 		var SH = D.ship || { kerala: 60, india: 80, box: 3, extra: 20 };
 		var zone = state.ship === 'kerala' ? 'kerala' : 'india';
-		var ship = orderQty ? SH[ zone ] + Math.max( 0, orderQty - SH.box ) * SH.extra : 0;
+		// Single orders: box rate. Bulk orders (10+ pcs) ship by weight unless staff type an amount.
+		var byWeight = orderQty >= ( SH.bulk || 10 );
+		var ship = orderQty && ! byWeight ? SH[ zone ] + Math.max( 0, orderQty - SH.box ) * SH.extra : 0;
 		var staffShip = B.staff ? parseFloat( s.shipping ) : NaN;
-		if ( staffShip > 0 ) { ship = staffShip; }
+		if ( staffShip > 0 ) { ship = staffShip; byWeight = false; }
 		var taxable = sub - discount;
 		var gst = taxable * D.gst / 100;
 		return {
-			lines: lines, orderQty: orderQty, sub: sub, discount: discount, ship: ship, zone: zone, gst: gst, total: taxable + gst + ship,
+			lines: lines, orderQty: orderQty, sub: sub, discount: discount, ship: ship, byWeight: byWeight, zone: zone, gst: gst, total: taxable + gst + ship,
 			embRate: embRate, dtfBulk: dtfBulk, printCost: printCost
 		};
 	}
@@ -438,11 +440,13 @@
 		set( '[data-sum-gst]', rupee( R.gst ) );
 		set( '[data-sum-total]', rupee( R.total ) );
 		$( '[data-sum-discount-row]', root ).hidden = ! R.discount;
-		$( '[data-sum-ship-row]', root ).hidden = ! R.ship;
+		$( '[data-sum-ship-row]', root ).hidden = ! R.ship && ! R.byWeight;
+		if ( R.byWeight ) { set( '[data-sum-ship]', 'By weight' ); }
 		set( '[data-sum-ship-label]', 'Shipping (' + ( R.zone === 'kerala' ? 'Kerala' : 'outside Kerala' ) + ')' );
 		$$( '[data-ship-zone]', root ).forEach( function ( b ) { var on = b.getAttribute( 'data-ship-zone' ) === R.zone; b.classList.toggle( 'on', on ); b.setAttribute( 'aria-checked', on ? 'true' : 'false' ); } );
-		set( '[data-sum-avg]', R.orderQty ? 'Average ' + rupee( R.total / R.orderQty ) + ' per piece incl. GST & shipping' : 'Add quantities to see your price.' );
-		set( '[data-mob-count]', R.orderQty + ' pcs · incl. GST & shipping' );
+		var shipTxt = R.byWeight ? ' · shipping by weight' : ' & shipping';
+		set( '[data-sum-avg]', R.orderQty ? 'Average ' + rupee( R.total / R.orderQty ) + ' per piece incl. GST' + ( R.byWeight ? '' : ' & shipping' ) : 'Add quantities to see your price.' );
+		set( '[data-mob-count]', R.orderQty + ' pcs · incl. GST' + shipTxt );
 		set( '[data-mob-total]', rupee( R.total ) );
 
 		var text = quoteText();
@@ -466,6 +470,7 @@
 		if ( R.discount ) { out.push( 'Discount: −' + rupee( R.discount ) ); }
 		out.push( 'GST (5%): ' + rupee( R.gst ) );
 		if ( R.ship ) { out.push( 'Shipping (' + ( R.zone === 'kerala' ? 'Kerala' : 'outside Kerala' ) + '): ' + rupee( R.ship ) ); }
+		if ( R.byWeight ) { out.push( 'Shipping (' + ( R.zone === 'kerala' ? 'Kerala' : 'outside Kerala' ) + '): by weight — to be confirmed' ); }
 		out.push( 'Estimated total: ' + rupee( R.total ) );
 		return out.join( '\n' );
 	}
@@ -554,7 +559,8 @@
 			( R.discount ? '<tr><td>Discount</td><td>−' + rupee( R.discount ) + '</td></tr>' : '' ) +
 			'<tr><td>GST (5%)</td><td>' + rupee( R.gst ) + '</td></tr>' +
 			( R.ship ? '<tr><td>Shipping (' + ( R.zone === 'kerala' ? 'Kerala' : 'outside Kerala' ) + ')</td><td>' + rupee( R.ship ) + '</td></tr>' : '' ) +
-			'<tr class="grand"><td>Total</td><td>' + rupee( R.total ) + '</td></tr></table>' +
+			( R.byWeight ? '<tr><td>Shipping (' + ( R.zone === 'kerala' ? 'Kerala' : 'outside Kerala' ) + ')</td><td>By weight</td></tr>' : '' ) +
+			'<tr class="grand"><td>Total' + ( R.byWeight ? ' (+ shipping)' : '' ) + '</td><td>' + rupee( R.total ) + '</td></tr></table>' +
 			( s.notes ? '<p class="qd-notes"><strong>Notes:</strong> ' + esc( s.notes ) + '</p>' : '' ) +
 			'<p class="qd-terms">Estimate based on the Looma Apparels 2026 price list. Final price confirmed after artwork review. Embroidery digitizing, puff, HD and screen printing quoted separately. Pan-India delivery.</p>';
 	}

@@ -3,7 +3,7 @@ Theme Name: Looma Apparels
 Theme URI: https://www.loomaapparels.com
 Author: Looma Apparels
 Description: Multi-page website theme for Looma Apparels — shop with product pages, dropshipping, bulk orders, printing, price estimator, size guide, about, contact and a quote list. Activating the theme creates all pages and menus automatically. Edit business details in Appearance → Customize → Looma Business Details; edit products and prices in inc/catalog.php.
-Version: 3.5.0
+Version: 3.5.1
 Requires at least: 6.0
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1244,3 +1244,4 @@ a, button, summary, label, [role="tab"], [role="radio"] { -webkit-tap-highlight-
 .label-opt input { width: 18px; height: 18px; accent-color: var(--ink); }
 .label-opt small { color: var(--muted); font-weight: 400; }
 .label-opt[hidden] { display: none; }
+.ship-zone-note { color: #8f97a8; font-size: 12px; margin: 8px 0 0; line-height: 1.45; }

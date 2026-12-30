@@ -58,7 +58,7 @@ $looma_pre      = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET[
 							<li><?php esc_html_e( 'Embroidery: ₹7 per 1000 stitches (1–9 pcs), ₹6 (10–49 pcs), ₹4 (50+ pcs). Digitizing charges extra.', 'looma' ); ?></li>
 							<li><?php esc_html_e( 'Neck label (your brand name) is free on items with an A2, A3 or A4 print.', 'looma' ); ?></li>
 							<li><?php esc_html_e( 'Puff, HD and screen printing are quoted per design — mention them in your message.', 'looma' ); ?></li>
-							<li><?php esc_html_e( 'Shipping: ₹60 in Kerala / ₹80 outside Kerala per box of 3 pieces, +₹20 for each extra piece.', 'looma' ); ?></li>
+							<li><?php esc_html_e( 'Shipping: ₹60 in Kerala / ₹80 outside Kerala per box of 3 pieces, +₹20 for each extra piece (1–9 pcs). Bulk orders (10+ pcs): shipping by weight, confirmed with your quote.', 'looma' ); ?></li>
 							<li><?php esc_html_e( 'Neck label: free with an A2, A3 or A4 print, otherwise ₹10/pc (₹5/pc from 10 pcs).', 'looma' ); ?></li>
 							<li><?php esc_html_e( 'All prices per piece; 5% GST extra. This is an estimate — final price is confirmed after artwork review.', 'looma' ); ?></li>
 						</ul>
@@ -78,6 +78,7 @@ $looma_pre      = isset( $_GET['product'] ) ? sanitize_title( wp_unslash( $_GET[
 								<button type="button" role="radio" data-ship-zone="kerala"><?php esc_html_e( 'Kerala', 'looma' ); ?></button>
 								<button type="button" role="radio" data-ship-zone="india"><?php esc_html_e( 'Outside Kerala', 'looma' ); ?></button>
 							</div>
+							<p class="ship-zone-note"><?php esc_html_e( '₹60 in Kerala / ₹80 outside Kerala per box of 3 pieces, +₹20 for each extra piece (1–9 pcs). Bulk orders (10+ pcs): shipping by weight, confirmed with your quote.', 'looma' ); ?></p>
 						</div>
 						<dl class="summary-totals">
 							<div><dt><?php esc_html_e( 'Subtotal', 'looma' ); ?></dt><dd data-sum-sub>₹0</dd></div>
