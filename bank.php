@@ -14,6 +14,15 @@ if (!$canOrders && !$canPartners) {
     http_response_code(403);
     exit('Not allowed. Ask the admin for the “Bills” permission.');
 }
+// search for the pickers: bank lines (free ones, or all with what took them), bills, partner payments
+if (isset($_GET['ajax'])) {
+    header('Content-Type: application/json');
+    $qq = mb_substr((string)($_GET['q'] ?? ''), 0, 100);
+    $kind = (string)$_GET['ajax'];
+    $res = $kind === 'lines' ? bank_search_lines($qq, !empty($_GET['all']))
+        : ($kind === 'bills' && $canOrders ? bank_search_bills($qq) : ($kind === 'ppays' ? bank_search_partner_pays($qq) : []));
+    exit(json_encode($res, JSON_UNESCAPED_UNICODE));
+}
 $errors = [];
 $keep = fn() => http_build_query(array_filter(['tab' => $_POST['tab'] ?? $_GET['tab'] ?? '', 'period' => $_POST['period'] ?? $_GET['period'] ?? '',
     'month' => $_POST['month'] ?? $_GET['month'] ?? '', 'account' => $_POST['account_f'] ?? $_GET['account'] ?? '', 'st' => $_POST['st'] ?? $_GET['st'] ?? '', 'bf' => $_POST['bf'] ?? $_GET['bf'] ?? '']));
@@ -61,8 +70,8 @@ $period = in_array($_GET['period'] ?? '', ['7', '30', 'month'], true) ? $_GET['p
 $month = preg_match('/^\d{4}-\d{2}$/', (string)($_GET['month'] ?? '')) ? (string)$_GET['month'] : date('Y-m');
 [$from, $to] = $period === 'month' ? [$month . '-01', date('Y-m-t', strtotime($month . '-01'))] : [date('Y-m-d', strtotime('-' . ((int)$period - 1) . ' days')), today()];
 $acctF = (string)($_GET['account'] ?? '');
-$tab = ($_GET['tab'] ?? '') === 'orders' ? 'bills' : (in_array($_GET['tab'] ?? '', ['credits', 'bills', 'partners'], true) ? $_GET['tab'] : ($canOrders ? 'bills' : 'partners'));
-if (!$canOrders && $tab !== 'partners') {
+$tab = ($_GET['tab'] ?? '') === 'orders' ? 'bills' : (in_array($_GET['tab'] ?? '', ['credits', 'bills', 'partners', 'porders'], true) ? $_GET['tab'] : ($canOrders ? 'bills' : 'partners'));
+if (!$canOrders && !in_array($tab, ['partners', 'porders'], true)) {
     $tab = 'partners';
 }
 $accounts = bank_accounts();
@@ -105,6 +114,7 @@ require __DIR__ . '/inc/header.php';
   <?php if ($canOrders): ?><a class="<?= $tab === 'bills' ? 'on' : '' ?>" href="<?= h($bankUrl(['tab' => 'bills'])) ?>">🧾 Bills</a>
   <a class="<?= $tab === 'credits' ? 'on' : '' ?>" href="<?= h($bankUrl(['tab' => 'credits'])) ?>">🏦 Bank lines left over</a><?php endif; ?>
   <a class="<?= $tab === 'partners' ? 'on' : '' ?>" href="<?= h($bankUrl(['tab' => 'partners'])) ?>">🤝 Partner payments</a>
+  <a class="<?= $tab === 'porders' ? 'on' : '' ?>" href="<?= h($bankUrl(['tab' => 'porders'])) ?>">📦 Partner orders &amp; wallets</a>
 </nav>
 <form method="get" class="inline-form bank-filter">
   <input type="hidden" name="tab" value="<?= h($tab) ?>">
@@ -118,6 +128,17 @@ require __DIR__ . '/inc/header.php';
 <?php
 $hidden = fn(int $id) => csrf_field() . '<input type="hidden" name="id" value="' . $id . '">' . implode('', array_map(fn($k, $v) => '<input type="hidden" name="' . $k . '" value="' . h((string)$v) . '">',
     ['tab', 'period', 'month', 'account_f', 'st', 'bf'], [$tab, $period, $period === 'month' ? $month : '', $acctF, $_GET['st'] ?? '', $_GET['bf'] ?? '']));
+// a search picker: type an amount, name, UTR, bill no. … → tap the one it is. $kind lines | bills | ppays; the picked
+// one fills id (a bank line) or value (a bill / partner payment); the rest is fixed here.
+$picker = function (string $kind, array $fix, string $ph): string {
+    $d = '';
+    foreach ($fix as $k => $v) {
+        $d .= ' data-' . $k . '="' . h((string)$v) . '"';
+    }
+    return '<div class="bank-search" data-kind="' . $kind . '"' . $d . '><div class="bank-search-bar"><input type="search" placeholder="' . h($ph) . '" data-bs-q aria-label="Search">'
+        . ($kind === 'lines' ? '<label class="small"><input type="checkbox" data-bs-all> Show matched too</label>' : '')
+        . '<button type="button" class="btn small" data-bs-go>🔍 Search</button></div><div class="bank-search-out" data-bs-out></div></div>';
+};
 $orderInfo = function (?int $oid): string {
     if (!$oid || !($o = get_order($oid))) {
         return '';
@@ -125,6 +146,8 @@ $orderInfo = function (?int $oid): string {
     $b = order_auto_bill($oid);
     return '<a href="order.php?id=' . $oid . '"><b>' . h(order_no($oid)) . '</b></a> ' . h($o['customer_name'] ?: $o['ship_name']) . ' · ' . h(fmt_date($o['created_at'])) . ($b ? ' · bill ' . h(money((float)$b['total'])) : '');
 };
+?><template id="bankKeep"><?= $hidden(0) ?></template>
+<?php
 if ($tab === 'credits' && $canOrders):
     $st = in_array($_GET['st'] ?? 'open', ['auto', 'doubt', 'open', 'ignored', 'matched', 'all'], true) ? ($_GET['st'] ?? 'open') : 'open';
     $st = $st === 'all' ? '' : $st;
@@ -142,12 +165,13 @@ if ($tab === 'credits' && $canOrders):
   <form method="post" style="display:inline"><?= $hidden(0) ?><input type="hidden" name="action" value="rematch"><button class="btn small ghost" title="Look again for orders made after the upload">↻ Match again</button></form>
 </nav>
 <p class="small muted">Money-in lines that no bill took. Usually other income (refunds, transfers) — mark it “Not a bill”, or pick the bill it paid.</p>
+<input type="search" class="bank-find" placeholder="🔍 Amount, name, UTR, account or date" aria-label="Find a bank line" data-row-find>
 <?php if (!$txns): ?><p class="empty"><?= $accounts ? 'Nothing left over for this period.' : 'Upload a bank statement to start.' ?></p><?php else: ?>
 <section class="panel"><div class="table-wrap"><table class="table compact bank-table">
   <thead><tr><th>Date</th><th class="num">Amount</th><th>From (bank details)</th><th>Order</th><th></th></tr></thead>
   <tbody>
   <?php foreach ($txns as $t): $sugg = in_array($t['status'], ['open', 'doubt'], true) ? bank_suggest_orders($t) : []; ?>
-    <tr id="t<?= (int)$t['id'] ?>" class="bank-<?= h($t['status']) ?>">
+    <tr id="t<?= (int)$t['id'] ?>" class="bank-<?= h($t['status']) ?>" data-find="<?= h(mb_strtolower($t['particulars'] . ' ' . $t['ref'] . ' ' . $t['account'] . ' ' . $t['txn_date'] . ' ' . fmt_date($t['txn_date']) . ' ' . (float)$t['amount'] . ' ' . $t['note'] . ($t['order_id'] ? ' ' . order_no((int)$t['order_id']) : ''))) ?>">
       <td data-l="Date"><b><?= h(fmt_date($t['txn_date'])) ?></b><br><small class="muted"><?= h($t['txn_time']) ?> · <?= h($t['account']) ?></small></td>
       <td class="num" data-l="Amount"><b><?= h(money((float)$t['amount'])) ?></b></td>
       <td class="small wrap-cell" data-l="From"><?= h($t['particulars']) ?></td>
@@ -166,6 +190,10 @@ if ($tab === 'credits' && $canOrders):
                 <form method="post"><?= $hidden((int)$t['id']) ?><input type="hidden" name="action" value="bill"><input type="hidden" name="value" value="<?= (int)$c['bill_id'] ?>">
                   <button class="bank-sugg <?= abs($c['amount'] - (float)$t['amount']) < 1 ? 'same' : '' ?>"><b><?= h($c['no']) ?></b><?= $c['order_id'] ? ' · ' . h(order_no($c['order_id'])) : '' ?><?= $c['cust'] !== '' ? ' · <span class="bank-cust">' . h($c['cust']) . '</span>' : '' ?> <?= h($c['name']) ?> · <?= h(money($c['amount'])) ?> · <?= h(fmt_date($c['date'])) ?></button></form>
               <?php endforeach; ?>
+              <p class="small muted" style="margin:4px 0 0">Search bills — amount, bill no., customer no., name, order no.:</p>
+              <?= $picker('bills', ['act' => 'bill', 'id' => (int)$t['id']], 'e.g. 1250 or C1322 or Rahul') ?>
+              <p class="small muted" style="margin:4px 0 0">Or a partner’s wallet recharge:</p>
+              <?= $picker('ppays', ['act' => 'partner', 'id' => (int)$t['id']], 'Partner name, amount or UTR') ?>
               <form method="post" class="inline-form"><?= $hidden((int)$t['id']) ?><input type="hidden" name="action" value="order">
                 <input name="value" placeholder="Order no." size="10" required><button class="btn small">Match</button></form>
               <form method="post"><?= $hidden((int)$t['id']) ?><input type="hidden" name="action" value="ignore"><button class="btn small ghost">Not a bill</button></form>
@@ -243,6 +271,8 @@ if ($tab === 'credits' && $canOrders):
             <?php foreach ($r['near'] as $t): ?><form method="post"><?= $billHidden((int)$t['id'], $bid) ?><input type="hidden" name="value" value="<?= $bid ?>">
               <button class="bank-sugg" name="action" value="bill"><?= $line($t) ?></button></form><?php endforeach; ?>
           <?php endif; ?>
+          <p class="small muted" style="margin:6px 0 0">Not there? Search every bank line:</p>
+          <?= $picker('lines', ['act' => 'bill', 'value' => $bid, 'bill' => $bid], 'Amount, name, UTR or date (2026-12-03)') ?>
           <form method="post" class="inline-form bank-way"><?= $billHidden(0, $bid) ?><input type="hidden" name="action" value="mark">
             <label class="small">Paid another way <select name="note" onchange="this.form.querySelector('[name=other]').hidden = this.value !== 'Other'"><?php foreach ($ways as $w0): ?><option><?= h($w0) ?></option><?php endforeach; ?><option>Other</option></select></label>
             <input name="other" placeholder="How?" maxlength="200" hidden><button class="btn small">Save</button></form>
@@ -260,6 +290,51 @@ if ($tab === 'credits' && $canOrders):
 })();</script>
 <?php endif; ?>
 
+<?php elseif ($tab === 'porders'):
+    // Partner orders are paid from the partner's wallet (their recharges), not by bank lines: they are checked here, not under Bills.
+    require_once __DIR__ . '/inc/partners.php';
+    $wallets = bank_partner_wallets();
+    $pos = q("SELECT po.*, p.name pname, b.number bill_no, b.total, b.paid FROM partner_orders po JOIN partners p ON p.id = po.partner_id
+              LEFT JOIN bills b ON b.id = po.bill_id WHERE DATE(po.created_at) BETWEEN ? AND ? ORDER BY po.created_at DESC, po.id DESC LIMIT 500", [$from, $to])->fetchAll(); ?>
+<p class="small muted">Orders partners send from the partner app are paid from their wallet (the money they recharged), so they are not in Bills. What is left in a wallet stays that partner’s — it is never matched to another bill.</p>
+<h2 class="pm-h">Wallets</h2>
+<?php if (!$wallets): ?><p class="empty">No partner money yet.</p><?php else: ?>
+<input type="search" class="bank-find" placeholder="🔍 Partner name or customer ID" aria-label="Find a partner" data-row-find="wallets">
+<section class="panel"><div class="table-wrap"><table class="table compact bank-table" data-find-table="wallets">
+  <thead><tr><th>Partner</th><th class="num">Recharged</th><th class="num">Of that in the bank</th><th class="num">COD / credits</th><th class="num">Orders</th><th class="num">Paid out</th><th class="num">Wallet left</th></tr></thead>
+  <tbody>
+  <?php foreach ($wallets as $w): ?>
+    <tr data-find="<?= h(mb_strtolower($w['name'] . ' ' . $w['code'] . ' ' . $w['balance'])) ?>">
+      <td data-l="Partner"><b><?= h($w['name']) ?></b> <small class="muted"><?= h($w['code']) ?></small><?= $w['pending'] > 0 ? '<br><small class="warn-text">' . h(money($w['pending'])) . ' recharge not confirmed yet</small>' : '' ?></td>
+      <td class="num" data-l="Recharged"><?= h(money($w['paid'])) ?></td>
+      <td class="num" data-l="In the bank"><?= $w['paid'] > 0 ? '<span class="' . ($w['in_bank'] >= $w['paid'] - 1 ? 'ok-text' : 'warn-text') . '">' . h(money($w['in_bank'])) . '</span>' : '—' ?></td>
+      <td class="num" data-l="COD / credits"><?= $w['other_in'] ? h(money($w['other_in'])) : '—' ?></td>
+      <td class="num" data-l="Orders"><?= h(money($w['orders'])) ?></td>
+      <td class="num" data-l="Paid out"><?= $w['other_out'] ? h(money($w['other_out'])) : '—' ?></td>
+      <td class="num" data-l="Wallet left"><b class="<?= $w['balance'] < 0 ? 'err-text' : 'ok-text' ?>"><?= h(money($w['balance'])) ?></b><?= $w['balance'] < 0 ? '<br><small class="err-text">they owe</small>' : '' ?><?= $w['held'] > 0 ? '<br><small class="muted">' . h(money($w['held'])) . ' held for waiting orders</small>' : '' ?></td></tr>
+  <?php endforeach; ?>
+  </tbody>
+</table></div></section>
+<?php endif; ?>
+<h2 class="pm-h">Partner orders <small class="muted"><?= count($pos) ?> in this period</small></h2>
+<?php if (!$pos): ?><p class="empty">No partner orders in this period.</p><?php else: ?>
+<input type="search" class="bank-find" placeholder="🔍 Partner, order no., customer, amount or date" aria-label="Find a partner order" data-row-find="porders">
+<section class="panel"><div class="table-wrap"><table class="table compact bank-table" data-find-table="porders">
+  <thead><tr><th>Date</th><th>Partner</th><th>Order</th><th>Status</th><th class="num">Bill</th><th class="num">Paid from wallet</th></tr></thead>
+  <tbody>
+  <?php foreach ($pos as $po): $tot = (float)($po['total'] ?? 0); $paid = (float)($po['paid'] ?? 0); ?>
+    <tr data-find="<?= h(mb_strtolower($po['pname'] . ' ' . $po['ref'] . ' ' . $po['ship_name'] . ' ' . $po['ship_phone'] . ' ' . ($po['bill_no'] ?? '') . ' ' . $tot . ' ' . fmt_date($po['created_at']) . ' ' . substr($po['created_at'], 0, 10) . ($po['order_id'] ? ' ' . order_no((int)$po['order_id']) : ''))) ?>">
+      <td data-l="Date"><?= h(fmt_date($po['created_at'])) ?></td>
+      <td data-l="Partner"><b><?= h($po['pname']) ?></b></td>
+      <td data-l="Order"><?= h($po['ref']) ?><?= $po['order_id'] ? ' · <a href="order.php?id=' . (int)$po['order_id'] . '">' . h(order_no((int)$po['order_id'])) . '</a>' : '' ?><br><small class="muted"><?= h($po['ship_name']) ?><?= $po['payment_type'] === 'cod' ? ' · COD ' . h(money((float)$po['cod_amount'])) : '' ?></small></td>
+      <td data-l="Status"><span class="badge"><?= h(PARTNER_STATUS[$po['status']] ?? $po['status']) ?></span></td>
+      <td class="num" data-l="Bill"><?= $po['bill_no'] ? h(money($tot)) . '<br><small class="muted">' . h($po['bill_no']) . '</small>' : '<span class="muted">—</span>' ?></td>
+      <td class="num" data-l="Paid from wallet"><?= $po['bill_no'] ? ($paid >= $tot - 0.5 ? '<span class="badge bank-st auto">✓ Paid</span>' : '<span class="err-text">' . h(money($paid)) . '</span><br><small class="err-text">' . h(money($tot - $paid)) . ' due</small>') : '<span class="muted">—</span>' ?></td></tr>
+  <?php endforeach; ?>
+  </tbody>
+</table></div></section>
+<?php endif; ?>
+
 <?php else: // partners
     $pays = q("SELECT l.*, p.name pname FROM partner_ledger l JOIN partners p ON p.id = l.partner_id WHERE l.kind = 'payment' AND l.status <> 'rejected' AND DATE(l.created_at) BETWEEN ? AND ? ORDER BY l.created_at DESC", [$from, $to])->fetchAll();
     $byLedger = [];
@@ -269,23 +344,25 @@ if ($tab === 'credits' && $canOrders):
     $pOpen = q("SELECT * FROM bank_txns WHERE txn_date BETWEEN ? AND ? AND status IN ('open', 'doubt') AND (kind = 'partner' OR kind = '')" . ($acctF !== '' ? ' AND account = ?' : '') . ' ORDER BY txn_date DESC', array_merge([$from, $to], $acctF !== '' ? [$acctF] : []))->fetchAll(); ?>
 <p class="bank-sum"><b><?= count($pays) ?></b> partner payments · <span class="ok-text">✓ <?= count(array_filter($pays, fn($l) => isset($byLedger[(int)$l['id']]) && in_array($byLedger[(int)$l['id']]['status'], BANK_MATCHED, true))) ?> in the bank</span></p>
 <?php if (!$pays): ?><p class="empty">No partner payments in this period.</p><?php else: ?>
+<input type="search" class="bank-find" placeholder="🔍 Partner, amount, UTR or date" aria-label="Find a partner payment" data-row-find>
 <section class="panel"><div class="table-wrap"><table class="table compact bank-table">
   <thead><tr><th>Partner</th><th>Sent</th><th class="num">Amount</th><th>Money in the bank</th></tr></thead>
   <tbody>
   <?php foreach ($pays as $l): $t = $byLedger[(int)$l['id']] ?? null; $in = $t && in_array($t['status'], BANK_MATCHED, true); ?>
-    <tr class="<?= $in ? 'bank-auto' : ($t ? 'bank-doubt' : 'bank-open') ?>">
+    <tr class="<?= $in ? 'bank-auto' : ($t ? 'bank-doubt' : 'bank-open') ?>" data-find="<?= h(mb_strtolower($l['pname'] . ' ' . $l['ref'] . ' ' . (float)$l['amount'] . ' ' . fmt_date($l['created_at']) . ' ' . substr($l['created_at'], 0, 10))) ?>">
       <td data-l="Partner"><b><?= h($l['pname']) ?></b><?= $l['ref'] !== '' ? '<br><small class="muted">UTR ' . h($l['ref']) . '</small>' : '' ?><?= $l['status'] === 'pending' ? ' <span class="badge">not confirmed</span>' : '' ?></td>
       <td data-l="Sent"><?= h(fmt_date($l['created_at'])) ?></td>
       <td class="num" data-l="Amount"><?= h(money((float)$l['amount'])) ?></td>
       <td data-l="Bank"><?php if ($t): ?><span class="badge bank-st <?= $in ? 'auto' : 'doubt' ?>"><?= $in ? '✓ In the bank' : '? Check' ?></span> <?= h(money((float)$t['amount'])) ?> · <?= h(fmt_date($t['txn_date'])) ?> · <?= h($t['account']) ?>
           <?php if (!$in): ?><form method="post" style="display:inline"><?= $hidden((int)$t['id']) ?><button class="btn small primary" name="action" value="ok">✓ Yes</button></form><?php endif; ?>
         <?php else: ?><span class="badge bank-st open">✗ Not found</span>
-          <?php $same = array_filter($pOpen, fn($x) => bank_amount_ok((float)$x['amount'], (float)$l['amount'])); if ($same): ?>
-            <details class="bank-pick"><summary class="btn small">Choose bank line</summary><div class="bank-pick-body">
+          <?php $same = array_filter($pOpen, fn($x) => bank_amount_ok((float)$x['amount'], (float)$l['amount'])); ?>
+            <details class="bank-pick"><summary class="btn small"><?= $same ? 'Choose bank line' : 'Find it' ?></summary><div class="bank-pick-body">
               <?php foreach ($same as $x): ?><form method="post"><?= $hidden((int)$x['id']) ?><input type="hidden" name="action" value="partner"><input type="hidden" name="value" value="<?= (int)$l['id'] ?>">
                 <button class="bank-sugg same"><?= h(fmt_date($x['txn_date'])) ?> · <?= h(money((float)$x['amount'])) ?> · <?= h(mb_substr($x['particulars'], 0, 60)) ?></button></form><?php endforeach; ?>
+              <p class="small muted" style="margin:4px 0 0"><?= $same ? 'Not these? ' : '' ?>Search every bank line:</p>
+              <?= $picker('lines', ['act' => 'partner', 'value' => (int)$l['id']], 'Amount, name, UTR or date (2026-12-03)') ?>
             </div></details>
-          <?php endif; ?>
         <?php endif; ?></td></tr>
   <?php endforeach; ?>
   </tbody>
@@ -293,6 +370,52 @@ if ($tab === 'credits' && $canOrders):
 <?php endif; ?>
 <?php endif; ?>
 
+<script>(function () {
+  // search boxes on each tab: rows that hold every typed word stay (amount without ₹ or commas)
+  [].forEach.call(document.querySelectorAll('[data-row-find]'), function (f) {
+    var tb = f.getAttribute('data-row-find') ? document.querySelector('[data-find-table="' + f.getAttribute('data-row-find') + '"]') : document.querySelector('.bank-table');
+    if (!tb) return;
+    f.addEventListener('input', function () {
+      var words = f.value.toLowerCase().replace(/[₹,]/g, '').split(/\s+/).filter(Boolean);
+      [].forEach.call(tb.querySelectorAll('tbody tr[data-find]'), function (tr) { var t = tr.dataset.find.replace(/,/g, ''); tr.hidden = !words.every(function (w) { return t.indexOf(w) >= 0; }); });
+    });
+  });
+  // pickers: search bank lines / bills / partner payments on the server, tap one to match it
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var rs = function (v) { return '₹' + (+v).toLocaleString('en-IN', { maximumFractionDigits: 2 }); };
+  function row(kind, x) {
+    if (kind === 'lines') return '<button type="button" class="bank-sugg' + (x.free ? '' : ' used') + '" data-pick="' + x.id + '"' + (x.free ? '' : ' disabled') + '>'
+      + (x.free ? '' : '<span class="badge bank-st auto">✓ ' + esc(x.used) + '</span> ') + esc(x.date) + ' · <b>' + rs(x.amount) + '</b> · ' + esc(x.account)
+      + '<br><small class="muted">' + esc(x.particulars) + '</small></button>';
+    if (kind === 'bills') return '<button type="button" class="bank-sugg" data-pick="' + x.id + '"><b>' + esc(x.number) + '</b>' + (x.order ? ' · ' + esc(x.order) : '')
+      + (x.cust ? ' · <span class="bank-cust">' + esc(x.cust) + '</span>' : '') + ' ' + esc(x.name) + ' · <b>' + rs(x.total) + '</b> · ' + esc(x.date)
+      + (x.full ? ' <span class="badge bank-st auto">✓ in the bank</span>' : x.inbank > 0 ? ' <small class="muted">' + rs(x.inbank) + ' found</small>' : '') + '</button>';
+    return '<button type="button" class="bank-sugg" data-pick="' + x.id + '"><b>' + esc(x.partner) + '</b> · <b>' + rs(x.amount) + '</b> · ' + esc(x.date) + (x.ref ? ' · UTR ' + esc(x.ref) : '')
+      + (x.inbank ? ' <span class="badge bank-st auto">✓ in the bank</span>' : '') + (x.confirmed ? '' : ' <small class="muted">not confirmed</small>') + '</button>';
+  }
+  function search(box) {
+    var q = box.querySelector('[data-bs-q]').value, all = box.querySelector('[data-bs-all]'), out = box.querySelector('[data-bs-out]'), kind = box.dataset.kind;
+    out.innerHTML = '<p class="small muted">Searching…</p>';
+    fetch('bank.php?ajax=' + kind + '&q=' + encodeURIComponent(q) + (all && all.checked ? '&all=1' : ''), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (list) {
+      out.innerHTML = list.length ? list.map(function (x) { return row(kind, x); }).join('') : '<p class="small muted">Nothing found' + (all && !all.checked && kind === 'lines' ? ' — tick “Show matched too” to see lines already matched' : '') + '.</p>';
+    }, function () { out.innerHTML = '<p class="small err-text">Could not search — check the connection.</p>'; });
+  }
+  document.addEventListener('click', function (e) {
+    var go = e.target.closest('[data-bs-go]'); if (go) { search(go.closest('.bank-search')); return; }
+    var pk = e.target.closest('[data-pick]'); if (!pk || pk.disabled) return;
+    var box = pk.closest('.bank-search'), d = box.dataset, f = document.createElement('form');
+    f.method = 'post'; f.appendChild(document.getElementById('bankKeep').content.cloneNode(true));
+    var set = function (n, v) { var i = f.querySelector('[name="' + n + '"]'); if (!i) { i = document.createElement('input'); i.type = 'hidden'; i.name = n; f.appendChild(i); } i.value = v; };
+    set('action', d.act);
+    if (d.kind === 'lines') { set('id', pk.dataset.pick); set('value', d.value); } else { set('id', d.id); set('value', pk.dataset.pick); }
+    if (d.bill) set('bill', d.bill);
+    document.body.appendChild(f); f.submit();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-bs-q]')) { e.preventDefault(); search(e.target.closest('.bank-search')); } });
+  document.addEventListener('change', function (e) { if (e.target.matches('[data-bs-all]')) search(e.target.closest('.bank-search')); });
+  // a picker shows the latest free lines as soon as it is opened
+  document.addEventListener('toggle', function (e) { if (e.target.open) [].forEach.call(e.target.querySelectorAll('.bank-search'), function (b) { if (!b.dataset.done) { b.dataset.done = 1; search(b); } }); }, true);
+})();</script>
 <script>window.BANK_PDFJS = <?= json_encode(base_url('assets/studio/pdfjs/')) ?>; window.BANK_XLSX = <?= json_encode(asset('assets/vendor/xlsx.full.min.js')) ?>;</script>
 <script src="<?= h(asset('assets/bank.js')) ?>"></script>
 <script>(function () {

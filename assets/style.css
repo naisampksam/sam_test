@@ -1998,3 +1998,9 @@ tr.plan-below td { background: color-mix(in srgb, var(--err) 7%, transparent); }
 .bank-proof.found { background: #e3f6ea; color: #15753c; }
 .bank-proof.maybe { background: #fff4d6; color: #8a5a00; }
 .bank-proof.missing { background: #fde8e8; color: #b42318; }
+/* bank check: search pickers */
+.bank-search { margin: 6px 0; display: grid; gap: 6px; }
+.bank-search-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bank-search-bar input[type=search] { flex: 1 1 200px; min-width: 0; }
+.bank-search-out { display: grid; gap: 4px; max-height: 320px; overflow: auto; }
+.bank-sugg.used { opacity: .75; cursor: not-allowed; }

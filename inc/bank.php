@@ -78,22 +78,25 @@ function bank_days(string $a, string $b): int
 function bank_order_candidates(string $from, string $to): array
 {
     $out = [];
-    $rows = q("SELECT b.id bill_id, b.number, b.order_id, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust, COALESCE(DATE(o.created_at), b.bill_date) d, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name, b.total
+    $rows = q("SELECT b.id bill_id, b.number, b.order_id, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust, COALESCE(DATE(o.created_at), b.bill_date) d, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name, b.total,
+            CONCAT_WS('|', o.ship_phone, b.bill_phone, (SELECT c.phone FROM customers c WHERE c.code = COALESCE(NULLIF(o.customer_id, ''), b.customer_code) LIMIT 1)) phones
         FROM bills b LEFT JOIN orders o ON o.id = b.order_id
         WHERE b.status = 'final' AND b.converted_to IS NULL AND COALESCE(DATE(o.created_at), b.bill_date) BETWEEN ? AND ?
           AND (b.order_id IS NULL OR (o.id IS NOT NULL AND o.deleted_at IS NULL AND IFNULL(o.payment_type, '') <> 'cod'
                AND NOT EXISTS (SELECT 1 FROM partner_orders po WHERE po.order_id = o.id)))
           AND NOT EXISTS (SELECT 1 FROM bank_bill_marks m WHERE m.bill_id = b.id)", [$from, $to])->fetchAll();
     foreach ($rows as $r) {
-        $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'cust' => (string)$r['cust'], 'amount' => (float)$r['total'], 'date' => $r['d'], 'name' => trim((string)$r['name']), 'what' => 'bill'];
+        $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'cust' => (string)$r['cust'], 'amount' => (float)$r['total'], 'date' => $r['d'], 'name' => trim((string)$r['name']), 'what' => 'bill',
+            'phones' => (string)$r['phones'], 'refs' => ''];
     }
-    $pays = q("SELECT p.amount, p.paid_on, DATE(p.created_at) added, b.id bill_id, b.number, b.order_id, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name
+    $pays = q("SELECT p.amount, p.paid_on, DATE(p.created_at) added, p.note, b.id bill_id, b.number, b.order_id, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name,
+            CONCAT_WS('|', o.ship_phone, b.bill_phone, (SELECT c.phone FROM customers c WHERE c.code = COALESCE(NULLIF(o.customer_id, ''), b.customer_code) LIMIT 1)) phones
         FROM bill_payments p JOIN bills b ON b.id = p.bill_id LEFT JOIN orders o ON o.id = b.order_id
         WHERE p.mode NOT IN ('Cash', 'COD') AND (p.paid_on BETWEEN ? AND ? OR DATE(p.created_at) BETWEEN ? AND ?) AND b.status = 'final' AND (o.id IS NULL OR o.deleted_at IS NULL)
           AND NOT EXISTS (SELECT 1 FROM bank_bill_marks m WHERE m.bill_id = b.id)", [$from, $to, $from, $to])->fetchAll();
     foreach ($pays as $r) {
         $out[] = ['order_id' => $r['order_id'] ? (int)$r['order_id'] : null, 'bill_id' => (int)$r['bill_id'], 'no' => $r['number'], 'cust' => (string)$r['cust'], 'amount' => (float)$r['amount'], 'date' => $r['paid_on'], 'date2' => $r['added'],
-            'name' => trim((string)$r['name']), 'what' => 'payment'];
+            'name' => trim((string)$r['name']), 'what' => 'payment', 'phones' => (string)$r['phones'], 'refs' => (string)$r['note']];
     }
     return $out;
 }
@@ -101,8 +104,9 @@ function bank_order_candidates(string $from, string $to): array
 /** Partner payments (wallet recharges) around the given dates: [[ledger_id, partner name, amount, date]]. */
 function bank_partner_candidates(string $from, string $to): array
 {
-    return array_map(fn($r) => ['ledger_id' => (int)$r['id'], 'amount' => (float)$r['amount'], 'date' => $r['d'], 'name' => $r['name'], 'status' => $r['status']],
-        q("SELECT l.id, l.amount, DATE(l.created_at) d, l.status, p.name FROM partner_ledger l JOIN partners p ON p.id = l.partner_id
+    return array_map(fn($r) => ['ledger_id' => (int)$r['id'], 'amount' => (float)$r['amount'], 'date' => $r['d'], 'name' => $r['name'], 'status' => $r['status'],
+        'phones' => $r['phone'] . '|' . $r['ret_phone'], 'refs' => (string)$r['ref']],
+        q("SELECT l.id, l.amount, DATE(l.created_at) d, l.status, l.ref, p.name, p.phone, p.ret_phone FROM partner_ledger l JOIN partners p ON p.id = l.partner_id
            WHERE l.kind = 'payment' AND l.status <> 'rejected' AND DATE(l.created_at) BETWEEN ? AND ?", [$from, $to])->fetchAll());
 }
 
@@ -116,6 +120,27 @@ function bank_name_hit(string $name, string $text): bool
         }
     }
     return false;
+}
+
+/**
+ * An exact detail in the bank line: one of the customer's / partner's phone numbers (UPI ids often carry it, e.g.
+ * 9876543210@ybl), or the UTR / reference typed with the payment. Returns what matched ('phone' / 'UTR') or ''.
+ */
+function bank_exact_hit(string $phones, string $refs, array $t): string
+{
+    $digits = preg_replace('/\D/', '', $t['particulars'] . ' ' . $t['ref']);
+    foreach (preg_split('/[|,;\/]+/', $phones) as $ph) { // numbers are kept whole: “+91 98470 12345”
+        $ph = preg_replace('/\D/', '', $ph);
+        if (strlen($ph) >= 10 && str_contains($digits, substr($ph, -10))) {
+            return 'phone';
+        }
+    }
+    foreach (preg_split('/[^A-Za-z0-9]+/', $refs) as $ref) {
+        if (strlen($ref) >= 6 && preg_match('/\d{6,}/', $ref) && stripos($t['particulars'] . ' ' . $t['ref'], $ref) !== false) {
+            return 'UTR';
+        }
+    }
+    return '';
 }
 
 /** Amounts match when within ₹1 (the bank drops paise: 542.20 → 542). */
@@ -168,14 +193,16 @@ function bank_match_all(): void
             }
             $d = bank_days($c['date'], $t['txn_date']); // payment noted d days before the credit (screenshot sent after paying: d ≤ 0)
             $hit = bank_name_hit($c['name'], $t['particulars']);
-            if ($d >= -3 && $d <= 3) {
-                $pc[] = $c + ['score' => ($hit ? 2 : 0) + (abs($d) <= 1 ? 1 : 0), 'd' => $d, 'hit' => $hit];
+            $exact = bank_exact_hit($c['phones'], $c['refs'], $t);
+            if ($d >= -3 && $d <= 3 || ($exact && $d >= -10 && $d <= 10)) {
+                $pc[] = $c + ['score' => ($exact ? 4 : 0) + ($hit ? 2 : 0) + (abs($d) <= 1 ? 1 : 0), 'd' => $d, 'hit' => $hit, 'exact' => $exact];
             }
         }
         usort($pc, fn($a, $b) => $b['score'] <=> $a['score'] ?: abs($a['d']) <=> abs($b['d']));
-        if ($pc && $pc[0]['score'] >= 2 && (count($pc) === 1 || $pc[1]['score'] < $pc[0]['score'])) {
+        // ✓ by itself only on an exact detail (their phone number or the UTR in the bank line); same amount alone → a person picks
+        if ($pc && $pc[0]['exact'] !== '' && (count($pc) === 1 || $pc[1]['exact'] === '')) {
             $c = $pc[0];
-            $set = ['status' => 'auto', 'kind' => 'partner', 'ledger_id' => $c['ledger_id'], 'order_id' => null, 'bill_id' => null, 'note' => $c['name'] . ($c['hit'] ? ' (name in the bank text)' : '')];
+            $set = ['status' => 'auto', 'kind' => 'partner', 'ledger_id' => $c['ledger_id'], 'order_id' => null, 'bill_id' => null, 'note' => $c['name'] . ' (' . $c['exact'] . ' in the bank line)'];
             $usedLedger[$c['ledger_id']] = 1;
         } else {
             // order: amount + order made the same day or the day before the credit
@@ -191,20 +218,26 @@ function bank_match_all(): void
                 }
                 $pay = $c['what'] === 'payment';
                 if ($pay ? $d >= -BANK_PAY_BEFORE && $d <= BANK_PAY_AFTER : $d >= -1 && $d <= 4) { // d = credit day − candidate day (negative: the money came before it was typed)
-                    $c['good'] = $pay ? abs($d) <= 2 : ($d === 0 || $d === 1);
-                    $oc[$c['bill_id']] = ($oc[$c['bill_id']] ?? null) && abs($oc[$c['bill_id']]['d']) <= abs($d) ? $oc[$c['bill_id']] : $c + ['d' => $d, 'good' => $d === 0 || $d === 1];
+                    $ex = bank_exact_hit($c['phones'], $c['refs'], $t);
+                    $c = $c + ['d' => $d, 'good' => $pay ? abs($d) <= 2 : ($d === 0 || $d === 1), 'exact' => $ex];
+                    $prev = $oc[$c['bill_id']] ?? null;
+                    $oc[$c['bill_id']] = $prev && ($prev['exact'] !== '') >= ($c['exact'] !== '') && abs($prev['d']) <= abs($d) ? $prev : $c;
                 }
             }
             $oc = array_values($oc);
             $good = array_values(array_filter($oc, fn($c) => $c['good']));
-            usort($oc, fn($a, $b) => $b['good'] <=> $a['good'] ?: abs($a['d']) <=> abs($b['d']));
-            if (count($good) === 1) {
-                $c = $good[0];
-                $set = ['status' => 'auto', 'kind' => 'order', 'order_id' => $c['order_id'], 'bill_id' => $c['bill_id'], 'ledger_id' => null, 'note' => ''];
+            $exact = array_values(array_filter($oc, fn($c) => $c['exact'] !== ''));
+            usort($oc, fn($a, $b) => ($b['exact'] !== '') <=> ($a['exact'] !== '') ?: $b['good'] <=> $a['good'] ?: abs($a['d']) <=> abs($b['d']));
+            // ✓ by itself only on an exact detail (the customer's phone number or the payment's UTR in the bank line);
+            // the same amount alone is only a suggestion: a person ticks it
+            if (count($exact) === 1) {
+                $c = $exact[0];
+                $set = ['status' => 'auto', 'kind' => 'order', 'order_id' => $c['order_id'], 'bill_id' => $c['bill_id'], 'ledger_id' => null, 'note' => $c['exact'] . ' in the bank line'];
                 $taken[$c['bill_id']][] = $amt;
             } elseif ($oc) {
                 $c = $oc[0];
-                $why = count($good) > 1 ? count($good) . ' bills with this amount that day — check which' : 'bill date ' . ($c['d'] < 0 ? 'after' : $c['d'] . ' days before') . ' the credit';
+                $why = count($exact) > 1 ? count($exact) . ' bills match — check which' : (count($good) > 1 ? count($good) . ' bills with this amount that day — check which'
+                    : ($c['good'] ? 'same amount — no phone number or UTR in the bank line, check' : 'bill date ' . ($c['d'] < 0 ? 'after' : $c['d'] . ' days before') . ' the credit'));
                 $set = ['status' => 'doubt', 'kind' => 'order', 'order_id' => $c['order_id'], 'bill_id' => $c['bill_id'], 'ledger_id' => null, 'note' => $why];
             } elseif ($pc) {
                 $c = $pc[0];
@@ -224,6 +257,13 @@ function bank_decide(int $id, string $what, string $value = ''): ?string
         return 'Bank line not found.';
     }
     $me = (int)(current_user()['id'] ?? 0) ?: null;
+    // a partner's wallet recharge stays the partner's: it is never ticked for a bill or an order
+    if (in_array($what, ['order', 'bill'], true) && $t['kind'] === 'partner' && in_array($t['status'], BANK_MATCHED, true)) {
+        return 'That bank line is a partner’s wallet recharge — it can’t pay a bill. Undo it in Partner payments first if it is wrong.';
+    }
+    if ($what === 'partner' && $t['kind'] === 'order' && $t['status'] === 'done' && $t['matched_by']) {
+        return 'That bank line is already ticked for a bill — undo it on the bill first.';
+    }
     switch ($what) {
         case 'ok':
             if (!$t['order_id'] && !$t['ledger_id']) {
@@ -368,6 +408,7 @@ function bank_bills_check(string $from, string $to, string $account = ''): array
             COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust, COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name, o.payment_type, m.note mark
         FROM bills b LEFT JOIN orders o ON o.id = b.order_id LEFT JOIN bank_bill_marks m ON m.bill_id = b.id
         WHERE b.status = 'final' AND b.converted_to IS NULL AND $key BETWEEN ? AND ?
+          AND NOT EXISTS (SELECT 1 FROM partner_orders pb WHERE pb.bill_id = b.id)
           AND (b.order_id IS NULL OR (o.id IS NOT NULL AND o.deleted_at IS NULL AND IFNULL(o.payment_type, '') <> 'cod'
                AND NOT EXISTS (SELECT 1 FROM partner_orders po WHERE po.order_id = o.id)))
         ORDER BY d DESC, b.id DESC", [$from, $to])->fetchAll();
@@ -543,4 +584,116 @@ function bank_proof_html(array $l): array
     $ask = $c['state'] === 'found' ? '' : ' onclick="return confirm(' . h(json_encode($c['state'] === 'maybe'
         ? 'Did you see this money in the bank app, with their name?' : 'This payment is not in the uploaded bank statements. Did you see it in the bank app?')) . ')"';
     return ['<span class="bank-proof ' . $c['state'] . '">' . h($c['text']) . '</span>', $ask];
+}
+
+/**
+ * Search words → SQL: a number is an amount (within ₹1) or part of a reference / UTR; words are looked for in the text.
+ * $text = the columns words are looked in. Returns [where, params].
+ */
+function bank_search_where(string $q, array $text, string $amountCol): array
+{
+    $w = [];
+    $p = [];
+    foreach (preg_split('/\s+/', trim(str_replace(['₹', ','], ['', ''], $q))) as $word) {
+        if ($word === '') {
+            continue;
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $word)) { // a date
+            $w[] = 'DATE(' . $text['date'] . ') = ?';
+            $p[] = $word;
+            continue;
+        }
+        $or = [];
+        foreach ($text['cols'] as $c) {
+            $or[] = "$c LIKE ?";
+            $p[] = '%' . $word . '%';
+        }
+        if (is_numeric($word)) {
+            $or[] = "ABS($amountCol - ?) < 1";
+            $p[] = (float)$word;
+        }
+        $w[] = '(' . implode(' OR ', $or) . ')';
+    }
+    return [$w ? implode(' AND ', $w) : '1', $p];
+}
+
+/**
+ * Bank lines for the pickers: unmatched ones (free to choose), or all with what each is matched to.
+ * Each row: id, date, time, account, amount, particulars, ref, status, free (bool), used (what took it).
+ */
+function bank_search_lines(string $q, bool $all = false, int $limit = 40): array
+{
+    [$w, $p] = bank_search_where($q, ['cols' => ['t.particulars', 't.ref', 't.account'], 'date' => 't.txn_date'], 't.amount');
+    $st = $all ? '' : " AND (t.status = 'open' OR (t.status = 'doubt' AND t.matched_by IS NULL))";
+    $rows = q("SELECT t.*, b.number bill_no, p.name partner FROM bank_txns t LEFT JOIN bills b ON b.id = t.bill_id
+               LEFT JOIN partner_ledger l ON l.id = t.ledger_id LEFT JOIN partners p ON p.id = l.partner_id
+               WHERE $w$st ORDER BY t.txn_date DESC, t.id DESC LIMIT " . max(1, min(200, $limit)), $p)->fetchAll();
+    return array_map(function ($t) {
+        $free = $t['status'] === 'open' || ($t['status'] === 'doubt' && !$t['matched_by']);
+        $used = '';
+        if (!$free) {
+            $used = $t['status'] === 'ignored' ? 'Not a bill' . ($t['note'] !== '' ? ' (' . $t['note'] . ')' : '')
+                : ($t['kind'] === 'partner' ? 'Partner wallet: ' . ($t['partner'] ?? $t['note'])
+                : ($t['bill_no'] ? 'Bill ' . $t['bill_no'] : ($t['order_id'] ? 'Order ' . order_no((int)$t['order_id']) : 'Matched')));
+        }
+        return ['id' => (int)$t['id'], 'date' => fmt_date($t['txn_date']), 'time' => $t['txn_time'], 'account' => $t['account'], 'amount' => (float)$t['amount'],
+            'particulars' => mb_substr($t['particulars'], 0, 120), 'ref' => $t['ref'], 'status' => $t['status'], 'free' => $free, 'used' => $used];
+    }, $rows);
+}
+
+/** Bills for the “which bill did this money pay?” picker (not partner orders: their money is the partner's wallet). */
+function bank_search_bills(string $q, int $limit = 30): array
+{
+    $oid = preg_match('/^[A-Za-z]{0,4}0*(\d{1,7})$/', trim($q), $m) ? (int)$m[1] : 0;
+    [$w, $p] = bank_search_where($q, ['cols' => ['b.number', 'b.bill_name', 'b.customer_code', 'o.customer_id', 'o.customer_name', 'o.ship_name', 'o.ship_phone'], 'date' => 'b.bill_date'], 'b.total');
+    if ($oid) {
+        $w = "($w OR b.order_id = ?)";
+        $p[] = $oid;
+    }
+    $rows = q("SELECT b.id, b.number, b.bill_date, b.total, b.order_id, COALESCE(NULLIF(o.customer_id, ''), b.customer_code) cust,
+               COALESCE(NULLIF(o.customer_name, ''), NULLIF(o.ship_name, ''), b.bill_name) name,
+               (SELECT IFNULL(SUM(t.amount), 0) FROM bank_txns t WHERE t.bill_id = b.id AND t.status IN ('auto', 'done')) inbank
+               FROM bills b LEFT JOIN orders o ON o.id = b.order_id
+               WHERE b.status = 'final' AND b.converted_to IS NULL AND NOT EXISTS (SELECT 1 FROM partner_orders po WHERE po.order_id = b.order_id OR po.bill_id = b.id)
+                 AND $w ORDER BY b.bill_date DESC, b.id DESC LIMIT " . max(1, min(100, $limit)), $p)->fetchAll();
+    return array_map(fn($b) => ['id' => (int)$b['id'], 'number' => $b['number'], 'date' => fmt_date($b['bill_date']), 'total' => (float)$b['total'],
+        'order' => $b['order_id'] ? order_no((int)$b['order_id']) : '', 'cust' => (string)$b['cust'], 'name' => (string)$b['name'],
+        'inbank' => (float)$b['inbank'], 'full' => (float)$b['inbank'] >= (float)$b['total'] - 1], $rows);
+}
+
+/** Partner payments (wallet recharges) for the picker: [id, partner, amount, date, utr, status, inbank]. */
+function bank_search_partner_pays(string $q, int $limit = 30): array
+{
+    [$w, $p] = bank_search_where($q, ['cols' => ['p.name', 'p.code', 'l.ref', 'l.note'], 'date' => 'l.created_at'], 'l.amount');
+    $rows = q("SELECT l.id, l.amount, l.created_at, l.ref, l.status, p.name,
+               (SELECT COUNT(*) FROM bank_txns t WHERE t.ledger_id = l.id AND t.status IN ('auto', 'done')) inbank
+               FROM partner_ledger l JOIN partners p ON p.id = l.partner_id
+               WHERE l.kind = 'payment' AND l.status <> 'rejected' AND $w ORDER BY l.created_at DESC LIMIT " . max(1, min(100, $limit)), $p)->fetchAll();
+    return array_map(fn($l) => ['id' => (int)$l['id'], 'partner' => $l['name'], 'amount' => (float)$l['amount'], 'date' => fmt_date($l['created_at']),
+        'ref' => $l['ref'], 'confirmed' => $l['status'] === 'ok', 'inbank' => (int)$l['inbank'] > 0], $rows);
+}
+
+/**
+ * Each partner's wallet: money in (recharges confirmed, COD, credits), spent on orders, and what is left. What is left
+ * stays theirs — it is never matched to anyone's bill. Partners with any money movement only.
+ */
+function bank_partner_wallets(): array
+{
+    require_once __DIR__ . '/partner_money.php';
+    $out = [];
+    foreach (q("SELECT DISTINCT p.* FROM partners p JOIN partner_ledger l ON l.partner_id = p.id ORDER BY p.name")->fetchAll() as $p) {
+        $r = q("SELECT IFNULL(SUM(CASE WHEN status = 'ok' AND kind = 'payment' THEN amount END), 0) paid,
+                       IFNULL(SUM(CASE WHEN status = 'ok' AND kind IN ('cod', 'credit') THEN amount END), 0) other_in,
+                       IFNULL(SUM(CASE WHEN status = 'ok' AND kind = 'charge' THEN amount END), 0) orders,
+                       IFNULL(SUM(CASE WHEN status = 'ok' AND kind IN ('payout', 'debit') THEN amount END), 0) other_out,
+                       IFNULL(SUM(CASE WHEN status = 'pending' AND kind = 'payment' THEN amount END), 0) pending
+                FROM partner_ledger WHERE partner_id = ?", [$p['id']])->fetch();
+        $inBank = (float)q("SELECT IFNULL(SUM(l.amount), 0) FROM partner_ledger l WHERE l.partner_id = ? AND l.kind = 'payment' AND l.status = 'ok'
+                            AND EXISTS (SELECT 1 FROM bank_txns t WHERE t.ledger_id = l.id AND t.status IN ('auto', 'done'))", [$p['id']])->fetchColumn();
+        $a = partner_account($p);
+        $out[] = ['id' => (int)$p['id'], 'name' => $p['name'], 'code' => $p['code'], 'paid' => (float)$r['paid'], 'in_bank' => $inBank,
+            'other_in' => (float)$r['other_in'], 'orders' => (float)$r['orders'], 'other_out' => (float)$r['other_out'], 'pending' => (float)$r['pending'],
+            'balance' => $a['balance'], 'held' => $a['held'], 'free' => $a['free']];
+    }
+    return $out;
 }

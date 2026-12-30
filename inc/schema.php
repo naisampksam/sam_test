@@ -539,6 +539,12 @@ function column_exists(PDO $pdo, string $table, string $col): bool
 /** Upgrades databases created by the first version (one product per order) to orders with items. */
 function migrate(PDO $pdo): void
 {
+    // 230 GSM Oversized Fit is no longer made (Dec 2026): switched off once — not deleted, so old orders, bills and stock keep it,
+    // and it can be switched on again in Admin → Catalog.
+    if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'off_230_oversized'")->fetchColumn()) {
+        $pdo->exec("UPDATE products p JOIN gsm_options g ON g.id = p.gsm_id SET p.active = 0 WHERE g.label LIKE '230%' AND p.name = 'Oversized Fit'");
+        $pdo->exec("INSERT IGNORE INTO settings (k, v) VALUES ('off_230_oversized', '1')");
+    }
     if (!column_exists($pdo, 'custom_fields', 'scope')) {
         $pdo->exec("ALTER TABLE custom_fields ADD scope VARCHAR(10) NOT NULL DEFAULT 'item' AFTER options");
     }
@@ -906,7 +912,6 @@ const CATALOG_2026_PRICES = [
     ['250 GSM', 'Oversized Fit - French Terry', 290],
     ['250 GSM', 'Oversized Fit - Acid Wash', 358],
     ['250 GSM', 'Fullsleeve Oversized Fit', 388],
-    ['230 GSM', 'Oversized Fit', 275],
     ['190 GSM', 'Oversized Fit', 245],
     ['190 GSM', 'Regular Fit - Single Jersey', 210],
 ];
@@ -916,7 +921,6 @@ const CATALOG_2026_TIERS = [
     ['250 GSM', 'Oversized Fit - French Terry', '10:265, 25:260, 50:255, 100:250'],
     ['250 GSM', 'Oversized Fit - Acid Wash', '10:310, 25:305, 50:300, 100:295'],
     ['250 GSM', 'Fullsleeve Oversized Fit', '10:350, 25:345, 50:340, 100:335'],
-    ['230 GSM', 'Oversized Fit', '10:255, 25:250, 50:245, 100:240'],
     ['190 GSM', 'Oversized Fit', '10:230, 25:225, 100:220'],
     ['190 GSM', 'Regular Fit - Single Jersey', '10:198, 50:192'],
 ];
@@ -968,7 +972,6 @@ function sample_catalog_text(): string
 250 GSM | Oversized Fit - French Terry | Black #131313, Royal Blue #083D8A, Lavender #684BA2, Red #C52E2E, Green #24572A, White #F2EAEA, Beige #EBE6D4, Brown #79472D, Navy Blue #1F273A | XS, S, M, L, XL, XXL
 250 GSM | Oversized Fit - Acid Wash | Black #313131, Green #24572A, Royal Blue #083D8A | XS, S, M, L, XL, XXL
 250 GSM | Fullsleeve Oversized Fit | Black #131313 | XS, S, M, L, XL, XXL
-230 GSM | Oversized Fit | Black #131313, White #F2EAEA | XS, S, M, L, XL, XXL
 190 GSM | Oversized Fit | Black #131313, White #F2EAEA | XS, S, M, L, XL, XXL
 190 GSM | Regular Fit - Single Jersey | Black #000000, White #FFFFFF, Red #DB0C0C | XS, S, M, L, XL, XXL
 TXT;

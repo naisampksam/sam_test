@@ -36,14 +36,17 @@ const dmy = iso => iso.split('-').reverse().join('-');
   // F: ₹294 bill with its ₹294 UPI payment typed twice
   const F = mk('BANKTEST F', 294, day(6)), billF = sql(`SELECT id FROM bills WHERE order_id = ${F}`);
   sql(`INSERT INTO bill_payments (bill_id, amount, mode, paid_on, note, created_at) VALUES (${billF}, 294, 'UPI', '${day(6)}', '', NOW()), (${billF}, 294, 'UPI', '${day(6)}', '', NOW())`);
-  sql(`INSERT INTO bill_payments (bill_id, amount, mode, paid_on, note, created_at) VALUES (${billE}, 500, 'UPI', '${day(12)}', '', '${day(12)} 10:00:00'), (${billE}, 1500, 'UPI', '${day(2)}', '', '${day(1)} 18:00:00')`);
+  sql(`INSERT INTO bill_payments (bill_id, amount, mode, paid_on, note, created_at) VALUES (${billE}, 500, 'UPI', '${day(12)}', 'UTR 655555555555', '${day(12)} 10:00:00'), (${billE}, 1500, 'UPI', '${day(2)}', '', '${day(1)} 18:00:00')`);
+  // a ✓ by itself needs an exact detail in the bank line: A's phone number; E's ₹500 and the partner's recharge by their UTR
+  sql(`UPDATE orders SET ship_phone = '98000 00542' WHERE id = ${A}`);
   const noOf = id => execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; echo order_no(${id});'`).toString();
   const pid = sql("SELECT id FROM partners WHERE code = 'PTEST1'"), pname = sql(`SELECT name FROM partners WHERE id = ${pid}`);
   sql(`INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_at) VALUES (${pid}, 'payment', 2500, 'pending', 'BANKTEST', '${day(1)} 10:00:00')`);
+  sql(`UPDATE partner_ledger SET ref = '644444444444' WHERE note = 'BANKTEST'`);
   const L = sql("SELECT id FROM partner_ledger WHERE note = 'BANKTEST'");
   // the statement: money in (₹542 without the paise, ₹999, ₹1,234 eight days late, the partner's IMPS, a refund) and money out
   const csv = ['Statement of account', 'Tran Date,Particulars,Chq/Ref No,Withdrawal,Deposit,Balance',
-    `${dmy(day(3))},UPI IN/611111111111/customer-a@okaxis/5699,,,542.00,10542.00`,
+    `${dmy(day(3))},UPI IN/611111111111/9800000542@okaxis/5699,,,542.00,10542.00`,
     `${dmy(day(5))},UPI IN/622222222222/customer-b@ybl/5699,,,999.00,11541.00`,
     `${dmy(day(2))},MB FTB/633333333333/LATE PAYER/,,,1234.00,12775.00`,
     `${dmy(day(1))},FT IMPS/IFI/644444444444/${pname.toUpperCase()} LLP/null,,,2500.00,15275.00`,
@@ -75,7 +78,7 @@ const dmy = iso => iso.split('-').reverse().join('-');
   ok(st(542) === `auto|${A}||order`, `₹542 (bill ₹542.20, order 3 days ago) → ✓ matched to ${noOf(A)}`);
   ok(/^doubt\|(\d+)\|\|order$/.test(st(999)) && [B, C].includes(st(999).split('|')[1]), '₹999 with two ₹999 orders that day → ? doubt, one of them suggested');
   ok(st(1234) === 'open|||', '₹1,234 eight days after the order → not matched');
-  ok(st(2500) === `auto||${L}|partner`, `₹2,500 IMPS with “${pname}” in the text → ✓ the partner's recharge`);
+  ok(st(2500) === `auto||${L}|partner`, `₹2,500 IMPS with the recharge’s UTR → ✓ the partner's recharge`);
   ok(st(50000) === 'open|||', 'supplier refund → not matched');
   // fake screenshots: Partner money “To check” shows whether the money is in the bank
   sql(`INSERT INTO partner_ledger (partner_id, kind, amount, status, note, created_at) VALUES (${pid}, 'payment', 777, 'pending', 'BANKTEST', '${day(2)} 11:00:00')`);

@@ -673,7 +673,9 @@ function catalog(): array
                 ];
             }
         }
-        $out[] = ['gsm' => $g['label'], 'products' => $list];
+        if ($list) { // a GSM with no product switched on (e.g. 230 GSM now) is not offered
+            $out[] = ['gsm' => $g['label'], 'products' => $list];
+        }
     }
     return $out;
 }
