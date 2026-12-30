@@ -91,6 +91,16 @@ $guide = [
         ['Tap your letter (top right) → My account.', 'മുകളിൽ വലത്തുള്ള നിങ്ങളുടെ അക്ഷരം → My account.'],
         ['Set the return address and brand name printed on labels, change your password, add team logins.', 'ലേബലിലെ return address, brand name സെറ്റ് ചെയ്യാം, പാസ്‌വേഡ് മാറ്റാം, ടീമിന് login ചേർക്കാം.'],
     ], 'partner/account.php', 'My account'],
+    ['Good to know', 'അറിഞ്ഞിരിക്കേണ്ടവ', [
+        ['Colours may vary slightly between production batches. Order one sample and confirm the colour before a bulk order.', 'ഓരോ പ്രൊഡക്ഷൻ ബാച്ചിലും നിറം ചെറുതായി മാറാം. വലിയ ഓർഡറിന് മുമ്പ് ഒരു സാമ്പിൾ ഓർഡർ ചെയ്ത് നിറം ഉറപ്പാക്കുക.'],
+        ['Photos and mock-ups are for reference. Real colours can look a little different on screens and in print.', 'ഫോട്ടോകളും മോക്കപ്പുകളും റഫറൻസിന് മാത്രം. യഥാർത്ഥ നിറം സ്ക്രീനിലും പ്രിന്റിലും ചെറുതായി വ്യത്യാസപ്പെടാം.'],
+        ['Measurements may vary by ±0.5 inch. Check the size chart before ordering.', 'അളവുകളിൽ ±0.5 ഇഞ്ച് വ്യത്യാസം വരാം. ഓർഡർ ചെയ്യുന്നതിന് മുമ്പ് സൈസ് ചാർട്ട് നോക്കുക.'],
+        ['Send high-resolution print files (300 dpi PNG or PDF). Looma is not responsible for blurry prints from low-quality files.', 'ഹൈ റെസല്യൂഷൻ പ്രിന്റ് ഫയൽ (300 dpi PNG / PDF) അയക്കുക. ക്വാളിറ്റി കുറഞ്ഞ ഫയലിൽ നിന്നുള്ള മങ്ങിയ പ്രിന്റിന് Looma ഉത്തരവാദിയല്ല.'],
+        ['Cotton may shrink slightly after washing. Print colours can differ slightly from the screen.', 'കഴുകിയ ശേഷം കോട്ടൺ ചെറുതായി ചുരുങ്ങാം. പ്രിന്റിന്റെ നിറം സ്ക്രീനിൽ കാണുന്നതിൽ നിന്ന് ചെറുതായി മാറാം.'],
+        ['Orders start only after the design and payment are confirmed. They can’t be changed or cancelled once production starts.', 'ഡിസൈനും പേയ്മെന്റും ഉറപ്പായ ശേഷമേ ഓർഡർ തുടങ്ങൂ. പ്രൊഡക്ഷൻ തുടങ്ങിയാൽ മാറ്റാനോ ക്യാൻസൽ ചെയ്യാനോ പറ്റില്ല.'],
+        ['Printed and custom items can’t be returned unless there is a production defect. Report it with an unboxing video within 48 hours of delivery.', 'പ്രൊഡക്ഷൻ തകരാർ ഇല്ലെങ്കിൽ പ്രിന്റ് ചെയ്ത / കസ്റ്റം ഐറ്റങ്ങൾ തിരിച്ചെടുക്കില്ല. ഡെലിവറി കഴിഞ്ഞ് 48 മണിക്കൂറിനുള്ളിൽ അൺബോക്സിങ് വീഡിയോ സഹിതം അറിയിക്കുക.'],
+        ['Prices may change without notice. GST extra; shipping is charged separately.', 'വില മുന്നറിയിപ്പില്ലാതെ മാറാം. GST വേറെ; ഷിപ്പിങ് ചാർജ് വേറെ.'],
+    ], '', ''],
 ];
 
 partner_head('Help', '', $pu);

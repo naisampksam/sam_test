@@ -122,6 +122,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     </select></label>
     <div class="pt-sub2" id="pdColHead">Colour <small>— tap one; your design goes on it next</small></div>
     <div class="pt-sws" role="radiogroup" id="pdColors" data-color="<?= h($v['color']) ?>"><p class="pt-hint">Choose the T-shirt to see its colours.</p></div>
+    <p class="pt-hint pt-colnote">Colours may vary slightly between production batches — order one sample and confirm the colour before a bulk order.</p>
     <p class="pt-hint" id="pdSizes" hidden></p>
     <?php $edOpts = $ed ? design_extra($ed) : []; ?>
     <details class="pt-more pt-moreopts"><summary>More options <small>— other T-shirts &amp; colours this product comes in</small></summary>
