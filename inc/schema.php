@@ -591,6 +591,12 @@ function migrate(PDO $pdo): void
         }
         $pdo->exec("INSERT IGNORE INTO settings (k, v) VALUES ('brick_rename', '1')");
     }
+    // Brick's colour dot = the brick colour of the T-shirt photos (it was still Brown's #79472D) — once, only if unchanged
+    if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'brick_hex'")->fetchColumn()) {
+        $pdo->exec("UPDATE product_colors c JOIN products p ON p.id = c.product_id JOIN gsm_options g ON g.id = p.gsm_id
+                    SET c.hex = '#A4441C' WHERE c.name = 'Brick' AND g.label LIKE '250%' AND p.name LIKE '%French Terry%' AND (UPPER(c.hex) IN ('#79472D', '79472D') OR c.hex = '')");
+        $pdo->exec("INSERT IGNORE INTO settings (k, v) VALUES ('brick_hex', '1')");
+    }
     // Mars Polo is not offered to partners (Dec 2026): set once after the column exists — it can be ticked again on the product
     if (column_exists($pdo, 'products', 'partner') && !$pdo->query("SELECT 1 FROM settings WHERE k = 'partner_off_mars_polo'")->fetchColumn()) {
         $pdo->exec("UPDATE products SET partner = 0 WHERE REPLACE(LOWER(name), ' ', '') LIKE '%marspolo%'");
@@ -1028,7 +1034,7 @@ function sample_catalog_text(): string
     // Looma Apparels Catalog 2026 (ready stock).
     // Format: GSM | Product | Colors (comma separated, optional #hex) | Sizes (comma separated)
     return <<<TXT
-250 GSM | Oversized Fit - French Terry | Black #131313, Royal Blue #083D8A, Lavender #684BA2, Red #C52E2E, Green #24572A, White #F2EAEA, Beige #EBE6D4, Brick #79472D, Navy Blue #1F273A | XS, S, M, L, XL, XXL
+250 GSM | Oversized Fit - French Terry | Black #131313, Royal Blue #083D8A, Lavender #684BA2, Red #C52E2E, Green #24572A, White #F2EAEA, Beige #EBE6D4, Brick #A4441C, Navy Blue #1F273A | XS, S, M, L, XL, XXL
 250 GSM | Oversized Fit - Acid Wash | Black #313131, Green #24572A, Royal Blue #083D8A | XS, S, M, L, XL, XXL
 250 GSM | Fullsleeve Oversized Fit | Black #131313 | XS, S, M, L, XL, XXL
 190 GSM | Oversized Fit | Black #131313, White #F2EAEA | XS, S, M, L, XL, XXL
