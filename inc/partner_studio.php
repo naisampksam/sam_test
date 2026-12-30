@@ -75,8 +75,8 @@ function studio_tee_colour(string $id, string $name, string $hex): string
     return (string)array_key_first($set);
 }
 
-/** Photos whose colour differs from Looma's real fabric, used only when the catalogue colour has no colour code of its
- *  own (the catalogue colour always wins). */
+/** Photos whose colour differs from Looma's real fabric: recoloured to the real one (Brick, called Brown before —
+ *  same colour as before, only the name changed). */
 const STUDIO_PHOTO_FIX = ['brick' => '#A4441C'];
 
 /** Colours known by name, for a catalogue colour saved without its hex. */
@@ -131,8 +131,9 @@ function studio_config(): array
                     $to = $hex;
                 } elseif ($hex !== '' && studio_dist($hex, $set[$own]) > 48) {
                     $to = $hex; // the catalogue colour is clearly not the photo's: recolour the photo itself
-                } elseif ($hex === '' && isset(STUDIO_PHOTO_FIX[strtolower($own)])) {
-                    $to = $hex = STUDIO_PHOTO_FIX[strtolower($own)];
+                } elseif (isset(STUDIO_PHOTO_FIX[strtolower($own)])) {
+                    $to = STUDIO_PHOTO_FIX[strtolower($own)];
+                    $hex = $hex !== '' && studio_dist($hex, $set[$own]) > 48 ? $hex : $to;
                 }
                 $tint = $to !== '' ? '#tint=' . ltrim($to, '#') : '';
                 $colours[] = ['name' => $c['name'], 'hex' => $hex !== '' ? $hex : $set[$sc],
