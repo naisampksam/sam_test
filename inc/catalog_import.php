@@ -10,7 +10,7 @@ const COLOR_HEX = [
     'grey' => '#8a8a8a', 'gray' => '#8a8a8a', 'grey melange' => '#a7a7a7', 'charcoal' => '#3b3b3b',
     'bottle green' => '#0f4d32', 'green' => '#2e7d32', 'royal blue' => '#2246b5', 'sky blue' => '#87bde8',
     'blue' => '#1e5bb8', 'yellow' => '#f2c500', 'mustard' => '#d19b1a', 'orange' => '#ef6c00',
-    'pink' => '#f0a1b8', 'purple' => '#6a3d9a', 'lavender' => '#b9a7d9', 'brown' => '#6d4c32', 'brick' => '#A4441C',
+    'pink' => '#f0a1b8', 'purple' => '#6a3d9a', 'lavender' => '#b9a7d9', 'brown' => '#6d4c32',
     'cream' => '#f3ead3', 'off white' => '#f4f1e8', 'mint' => '#a8dcc5', 'peach' => '#f6c3a3',
 ];
 

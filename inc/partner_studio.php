@@ -75,11 +75,12 @@ function studio_tee_colour(string $id, string $name, string $hex): string
     return (string)array_key_first($set);
 }
 
-/** Photos whose colour differs from Looma's real fabric: recoloured to the real one (Brick, called Brown before). */
+/** Photos whose colour differs from Looma's real fabric, used only when the catalogue colour has no colour code of its
+ *  own (the catalogue colour always wins). */
 const STUDIO_PHOTO_FIX = ['brick' => '#A4441C'];
 
 /** Colours known by name, for a catalogue colour saved without its hex. */
-const STUDIO_NAMED = ['chocolate' => '#A4441C', 'brick' => '#A4441C', 'brown' => '#A4441C', 'maroon' => '#5E1A22', 'olive' => '#5D6236', 'bottle green' => '#1F3B2B', 'mustard' => '#D9A21B',
+const STUDIO_NAMED = ['chocolate' => '#A4441C', 'brown' => '#A4441C', 'maroon' => '#5E1A22', 'olive' => '#5D6236', 'bottle green' => '#1F3B2B', 'mustard' => '#D9A21B',
     'sky blue' => '#8EC3E6', 'grey' => '#9A9A9A', 'gray' => '#9A9A9A', 'charcoal' => '#3A3B3D', 'cream' => '#EFE6D2', 'pink' => '#E7A6B8',
     'yellow' => '#E8C33A', 'orange' => '#E2662A', 'purple' => '#5B3A7A', 'navy' => '#1F273A', 'beige' => '#EBE6D4'];
 
@@ -130,9 +131,8 @@ function studio_config(): array
                     $to = $hex;
                 } elseif ($hex !== '' && studio_dist($hex, $set[$own]) > 48) {
                     $to = $hex; // the catalogue colour is clearly not the photo's: recolour the photo itself
-                } elseif (isset(STUDIO_PHOTO_FIX[strtolower($own)])) {
-                    $to = STUDIO_PHOTO_FIX[strtolower($own)];
-                    $hex = $hex !== '' && studio_dist($hex, $set[$own]) > 48 ? $hex : $to;
+                } elseif ($hex === '' && isset(STUDIO_PHOTO_FIX[strtolower($own)])) {
+                    $to = $hex = STUDIO_PHOTO_FIX[strtolower($own)];
                 }
                 $tint = $to !== '' ? '#tint=' . ltrim($to, '#') : '';
                 $colours[] = ['name' => $c['name'], 'hex' => $hex !== '' ? $hex : $set[$sc],
