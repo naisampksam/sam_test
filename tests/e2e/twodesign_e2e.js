@@ -37,8 +37,10 @@ const php = code => execSync(`php -r '${code.replace(/'/g, `'"'"'`)}'`, { cwd: R
   // price: T-shirt + A4 + A6
   await t.selectOption('[data-pb]', 'none');
   const price = await t.locator('#pdPrice').innerText();
-  const pr = JSON.parse(php('require "inc/bootstrap.php"; echo json_encode([print_prices()["A4"][0], print_prices()["A6"][0]]);'));
-  ok(new RegExp('Printing\\s*₹' + (pr[0] + pr[1])).test(price.replace(/,/g, '')), `price: printing ₹${pr[0]} + ₹${pr[1]} = ₹${pr[0] + pr[1]} — ` + price.replace(/\s+/g, ' ').slice(0, 120));
+  // the partner's own price list (Looma can set it per partner)
+  const pr = JSON.parse(php('require "inc/bootstrap.php"; require "inc/partners.php"; require "inc/partner_money.php"; require "inc/partner_extras.php"; $t = partner_price_table(q("SELECT * FROM partners WHERE code = ?", ["PTEST1"])->fetch()); echo json_encode([$t["print"]["A4"][0], $t["print"]["A6"][0], $t["design"]]);'));
+  const want = pr[2] !== null ? pr[2] : pr[0] + pr[1]; // a partner with one flat print price pays that instead
+  ok(new RegExp('Printing\\s*₹' + want).test(price.replace(/,/g, '')), `price: printing ₹${want}` + (pr[2] !== null ? ' (their flat print price)' : ` = ₹${pr[0]} + ₹${pr[1]}`) + ' — ' + price.replace(/\s+/g, ' ').slice(0, 120));
   // custom size: the second design by width
   await t.click('[data-cz-open]');
   const opts = await t.locator('[data-cz-side] option').allInnerTexts();
@@ -55,7 +57,7 @@ const php = code => execSync(`php -r '${code.replace(/'/g, `'"'"'`)}'`, { cwd: R
   const line = JSON.parse(php(`require "inc/bootstrap.php"; require "inc/partners.php"; require_once "inc/orders.php"; require_once "inc/billing.php";
     $it = ["pf" => "A4", "pf2" => "${usual.pf2}", "pb" => "none", "sd" => "", "pset" => 1, "design" => "x"]; $r = partner_item_print_fields($it, null);
     echo json_encode([partner_print_text($it), print_charge($r, 1)]);`));
-  ok(/Front A4 \+ (Pocket|Logo)/.test(line[0]) && line[1][0] === pr[0] + JSON.parse(php('require "inc/bootstrap.php"; echo print_prices()["Logo"][0];')), 'order line: “' + line[0] + '”, printing ₹' + line[1][0]);
+  ok(/Front A4 \+ (Pocket|Logo)/.test(line[0]) && line[1][0] === JSON.parse(php('require "inc/bootstrap.php"; echo print_prices()["A4"][0] + print_prices()["Logo"][0];')), 'order line: “' + line[0] + '”, printing ₹' + line[1][0]);
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   sql(`UPDATE designs SET active = 0 WHERE id = ${did}`);
   await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

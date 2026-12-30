@@ -383,3 +383,5 @@
 .ds-custom input { width: 84px; padding: 6px 8px; border: 1px solid var(--ds-line, #d6d6d6); border-radius: 8px; font: inherit; }
 .ds-custom-note { flex-basis: 100%; color: #b42318; }
 .ds-custom-note:empty { display: none; }
+/* partner designer: no background removal and no replacing a picture (add / edit text stays) */
+.ds-studio [data-bg-wrap], .ds-studio [data-replace-btn], .ds-studio [data-rep] { display: none !important; }

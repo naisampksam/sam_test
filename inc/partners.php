@@ -539,6 +539,33 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     if ($link === null) {
         $errors[] = 'The print file link should start with https:// (e.g. a Google Drive share link).';
     }
+    // a print file uploaded to Looma's Google Drive (assets/print_upload.js): it must be in this partner's folder there
+    $printFile = null;
+    $fileId = trim((string)($in['print_file_id'] ?? ''));
+    if ($fileId !== '') {
+        require_once __DIR__ . '/print_files.php';
+        $printFile = print_file_check($p, $fileId);
+        if (!$printFile) {
+            $errors[] = 'The uploaded print file was not found in Looma’s Drive — upload it again.';
+        } else {
+            $link = $printFile['link'];
+        }
+    }
+    // texts made in the designer: their print-ready PNGs were uploaded to Looma's Drive on Save
+    $textFiles = [];
+    foreach (array_slice(array_unique(array_map('strval', (array)($in['text_file_ids'] ?? []))), 0, 12) as $tid) {
+        require_once __DIR__ . '/print_files.php';
+        if ($tf = print_file_check($p, $tid)) {
+            $textFiles[] = ['id' => $tf['id'], 'name' => $tf['name'], 'link' => $tf['link']];
+        }
+    }
+    if ($link === '' && $textFiles) {
+        $link = $textFiles[0]['link']; // a text-only product: its text is the print file
+    }
+    // partners must give the print file (upload, a Google Drive link, or a text made here); Looma staff can add it later
+    if (!empty($pu['id']) && $link === '') {
+        $errors[] = 'Add your print file: upload it, or paste a Google Drive link.';
+    }
     // photos: uploaded ready mock-ups + mock-ups made here
     $list = [];
     foreach ((array)($files['name'] ?? []) as $i => $n) {
@@ -607,6 +634,14 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     if ($old) {
         $x = $old['extra'];
         $x = array_merge($x, ['partner_note' => $note, 'print_link' => $link, 'partner_edited' => now(), 'partner_by' => $by]);
+        if ($textFiles) {
+            $x['text_files'] = $textFiles;
+        }
+        if ($printFile) {
+            $x['print_file'] = ['id' => $printFile['id'], 'name' => $printFile['name'], 'size' => $printFile['size']];
+        } elseif (($x['print_file']['id'] ?? '') !== '' && !str_contains($link, $x['print_file']['id'])) {
+            unset($x['print_file']); // the link now points elsewhere
+        }
         unset($x['print_sizes']);
         $x = partner_usual_extra($x, $usual);
         [$x['colours'], $x['options_more']] = partner_options_in($in, $tshirt, $color);
@@ -621,7 +656,9 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
             }
         }
     } else {
-        $extra = partner_usual_extra(['partner' => $p['code'], 'partner_new' => 1, 'partner_note' => $note, 'partner_by' => $by, 'print_link' => $link], $usual);
+        $extra = partner_usual_extra(['partner' => $p['code'], 'partner_new' => 1, 'partner_note' => $note, 'partner_by' => $by, 'print_link' => $link]
+            + ($printFile ? ['print_file' => ['id' => $printFile['id'], 'name' => $printFile['name'], 'size' => $printFile['size']]] : [])
+            + ($textFiles ? ['text_files' => $textFiles] : []), $usual);
         [$extra['colours'], $extra['options_more']] = partner_options_in($in, $tshirt, $color);
         q('INSERT INTO designs (name, code, gsm, product, color, extra, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
             [$name, '', $gsm, $prod, $color, json_encode($extra, JSON_UNESCAPED_UNICODE), now()]);
@@ -1502,6 +1539,11 @@ function partner_order_accept(int $id, bool $override = false): array
         $dx = json_decode((string)q('SELECT extra FROM designs WHERE id = ?', [(int)$it['design_id']])->fetchColumn() ?: '{}', true) ?: [];
         if (!empty($dx['print_link']) && ($it['src'] ?? 'new') !== 'return') {
             $links[$it['design']] = $it['design'] . ': ' . $dx['print_link'];
+            foreach ((array)($dx['text_files'] ?? []) as $tf) { // texts made in the designer (high-resolution PNGs in Looma's Drive)
+                if (($tf['link'] ?? '') !== '' && $tf['link'] !== $dx['print_link']) {
+                    $links[$it['design']] .= ' · text: ' . $tf['link'];
+                }
+            }
         }
     }
     $srcNote .= $links ? "\nPrint file " . implode("\nPrint file ", $links) : '';

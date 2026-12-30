@@ -168,10 +168,20 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   <h2 class="pt-h2"><span class="pt-stepn2">3</span> Name &amp; save</h2>
   <section class="pt-card pt-fields">
     <label><span>Product name</span><input name="name" required maxlength="150" value="<?= h($v['name']) ?>" placeholder="As you call it, e.g. Kanye Black Oversized"></label>
-    <label><span>Print file</span><input name="print_link" type="url" inputmode="url" value="<?= h($v['print_link']) ?>" placeholder="Google Drive link (optional)"></label>
     <label class="tall"><span>Note</span><textarea name="note" rows="2" maxlength="2000" placeholder="Optional: where it prints, size, anything special"><?= h($v['note']) ?></textarea></label>
   </section>
-  <p class="pt-hint">Print file: upload the original (full size PNG / PDF) to Google Drive, set sharing to “Anyone with the link”, and paste the link above — or WhatsApp the original file to Looma.</p>
+  <?php $pfNow = $ed ? (design_extra($ed)['print_file'] ?? null) : null; $pfId = (string)($_POST['print_file_id'] ?? ''); ?>
+  <section class="pt-card pt-printfile" id="pdPrintFile" data-up="<?= h(base_url('partner/print_upload.php')) ?>">
+    <div class="pt-sub2">Print file <small>— needed: your original design (full size PNG or PDF). It goes to Looma’s Google Drive.</small></div>
+    <label class="pt-btn filled pt-pf-pick" data-pf-pick><input type="file" data-pf-file accept=".png,.pdf,.jpg,.jpeg,.svg,.ai,.psd,.tif,.tiff,.eps,.zip,.webp" hidden>⬆ Upload print file</label>
+    <div class="pt-pf-prog" data-pf-prog hidden><div class="pt-pf-bar"><span data-pf-bar></span></div><small data-pf-msg></small></div>
+    <p class="pt-pf-done" data-pf-done<?= $pfNow || $pfId !== '' ? '' : ' hidden' ?>>✓ <b data-pf-name><?= h($pfId !== '' ? (string)($_POST['print_file_name'] ?? 'Print file') : (string)($pfNow['name'] ?? '')) ?></b> is in Looma’s Drive <button type="button" class="pt-linkbtn" data-pf-change>Change</button></p>
+    <p class="pt-hint err" data-pf-err hidden></p>
+    <input type="hidden" name="print_file_id" value="<?= h($pfId) ?>" data-pf-id><input type="hidden" name="print_file_name" value="<?= h((string)($_POST['print_file_name'] ?? '')) ?>" data-pf-nm>
+    <details class="pt-more"<?= !$pfNow && $pfId === '' && $v['print_link'] !== '' ? ' open' : '' ?>><summary>Or paste a Google Drive link</summary>
+      <input name="print_link" type="url" inputmode="url" value="<?= h($v['print_link']) ?>" placeholder="https://drive.google.com/…" data-pf-link aria-label="Google Drive link">
+      <p class="pt-hint">Set sharing to “Anyone with the link”.</p></details>
+  </section>
   <div class="pt-actions"><button class="pt-btn filled"><?= $ed ? 'Save changes' : 'Save product' ?></button><?php if ($designs): ?><a class="pt-btn plain" href="designs.php">Cancel</a><?php endif; ?></div>
   </div></div>
 </form>
@@ -227,6 +237,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
 <script src="<?= h(asset('assets/studio/studio.js')) ?>"></script>
 <script src="<?= h(asset('assets/partner_upload.js')) ?>"></script>
 <script src="<?= h(asset('assets/partner_product.js')) ?>"></script>
+<script src="<?= h(asset('assets/print_upload.js')) ?>"></script>
 <script src="<?= h(asset('assets/partner_opts.js')) ?>"></script>
 <?php endif; ?>
 <?php if ($designs && !$ed): ?>

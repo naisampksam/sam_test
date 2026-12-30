@@ -94,6 +94,7 @@ const info = f => JSON.parse(execSync(`php -r 'require "${ROOT}/inc/bootstrap.ph
   await t.waitForSelector('#pdUps .pt-up.done', { timeout: 20000 });
   sql("UPDATE designs SET active = 0 WHERE name = 'Fast Photo Tee'");
   await t.fill('[name=name]', 'Fast Photo Tee');
+  await t.evaluate(() => { const l = document.querySelector('[data-pf-link]'); if (l && !l.value) l.value = 'https://drive.google.com/file/d/TESTPRINT/view'; });
   await Promise.all([t.waitForNavigation(), t.click('#newDesign .pt-actions .pt-btn.filled')]);
   const pf = sql("SELECT di.filename FROM design_images di JOIN designs d ON d.id = di.design_id WHERE d.name = 'Fast Photo Tee' AND d.active = 1 LIMIT 1"), pi = info(pf);
   ok(/\.webp$/.test(pf) && pi[1] <= 1200 && pi[0] < 250000, `product photo uploaded while filling the form, stored small: ${pi[1]}×${pi[2]}, ${Math.round(pi[0] / 1024)} KB (was 3600×2400)`);

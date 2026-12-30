@@ -73,8 +73,9 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   await t.locator(`#pdColors .pt-sw:has(input[value="${c2}"])`).click();
   ok(await t.evaluate(() => window.ptStudio.state.colour) === c2, 'changing the colour changes the studio T-shirt');
   await t.locator(`#pdColors .pt-sw:has(input[value="${c1}"])`).click();
-  await t.fill('[name=name]', 'Made Tee'); await t.fill('[name=print_link]', 'https://drive.google.com/file/d/made/view');
-  await t.click('#newDesign button.pt-btn.filled'); await t.waitForLoadState();
+  await t.fill('[name=name]', 'Made Tee'); await t.evaluate(v => { document.querySelector('#newDesign [data-pf-link]').value = v; }, 'https://drive.google.com/file/d/made/view');
+  await t.evaluate(() => { const l = document.querySelector('[data-pf-link]'); if (l && !l.value) l.value = 'https://drive.google.com/file/d/TESTPRINT/view'; });
+  await Promise.all([t.waitForNavigation({ timeout: 60000 }), t.click('#newDesign button.pt-btn.filled')]); // the text goes to Looma's Drive first
   const did = sql("SELECT d.id FROM designs d JOIN design_customers dc ON dc.design_id = d.id WHERE dc.customer_code = 'PTEST1' AND d.name = 'Made Tee' AND d.active = 1");
   const [g, pr] = tsh.split('|');
   ok(did && sql(`SELECT CONCAT_WS('|', gsm, product, color) FROM designs WHERE id = ${did}`) === `${g}|${pr}|${c1}`, 'product saved with its T-shirt and colour on the design');
@@ -93,6 +94,7 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   await t.locator('.pt-mk-old').nth(1).click();
   await t.click('[data-mk="upload"]'); await t.setInputFiles('[name="photos[]"]', PHOTO);
   await t.fill('[name=name]', 'Made Tee 2');
+  await t.evaluate(() => { const l = document.querySelector('[data-pf-link]'); if (l && !l.value) l.value = 'https://drive.google.com/file/d/TESTPRINT/view'; });
   await Promise.all([t.waitForNavigation(), t.click('#newDesign button.pt-btn.filled')]); // waits for the photo still uploading
   ok(sql(`SELECT CONCAT_WS('|', name, color) FROM designs WHERE id = ${did}`) === `Made Tee 2|${c2}`, 'edit saved: new name and colour');
   const f2 = sql(`SELECT GROUP_CONCAT(filename ORDER BY id) FROM design_images WHERE design_id = ${did}`).split(',');
@@ -104,6 +106,7 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   // can't remove every picture
   await t.goto(U + 'partner/designs.php?edit=' + did);
   for (const l of await t.locator('.pt-mk-old').all()) await l.click();
+  await t.evaluate(() => { const l = document.querySelector('[data-pf-link]'); if (l && !l.value) l.value = 'https://drive.google.com/file/d/TESTPRINT/view'; });
   await t.click('#newDesign button.pt-btn.filled'); await t.waitForLoadState();
   ok(/Add a mock-up/.test(await t.locator('.pt-note.err').innerText()) && sql(`SELECT COUNT(*) FROM design_images WHERE design_id = ${did}`) === '2', 'removing every picture is refused');
 

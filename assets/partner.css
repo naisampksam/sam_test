@@ -1265,3 +1265,13 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-custom-row label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
 .pt-custom-row input { width: 84px; }
 .pt-custom-row select { max-width: 100%; }
+/* create product, step 3: print file upload to Looma's Drive, with a progress bar */
+.pt-printfile { margin: 12px 0; }
+.pt-pf-pick { cursor: pointer; display: inline-flex; }
+.pt-pf-prog { margin: 10px 0; }
+.pt-pf-bar { height: 12px; border-radius: 999px; background: var(--accent-soft, #e7e2d8); overflow: hidden; }
+.pt-pf-bar span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .25s ease; }
+.pt-pf-prog small { display: block; margin-top: 6px; color: var(--text-2); }
+.pt-pf-done { margin: 10px 0; color: var(--ok, #15753c); }
+.pt-printfile .pt-hint.err { color: #b42318; }
+.pt-printfile input[type=url] { width: 100%; margin-top: 6px; }

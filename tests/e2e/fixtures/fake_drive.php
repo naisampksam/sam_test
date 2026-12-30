@@ -8,6 +8,11 @@ $dbf = "$store/db.json";
 $db = is_file($dbf) ? json_decode(file_get_contents($dbf), true) : ['files' => [], 'sessions' => [], 'n' => 0];
 $save = function () use (&$db, $dbf) { file_put_contents($dbf, json_encode($db)); };
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+// browser uploads straight to the upload address (print files): the real Google allows the page's origin
+if (str_starts_with($path, '/upload/session/')) {
+    header('Access-Control-Allow-Origin: *'); header('Access-Control-Allow-Methods: PUT, OPTIONS'); header('Access-Control-Allow-Headers: Content-Type, Content-Range');
+    if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
+}
 $m = $_SERVER['REQUEST_METHOD'];
 $json = function ($code, $data) { http_response_code($code); header('Content-Type: application/json'); echo json_encode($data); exit; };
 $auth = function () use ($json) { if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer TOKEN123') $json(401, ['error' => ['message' => 'bad token']]); };
@@ -37,5 +42,6 @@ if ($path === '/drive/v3/files' && $m === 'GET') { $auth(); preg_match("#'([^']+
     $json(200, ['files' => array_map(fn($f) => ['id' => $f['id'], 'name' => $f['name'], 'size' => $f['size'], 'createdTime' => $f['createdTime'], 'webViewLink' => 'http://drive.example/' . $f['id']], $l)]); }
 if (preg_match('#^/drive/v3/files/(f\d+)$#', $path, $mm)) { $auth(); $id = $mm[1];
     if ($m === 'DELETE') { unset($db['files'][$id]); @unlink("$store/$id.bin"); $save(); http_response_code(204); exit; }
-    if (($_GET['alt'] ?? '') === 'media') { readfile("$store/$id.bin"); exit; } }
+    if (($_GET['alt'] ?? '') === 'media') { readfile("$store/$id.bin"); exit; }
+    if ($m === 'GET' && isset($db['files'][$id])) { $f = $db['files'][$id]; $json(200, ['id' => $id, 'name' => $f['name'], 'size' => $f['size'] ?? '0', 'parents' => $f['parents'] ?? [], 'webViewLink' => 'http://drive.example/' . $id]); } }
 $json(404, ['error' => ['message' => "no route $m $path"]]);

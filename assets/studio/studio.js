@@ -1474,6 +1474,21 @@
 			springTo( tg, function () { commit(); if ( after ) { after( b.w * k, capped ); } } );
 			return true;
 		},
+		// Every text on the T-shirt as a print-ready transparent PNG (300 dpi at its size): [{ name, blob, w, h, pos }].
+		textFiles: function () {
+			var list = state.layers.filter( function ( l ) { return l.kind === 'text'; } );
+			return Promise.all( list.map( function ( l ) {
+				return loadFont( fontCss( tx( l.t ), 40 ), true ).then( function () {
+					var c = textPrintCanvas( l );
+					return toBlob( c, 'image/png' ).then( function ( b ) {
+						var slug = ( l.t.text || '' ).replace( /[^a-z0-9]+/gi, '-' ).replace( /^-|-$/g, '' ).toLowerCase().slice( 0, 30 );
+						return { name: 'text-' + l.pos + ( slug ? '-' + slug : '' ) + '.png', blob: b, w: c.width, h: c.height, pos: l.pos };
+					} );
+				} );
+			} ) );
+		},
+		// What the texts are now (changes when a text, its font, colour or size changes)
+		textSig: function () { return JSON.stringify( state.layers.filter( function ( l ) { return l.kind === 'text'; } ).map( function ( l ) { return [ l.pos, l.t, Math.round( l.w * 10 ) ]; } ) ); },
 		// The separate designs of a side, biggest first (at most 2): [{ w, h }] in inches — for the custom size box.
 		pieceSizes: function ( pos ) { return ranked( pos ).map( function ( pc ) { return { w: pc.w, h: pc.h }; } ); },
 		// The size name a design of w × h inches counts as (Pocket, A6 … A2).

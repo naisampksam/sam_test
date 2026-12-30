@@ -20,7 +20,7 @@ const PRE = 'require "inc/bootstrap.php"; require "inc/partner_extras.php";';
   sql("INSERT INTO partners (name, code, prefix, phone, pay_mode, credit_limit, slip_brand, approval, active, created_at) VALUES ('Extra Tees', 'PEX1', 'EX', '9800022233', 'credit', 1000000, 'Moon Wear', 'approved', 1, NOW())");
   const pid = sql("SELECT id FROM partners WHERE code = 'PEX1'");
   php(`${PRE} save_partner_user(${pid}, null, ["username" => "exboss", "name" => "Ezra", "password" => "expass123"]);`);
-  const [gsm, prod, col] = sql("SELECT CONCAT(d.gsm, '|', d.product, '|', d.color) FROM designs d JOIN design_customers dc ON dc.design_id = d.id WHERE dc.customer_code = 'PTEST1' AND d.active = 1 AND d.product <> '' ORDER BY d.id LIMIT 1").split('|');
+  const [gsm, prod, col] = sql("SELECT CONCAT(d.gsm, '|', d.product, '|', d.color) FROM designs d JOIN design_customers dc ON dc.design_id = d.id WHERE dc.customer_code = 'PTEST1' AND d.active = 1 AND d.product <> '' AND EXISTS (SELECT 1 FROM products p JOIN gsm_options g ON g.id = p.gsm_id WHERE p.name = d.product AND g.label = d.gsm AND p.active = 1 AND p.partner = 1) ORDER BY d.id LIMIT 1").split('|');
   sql(`INSERT INTO designs (name, code, gsm, product, color, extra, active, created_at) VALUES ('Moon Tee', '', '${gsm}', '${prod}', '${col}', '{"partner":"PEX1"}', 1, NOW())`);
   sql(`UPDATE designs SET front_size = 'A3 (11×16)' WHERE name = 'Moon Tee'`); // usual print: front A3
   const did = sql("SELECT MAX(id) FROM designs WHERE name = 'Moon Tee'");
