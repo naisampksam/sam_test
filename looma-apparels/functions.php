@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LOOMA_VERSION', '3.3.3' );
+define( 'LOOMA_VERSION', '3.4.0' );
 
 require get_template_directory() . '/inc/catalog.php';
 require get_template_directory() . '/inc/template-tags.php';
@@ -235,12 +235,31 @@ function looma_defaults() {
 		'looma_facebook'  => '',
 		'looma_announce'  => 'No minimum order on print on demand · Bulk orders from 10 pcs · Pan-India delivery',
 		'looma_design_email' => false, // off: designs arrive on WhatsApp and in WP admin → Design Requests
+		'looma_partner_register' => 'https://partners.loomaapparels.com',
+		'looma_partner_login'    => 'https://partners.loomaapparels.com',
+		'looma_partner_terms'    => 'https://partners.loomaapparels.com/partner/terms.php',
+		'looma_video_en'         => 'https://youtu.be/cLACBpujWiE',
+		'looma_video_ml'         => 'https://youtu.be/eZYevIyT2DI',
+		'looma_video_signup'     => '',
+		'looma_video_product_en' => 'https://youtu.be/m_4ltuv620w',
+		'looma_video_product_ml' => 'https://youtu.be/gnXfB7Sgnj8',
+		'looma_video_shopify'    => '',
 	);
 }
 
 function looma_opt( $key ) {
 	$defaults = looma_defaults();
 	return get_theme_mod( $key, isset( $defaults[ $key ] ) ? $defaults[ $key ] : '' );
+}
+
+/**
+ * YouTube video ID from a watch / youtu.be / shorts / embed link ('' if not YouTube).
+ */
+function looma_youtube_id( $url ) {
+	if ( preg_match( '~(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})~', (string) $url, $m ) ) {
+		return $m[1];
+	}
+	return '';
 }
 
 function looma_whatsapp_number() {
@@ -279,6 +298,15 @@ function looma_customize_register( $wp_customize ) {
 		'looma_map'       => array( __( 'Google Maps search text for the map', 'looma' ), 'text', 'sanitize_text_field' ),
 		'looma_instagram' => array( __( 'Instagram URL', 'looma' ), 'url', 'esc_url_raw' ),
 		'looma_facebook'  => array( __( 'Facebook URL', 'looma' ), 'url', 'esc_url_raw' ),
+		'looma_partner_register' => array( __( 'Partner Program: "Become a partner" (registration) link', 'looma' ), 'url', 'esc_url_raw' ),
+		'looma_partner_login'    => array( __( 'Partner Program: "Partner login" link', 'looma' ), 'url', 'esc_url_raw' ),
+		'looma_partner_terms'    => array( __( 'Partner Program: full partner terms link', 'looma' ), 'url', 'esc_url_raw' ),
+		'looma_video_en'         => array( __( 'Partner tutorial video — full tutorial (English), YouTube link', 'looma' ), 'url', 'esc_url_raw' ),
+		'looma_video_ml'         => array( __( 'Partner tutorial video — full tutorial (Malayalam), YouTube link', 'looma' ), 'url', 'esc_url_raw' ),
+		'looma_video_signup'     => array( __( 'Partner tutorial video — sign up & joining amount', 'looma' ), 'url', 'esc_url_raw' ),
+		'looma_video_product_en' => array( __( 'Partner tutorial video — create a product in detail (English)', 'looma' ), 'url', 'esc_url_raw' ),
+		'looma_video_product_ml' => array( __( 'Partner tutorial video — create a product in detail (Malayalam)', 'looma' ), 'url', 'esc_url_raw' ),
+		'looma_video_shopify'    => array( __( 'Partner tutorial video — connect Shopify', 'looma' ), 'url', 'esc_url_raw' ),
 	);
 
 	$defaults = looma_defaults();
@@ -377,6 +405,7 @@ function looma_page_description() {
 		'bulk-orders'     => 'Custom t-shirts in bulk from just 10 pieces — DTF, screen print, puff, HD and embroidery with free neck-label branding.',
 		'printing'        => 'DTF, puff, high density, embroidery and screen printing — techniques, minimums and DTF print charges.',
 		'price-estimator' => 'Estimate the price of your custom printed t-shirts instantly — pick a t-shirt, quantity and print sizes.',
+		'partners'        => 'Looma Partner Program — start your clothing brand with no stock. Create T-shirts with your designs; we print, pack and ship every order under your brand. Shopify auto orders and COD.',
 		'size-guide'      => 'Oversized and regular fit t-shirt size charts in inches.',
 		'contact'         => 'Contact Looma Apparels in Malappuram, Kerala — call, WhatsApp or send an enquiry.',
 		'privacy-policy'   => 'How Looma Apparels collects, uses and protects your personal data and designs.',

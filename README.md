@@ -13,6 +13,7 @@ When you activate the theme, it creates every page and menu for you.
 | Home | `/` | Hero, bestsellers, dropshipping vs bulk, printing, pricing preview, why Looma, FAQs |
 | Shop | `/shop/` | All 6 t-shirts, with a fit filter and price sort |
 | Product pages | `/shop/oversized-tee-250-gsm-french-terry/` and so on | Colour picker that recolours the shirt live, front/back/printed views, size and quantity pickers, a price that updates with quantity, **Add to quote list** and **Order on WhatsApp** |
+| Partner Program | `/partners/` | The Looma Partner App (print on demand): what it is, who it's for, 4 steps, features, products, pricing, tutorial videos, FAQ, key terms. **Become a partner** and **Partner login** go to partners.loomaapparels.com. Linked from the home page hero ("Become a Looma Partner") and the footer |
 | Dropshipping | `/dropshipping/` | Print on demand, the 5-step process, couriers, sign-up form |
 | Bulk Orders | `/bulk-orders/` | Benefits, who it's for, a volume price table, quote form |
 | Printing | `/printing/` | DTF, Puff, HD, Embroidery and Screen Print, plus DTF charges and the DTF roll |
@@ -46,6 +47,7 @@ Go to **Appearance → Looma Setup** in WordPress. It lists every page with a �
 ### After activating
 
 - **Appearance → Customize → Looma Business Details**: set the phone, **WhatsApp number**, email (enquiry-form messages go here), address, Instagram/Facebook links, and the announcement-bar text.
+- **Partner Program links and videos**: Appearance → Customize → Looma Business Details → "Partner Program…" / "Partner tutorial video…" fields. Paste a YouTube link (youtu.be or youtube.com) and it is embedded with the privacy-friendly youtube-nocookie player; empty video fields are hidden. Partner prices on the page are typed in `page-partners.php`.
 - **Appearance → Customize → Site Identity**: set the site title, logo (optional; a LOOMA APPARELS wordmark shows otherwise) and site icon (favicon).
 - **Pages → About Us**: the story text on this page is general marketing copy I wrote. Edit it in `page-about.php` to tell your own story.
 - **Enquiry emails**: install the free **WP Mail SMTP** plugin and connect it to a Hostinger mailbox (`smtp.hostinger.com`, port 465, SSL). Without it, form messages may land in spam or not arrive. The WhatsApp buttons work without any setup.

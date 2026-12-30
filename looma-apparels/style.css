@@ -3,7 +3,7 @@ Theme Name: Looma Apparels
 Theme URI: https://www.loomaapparels.com
 Author: Looma Apparels
 Description: Multi-page website theme for Looma Apparels — shop with product pages, dropshipping, bulk orders, printing, price estimator, size guide, about, contact and a quote list. Activating the theme creates all pages and menus automatically. Edit business details in Appearance → Customize → Looma Business Details; edit products and prices in inc/catalog.php.
-Version: 3.3.3
+Version: 3.4.0
 Requires at least: 6.0
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1188,3 +1188,38 @@ a, button, summary, label, [role="tab"], [role="radio"] { -webkit-tap-highlight-
 .legal a { text-decoration: underline; text-underline-offset: 3px; }
 .legal-contact { list-style: none; padding-left: 0 !important; }
 .legal-see { margin-top: 32px !important; padding-top: 20px; border-top: 1px solid rgba(0, 0, 0, .08); }
+
+/* Partner Program (home button + /partners/ page) */
+.btn-partner { background: var(--accent); color: #fff; }
+.btn-partner:hover { background: #cf4520; box-shadow: 0 10px 24px rgba(232, 84, 43, .3); }
+.btn-badge { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; background: #fff; color: var(--accent); border-radius: 999px; padding: 3px 8px; line-height: 1; }
+.btn-ghost { border-color: var(--line); color: var(--ink); background: var(--card); }
+.btn-ghost:hover { border-color: var(--ink); }
+@media (max-width: 520px) { .hero-actions .btn, .partner-actions .btn { width: 100%; white-space: normal; } }
+.partner-new { display: inline-block; background: var(--accent); color: #fff; border-radius: 999px; padding: 3px 10px; margin-right: 6px; font-size: 11px; }
+.partner-hero .page-hero-sub { max-width: 62ch; }
+.partner-actions { margin: 26px 0 0; }
+.partner-who { margin-top: 14px; }
+.steps-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 1000px) { .steps-4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .steps-4 { grid-template-columns: 1fr; } }
+.partner-cta-line { margin: 32px 0 0; text-align: center; }
+.partner-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+@media (max-width: 1000px) { .partner-features { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .partner-features { grid-template-columns: 1fr; } }
+.partner-features ul { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 8px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.partner-table td { text-align: left; }
+.partner-table td:first-child { font-weight: 600; white-space: nowrap; }
+.partner-table td small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+@media (max-width: 640px) { .partner-table td:first-child { white-space: normal; min-width: 130px; } }
+.partner-note { color: var(--muted); font-size: 14.5px; margin: 16px 0 0; max-width: 80ch; }
+.partner-videos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+@media (max-width: 760px) { .partner-videos { grid-template-columns: 1fr; } }
+.partner-video { margin: 0; }
+.partner-video-frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; background: var(--ink); box-shadow: var(--shadow); }
+.partner-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.partner-video-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; }
+.partner-video-link span { font-size: 34px; }
+.partner-video figcaption { margin-top: 10px; font-weight: 600; }
+.partner-terms { max-width: 900px; }
+.partner-terms h2 { margin-top: 0; }

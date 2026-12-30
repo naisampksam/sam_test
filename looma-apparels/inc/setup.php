@@ -24,6 +24,7 @@ function looma_site_pages() {
 		'shop'            => 'Shop',
 		'design'          => 'Design your Product',
 		'dropshipping'    => 'Dropshipping',
+		'partners'        => 'Partner Program',
 		'bulk-orders'     => 'Bulk Orders',
 		'printing'        => 'Printing',
 		'price-estimator' => 'Price Estimator',
@@ -42,7 +43,7 @@ function looma_site_pages() {
 function looma_site_menus() {
 	return array(
 		'primary' => array( 'Looma Main Menu', array( 'shop', 'design', 'dropshipping', 'bulk-orders', 'printing', 'price-estimator', 'contact' ) ),
-		'footer'  => array( 'Looma Footer Menu', array( 'shop', 'design', 'dropshipping', 'bulk-orders', 'printing', 'price-estimator', 'size-guide', 'about', 'contact' ) ),
+		'footer'  => array( 'Looma Footer Menu', array( 'shop', 'design', 'partners', 'dropshipping', 'bulk-orders', 'printing', 'price-estimator', 'size-guide', 'about', 'contact' ) ),
 	);
 }
 

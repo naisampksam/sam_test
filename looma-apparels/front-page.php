@@ -21,6 +21,7 @@ $looma_products = looma_products();
 				<div class="hero-actions">
 					<a class="btn btn-dark btn-lg" href="<?php echo esc_url( looma_page_url( 'shop' ) ); ?>"><?php esc_html_e( 'Shop the range', 'looma' ); ?> <?php looma_the_icon( 'arrow' ); ?></a>
 					<a class="btn btn-outline btn-lg" href="<?php echo esc_url( looma_page_url( 'design' ) ); ?>"><?php looma_the_icon( 'sparkle' ); ?> <?php esc_html_e( 'Design your own', 'looma' ); ?></a>
+					<a class="btn btn-partner btn-lg" href="<?php echo esc_url( looma_page_url( 'partners' ) ); ?>"><?php looma_the_icon( 'store' ); ?> <?php esc_html_e( 'Become a Looma Partner', 'looma' ); ?> <span class="btn-badge"><?php esc_html_e( 'New', 'looma' ); ?></span></a>
 				</div>
 				<ul class="hero-trust">
 					<li><?php looma_the_icon( 'check' ); ?> <?php esc_html_e( 'No minimum on print on demand', 'looma' ); ?></li>

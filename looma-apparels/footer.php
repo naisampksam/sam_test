@@ -47,7 +47,7 @@ $looma_fb = looma_opt( 'looma_facebook' );
 				?>
 			<?php else : ?>
 				<ul class="footer-links">
-					<?php foreach ( array( 'dropshipping' => 'Dropshipping', 'bulk-orders' => 'Bulk Orders', 'printing' => 'Printing', 'price-estimator' => 'Price Estimator', 'size-guide' => 'Size Guide', 'about' => 'About Us', 'contact' => 'Contact' ) as $looma_slug => $looma_label ) : ?>
+					<?php foreach ( array( 'partners' => 'Partner Program', 'dropshipping' => 'Dropshipping', 'bulk-orders' => 'Bulk Orders', 'printing' => 'Printing', 'price-estimator' => 'Price Estimator', 'size-guide' => 'Size Guide', 'about' => 'About Us', 'contact' => 'Contact' ) as $looma_slug => $looma_label ) : ?>
 						<li><a href="<?php echo esc_url( looma_page_url( $looma_slug ) ); ?>"><?php echo esc_html( $looma_label ); ?></a></li>
 					<?php endforeach; ?>
 				</ul>
