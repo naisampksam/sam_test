@@ -112,14 +112,6 @@ $looma_c0  = looma_display_colour( $looma_p );
 				</ul>
 
 				<div class="pdp-acc">
-					<details>
-						<summary><?php esc_html_e( 'Before you order', 'looma' ); ?><span class="faq-icon"><?php looma_the_icon( 'plus' ); ?></span></summary>
-						<ul class="feature-list">
-							<?php foreach ( looma_order_precautions() as $looma_pc ) : ?>
-								<li><?php looma_the_icon( 'check' ); ?><span><?php echo esc_html( $looma_pc[1] ); ?></span></li>
-							<?php endforeach; ?>
-						</ul>
-					</details>
 					<details open>
 						<summary><?php esc_html_e( 'Description', 'looma' ); ?><span class="faq-icon"><?php looma_the_icon( 'plus' ); ?></span></summary>
 						<p><?php echo esc_html( $looma_p['desc'] ); ?></p>

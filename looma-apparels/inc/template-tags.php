@@ -447,7 +447,14 @@ function looma_order_notice( $variant = 'full' ) {
 	if ( 'full' !== $variant ) {
 		?>
 		<div class="order-notice order-notice-<?php echo esc_attr( $variant ); ?>" role="note">
-			<p><strong><?php esc_html_e( 'Colour note:', 'looma' ); ?></strong> <?php echo esc_html( $colour ); ?> <a href="<?php echo esc_url( looma_page_url( 'terms-of-service' ) . '#quality' ); ?>"><?php esc_html_e( 'More before you order', 'looma' ); ?></a></p>
+			<p class="order-notice-h"><strong><?php esc_html_e( 'Before you order', 'looma' ); ?></strong></p>
+			<p><strong><?php esc_html_e( 'Colour:', 'looma' ); ?></strong> <?php echo esc_html( $colour ); ?></p>
+			<ul class="order-notice-list">
+				<?php foreach ( looma_order_precautions() as $looma_pc ) : ?>
+					<li><?php echo esc_html( $looma_pc[1] ); ?></li>
+				<?php endforeach; ?>
+			</ul>
+			<p class="order-notice-more"><a href="<?php echo esc_url( looma_page_url( 'terms-of-service' ) ); ?>"><?php esc_html_e( 'Terms of Service', 'looma' ); ?></a></p>
 		</div>
 		<?php
 		return;
