@@ -152,7 +152,7 @@ $looma_videos = array_values( array_filter( $looma_videos, function ( $v ) { ret
 				<table class="table table-matrix partner-table">
 					<thead><tr><th><?php esc_html_e( 'Product', 'looma' ); ?></th><th><?php esc_html_e( 'GSM', 'looma' ); ?></th><th><?php esc_html_e( 'Colours', 'looma' ); ?></th><th><?php esc_html_e( 'Sizes', 'looma' ); ?></th></tr></thead>
 					<tbody>
-						<tr><td><?php esc_html_e( 'Oversized Fit — French Terry', 'looma' ); ?></td><td>250</td><td><?php esc_html_e( 'Black, Royal Blue, Lavender, Red, Green, White, Beige, Brown, Navy Blue', 'looma' ); ?></td><td>XS–XXL</td></tr>
+						<tr><td><?php esc_html_e( 'Oversized Fit — French Terry', 'looma' ); ?></td><td>250</td><td><?php esc_html_e( 'Black, Royal Blue, Lavender, Red, Green, White, Beige, Brick, Navy Blue', 'looma' ); ?></td><td>XS–XXL</td></tr>
 						<tr><td><?php esc_html_e( 'Oversized Fit — Acid Wash', 'looma' ); ?></td><td>250</td><td><?php esc_html_e( 'Black, Green, Royal Blue', 'looma' ); ?></td><td>XS–XXL</td></tr>
 						<tr><td><?php esc_html_e( 'Full Sleeve Oversized Fit', 'looma' ); ?></td><td>250</td><td><?php esc_html_e( 'Black', 'looma' ); ?></td><td>XS–XXL</td></tr>
 						<tr><td><?php esc_html_e( 'Oversized Fit', 'looma' ); ?></td><td>190</td><td><?php esc_html_e( 'Black, White', 'looma' ); ?></td><td>XS–XXL</td></tr>
