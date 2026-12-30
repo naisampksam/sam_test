@@ -229,7 +229,7 @@ partner_head($po ? 'Change ' . $po['ref'] : 'New order', $po ? 'orders' : 'new',
 
 <?php $draftOk = !$po && $in === null && empty($_GET['again']) && empty($_GET['stock']) && empty($_GET['design']) && empty($_GET['cust']); ?>
 <form method="post" class="pt-form" id="ptForm" novalidate data-draft-key="looma_pt_draft_<?= (int)$p['id'] ?>_<?= (int)$pu['id'] ?>"<?= $draftOk ? ' data-draft="1"' : (!$po ? ' data-draft="save"' : '') ?>
-      data-catalog="<?= h(json_encode(catalog(), JSON_UNESCAPED_UNICODE)) ?>"
+      data-catalog="<?= h(json_encode(catalog(true), JSON_UNESCAPED_UNICODE)) ?>"
       data-designs="<?= h(json_encode(array_map(fn($d) => ['id' => (int)$d['id'], 'name' => $d['name'], 'thumb' => $d['images'] ? partner_img($d['images'][0]) : '', 'tshirt' => $d['product'] !== '' ? $d['gsm'] . '|' . $d['product'] : '', 'color' => $d['color'], 'usual' => partner_design_usual($d), 'opts' => (object)partner_design_options($d), 'fixed' => partner_design_fixed($d) ? design_print_text($d) : ''], $designs), JSON_UNESCAPED_UNICODE)) ?>"
       data-pick="<?= h(partner_print_pickers('lines[__N__]')) ?>"
       data-me="<?= h(json_encode(['ship_name' => $p['name'], 'ship_phone' => $p['phone'], 'ship_address' => (string)$p['ret_address'], 'ship_pincode' => $p['ret_pincode'], 'ship_email' => $p['email']], JSON_UNESCAPED_UNICODE)) ?>"

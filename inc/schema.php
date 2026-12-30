@@ -539,6 +539,11 @@ function column_exists(PDO $pdo, string $table, string $col): bool
 /** Upgrades databases created by the first version (one product per order) to orders with items. */
 function migrate(PDO $pdo): void
 {
+    // Mars Polo is not offered to partners (Dec 2026): set once after the column exists — it can be ticked again on the product
+    if (column_exists($pdo, 'products', 'partner') && !$pdo->query("SELECT 1 FROM settings WHERE k = 'partner_off_mars_polo'")->fetchColumn()) {
+        $pdo->exec("UPDATE products SET partner = 0 WHERE REPLACE(LOWER(name), ' ', '') LIKE '%marspolo%'");
+        $pdo->exec("INSERT IGNORE INTO settings (k, v) VALUES ('partner_off_mars_polo', '1')");
+    }
     // 230 GSM Oversized Fit is no longer made (Dec 2026): switched off once — not deleted, so old orders, bills and stock keep it,
     // and it can be switched on again in Admin → Catalog.
     if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'off_230_oversized'")->fetchColumn()) {
@@ -671,6 +676,8 @@ function migrate(PDO $pdo): void
         ['partners', 'terms_at', 'DATETIME NULL AFTER signup_note'],
         // GST % typed on one order for its print-only / DTF lines (empty = the Settings default, 18%)
         ['bills', 'print_gst', 'DECIMAL(5,2) NULL'],
+        // 0 = this product is not offered to print-on-demand partners (staff orders still use it)
+        ['products', 'partner', 'TINYINT(1) NOT NULL DEFAULT 1 AFTER active'],
         ['partners', 'terms_ver', "VARCHAR(20) NOT NULL DEFAULT '' AFTER terms_at"],
         // wrong passwords in a row on one partner login → locked for 15 minutes (password guessing)
         ['partner_users', 'fail_count', 'INT NOT NULL DEFAULT 0'],

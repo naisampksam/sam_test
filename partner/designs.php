@@ -48,7 +48,7 @@ $v = [
 ];
 $edImgs = $ed ? q('SELECT id, filename FROM design_images WHERE design_id = ? ORDER BY id', [$editId])->fetchAll() : [];
 $removed = array_map('intval', (array)($_POST['remove_img'] ?? []));
-$cat = catalog();
+$cat = catalog(true);
 partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !empty($_GET['new']) ? 'Create your product' : 'Products'), 'designs', $pu);
 ?>
 <?php if ($ed || ($showForm && $designs)): ?><a class="pt-back" href="<?= h(base_url('partner/designs.php')) ?>">‹ Products</a>

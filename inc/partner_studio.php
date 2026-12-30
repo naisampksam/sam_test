@@ -106,7 +106,7 @@ function studio_hex(string $name, string $hex): string
 function studio_config(): array
 {
     $products = [];
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         foreach ($g['products'] as $pr) {
             if (!$pr['colors']) {
                 continue;

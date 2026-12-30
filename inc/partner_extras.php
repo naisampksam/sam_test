@@ -72,7 +72,7 @@ function partner_track_wa(array $p, array $po, array $o): string
 function partner_piece_prices(array $p, int $designId = 0): array
 {
     $out = [];
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         foreach ($g['products'] as $prod) {
             $out[$g['gsm'] . '|' . $prod['name']] = partner_item_price($p, (string)$g['gsm'], (string)$prod['name'], $designId);
         }
@@ -128,7 +128,7 @@ function partner_price_table(array $p, int $designId = 0): array
     $gst = (bool)$p['gst_add'] ? (float)setting('inv_default_gst', '5') : 0.0;
     $svc = (bool)$p['gst_add'] ? ship_gst_rate() : 0.0;
     $ts = [];
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         foreach ($g['products'] as $prod) {
             $k = $g['gsm'] . '|' . $prod['name'];
             $c1 = catalog_price((string)$g['gsm'], (string)$prod['name'], 1) ?? 0;

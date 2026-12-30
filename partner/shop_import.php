@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $list = $_SESSION['shop_import'] ?? [];
-$cat = catalog();
+$cat = catalog(true);
 $ts = [];
 foreach ($cat as $g) {
     foreach ($g['products'] as $pr) {

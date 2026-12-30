@@ -651,10 +651,11 @@ function order_status(array $o): array
     return ['key' => $s[0], 'label' => $s[1], 'delayed' => $delayed];
 }
 
-function catalog(): array
+function catalog(bool $forPartners = false): array
 {
     $gsms = q('SELECT * FROM gsm_options ORDER BY sort, id')->fetchAll();
-    $products = q('SELECT * FROM products WHERE active = 1 ORDER BY sort, name')->fetchAll();
+    // for partners: only the products ticked “Show to partners” (e.g. Mars Polo is for Looma's own orders only)
+    $products = q('SELECT * FROM products WHERE active = 1' . ($forPartners ? ' AND partner = 1' : '') . ' ORDER BY sort, name')->fetchAll();
     $colors = q('SELECT c.* FROM product_colors c JOIN products p ON p.id = c.product_id
                  WHERE c.active = 1 AND p.active = 1 ORDER BY c.sort, c.name')->fetchAll();
     $byProduct = [];

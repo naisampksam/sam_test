@@ -93,9 +93,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             break;
         case 'product_save':
             if ($name !== '') {
-                q('UPDATE products SET name = ?, gsm_id = ?, sizes = ?, price = ?, price_tiers = ?, sort = ?, active = ? WHERE id = ?', [
+                q('UPDATE products SET name = ?, gsm_id = ?, sizes = ?, price = ?, price_tiers = ?, sort = ?, active = ?, partner = ? WHERE id = ?', [
                     $name, (int)$_POST['gsm_id'], clean_list((string)($_POST['sizes'] ?? '')), clean_price($_POST['price'] ?? ''), clean_tiers($_POST['price_tiers'] ?? ''),
-                    (int)($_POST['sort'] ?? 0), !empty($_POST['active']) ? 1 : 0, $id,
+                    (int)($_POST['sort'] ?? 0), !empty($_POST['active']) ? 1 : 0, !empty($_POST['partner']) ? 1 : 0, $id,
                 ]);
                 push_price_to_stock($id);
                 flash('Product saved.');

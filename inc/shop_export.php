@@ -46,7 +46,7 @@ function shop_export_variants(array $d): array
 {
     $cols = array_values(array_filter(array_map('strval', (array)($d['extra']['colours'] ?? [])), 'strlen')) ?: ($d['color'] !== '' ? [$d['color']] : []);
     $sizes = [];
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         if ($g['gsm'] !== $d['gsm']) {
             continue;
         }

@@ -95,7 +95,7 @@ function shop_resolve_items(array $p, array $items): array
         $links[$l['title_key']] = $l;
     }
     $cat = [];
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         foreach ($g['products'] as $pr) {
             $cat[$g['gsm'] . '|' . $pr['name']] = $pr;
         }

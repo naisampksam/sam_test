@@ -115,7 +115,7 @@ function shop_guess_tshirt(string $hint): string
     ];
     $best = '';
     $bestScore = 0;
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         $pg = (int)preg_replace('/\D+/', '', $g['gsm']);
         foreach ($g['products'] as $pr) {
             $n = strtolower($pr['name']);
@@ -144,7 +144,7 @@ function shop_guess_tshirt(string $hint): string
 function shop_guess_colour(string $value, string $tshirt): string
 {
     $names = [];
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         foreach ($g['products'] as $pr) {
             if ($g['gsm'] . '|' . $pr['name'] === $tshirt) {
                 $names = array_column($pr['colors'], 'name');
@@ -191,7 +191,7 @@ function shop_import_save(array $pu, array $products, array $rows): array
     $made = 0;
     $skipped = $errors = [];
     $cat = [];
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         foreach ($g['products'] as $pr) {
             $cat[$g['gsm'] . '|' . $pr['name']] = array_column($pr['colors'], 'name');
         }

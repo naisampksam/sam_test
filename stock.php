@@ -668,6 +668,7 @@ require __DIR__ . '/inc/header.php';
               <label class="field"><span class="lbl">Sizes (comma separated)</span><input name="sizes" value="<?= h($p['sizes']) ?>"></label>
               <label class="field"><span class="lbl">Display order</span><input name="sort" type="number" value="<?= (int)$p['sort'] ?>"></label>
               <label class="field check"><input type="checkbox" name="active" value="1" <?= $p['active'] ? 'checked' : '' ?>> Show in the order form</label>
+              <label class="field check"><input type="checkbox" name="partner" value="1" <?= ($p['partner'] ?? 1) ? 'checked' : '' ?>> Show to partners <small class="muted">(partner app)</small></label>
               <div class="field row-btns"><button class="btn primary" name="do" value="product_save">Save product</button>
                 <button class="btn danger" name="do" value="product_delete" formnovalidate onclick="return confirm('Delete this product and its colours? Orders and stock items are kept.')">Delete</button></div>
             </form>

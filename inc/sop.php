@@ -580,15 +580,15 @@ function sop_topics(): array
                 'വേണമെങ്കിൽ റോൾ, കിലോ, എണ്ണം മാറ്റുക. :: മാറ്റിയ എണ്ണം മഞ്ഞ ആകും; “↺ Back to the calculated numbers” തിരികെ.',
                 'ഫാബ്രിക് വിവരങ്ങൾ ടൈപ്പ് ചെയ്യുക → “⬇ Download both PDFs”. :: വെണ്ടർക്ക് ഫാബ്രിക് ഓർഡർ (കളർ തിരിച്ച് റോൾ + കിലോ), കട്ടിംഗ് ഷീറ്റ് (സൈസ് തിരിച്ച് എണ്ണം).',
             ], '']],
-        ['products', 'stock', 'admin', 'new product add product colour color size price gsm catalog order form options courier print price',
+        ['products', 'stock', 'admin', 'new product add product colour color size price gsm catalog order form options courier print price show to partners hide from partners mars polo',
             ['Products, colours, sizes, prices', [
                 '“Products & stock” → “＋ New product”. :: GSM, name, price, sizes, colours.',
-                '“Edit product”: price, colours, sizes. :: Quantity prices too. Hide a product you don’t sell.',
+                '“Edit product”: price, colours, sizes. :: Quantity prices too. Hide a product you don’t sell. Untick “Show to partners” to keep it out of the partner app (e.g. Mars Polo).',
                 'More → “Order form options”: couriers, print prices. :: Also GSM options and print sizes.',
             ], ''],
             ['പ്രോഡക്റ്റ്, കളർ, സൈസ്, വില', [
                 '“Products & stock” → “＋ New product”. :: GSM, പേര്, വില, സൈസ്, കളർ.',
-                '“Edit product”: വില, കളർ, സൈസ്. :: എണ്ണത്തിനനുസരിച്ചുള്ള വിലയും. വിൽക്കാത്തത് മറയ്ക്കാം.',
+                '“Edit product”: വില, കളർ, സൈസ്. :: എണ്ണത്തിനനുസരിച്ചുള്ള വിലയും. വിൽക്കാത്തത് മറയ്ക്കാം. പാർട്ണർ ആപ്പിൽ കാണിക്കേണ്ടെങ്കിൽ “Show to partners” ടിക്ക് മാറ്റുക (ഉദാ: Mars Polo).',
                 'More → “Order form options”: കൊറിയർ, പ്രിന്റ് വില. :: GSM, പ്രിന്റ് സൈസ് എന്നിവയും.',
             ], '']],
 

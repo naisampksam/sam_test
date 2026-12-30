@@ -488,7 +488,7 @@ function partner_product_tshirt(string $tshirt, string $color): array
     if ($tshirt === '') {
         return ['', '', 'Choose the T-shirt.'];
     }
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         foreach ($g['products'] as $pr) {
             if ($g['gsm'] . '|' . $pr['name'] === $tshirt) {
                 if ($color === '' || !in_array($color, array_column($pr['colors'], 'name'), true)) {
@@ -789,7 +789,7 @@ function partner_design_options(array $d): array
 function partner_options_in(array $in, string $mainKey, string $mainColour): array
 {
     $cat = [];
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         foreach ($g['products'] as $pr) {
             $cat[$g['gsm'] . '|' . $pr['name']] = array_column($pr['colors'], 'name');
         }
@@ -1121,7 +1121,7 @@ function partner_order_clean(array $p, array $in): array
     }
     // Items: design + product + colour + size + quantity, all from lists.
     $cat = [];
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         foreach ($g['products'] as $pr) {
             $cat[$g['gsm'] . '|' . $pr['name']] = $pr;
         }

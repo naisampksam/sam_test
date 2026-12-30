@@ -67,7 +67,7 @@ function partner_bulk_orders(array $p, array $sheet): array
     }
     $designs = partner_designs($p);
     $cat = [];
-    foreach (catalog() as $g) {
+    foreach (catalog(true) as $g) {
         foreach ($g['products'] as $pr) {
             $cat[$g['gsm'] . '|' . $pr['name']] = $pr;
         }
