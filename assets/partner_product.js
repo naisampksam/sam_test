@@ -227,8 +227,8 @@
   function upload() { return form.querySelector('[name=mk_mode]:checked').value === 'upload'; }
   var ups = document.getElementById('pdUps');
   function mode() { make.hidden = upload(); drop.hidden = !upload(); ups.hidden = !upload() || !ups.querySelector('.pt-up');
-    var back = form.querySelector('[data-mk="make"]'); if (back) back.hidden = !upload(); }
-  // step 2 is the designer; ready photos are a small link (and back)
+    form.querySelectorAll('.pt-mkc').forEach(function (c) { var on = (c.dataset.mk === 'upload') === upload(); c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+  // step 2: two choices — make it here (the designer) or upload ready mock-up photos
   form.addEventListener('click', function (e) {
     var b = e.target.closest('[data-mk]'); if (!b) return;
     var r = form.querySelector('[name=mk_mode][value="' + b.dataset.mk + '"]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }

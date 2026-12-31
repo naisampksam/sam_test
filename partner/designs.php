@@ -143,12 +143,14 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <label><input type="radio" name="mk_mode" value="make" checked><span>Make it here</span></label>
     <label><input type="radio" name="mk_mode" value="upload"><span>Upload photos</span></label>
   </div>
-  <div id="pdMake">
-    <p class="pt-hint" id="pdPick">Pick a T-shirt and a colour in step 1 — the designer opens here to add your design or text.</p>
-    <?php require __DIR__ . '/../inc/partner_studio_markup.php'; ?>
-    <button type="button" class="pt-linkbtn" data-mk="upload">📷 I already have mock-up photos</button>
+  <div class="pt-mkchoice" role="group" aria-label="How to add the mock-up">
+    <button type="button" class="pt-mkc on" data-mk="make"><span class="pt-mkc-ico" aria-hidden="true">🎨</span><b>Make it here</b><small>Put your design or text on the T-shirt</small></button>
+    <button type="button" class="pt-mkc" data-mk="upload"><span class="pt-mkc-ico" aria-hidden="true">📷</span><b>Upload mock-up photos</b><small>You already have them (front / back)</small></button>
   </div>
-  <button type="button" class="pt-linkbtn" data-mk="make" hidden>← Make it here instead</button>
+  <div id="pdMake">
+    <div class="pt-mk-empty" id="pdPick"><span aria-hidden="true">👕</span><b>Pick a T-shirt and a colour in step 1</b><small>The designer opens here</small></div>
+    <?php require __DIR__ . '/../inc/partner_studio_markup.php'; ?>
+  </div>
   <label class="pt-drop" id="ptDrop" hidden>
     <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple data-up="<?= h(base_url('partner/upload_temp.php')) ?>" data-up-kind="photo" data-up-name="tmp_photo[]" data-up-list="#pdUps" data-up-max="8">
     <span class="pt-drop-empty"><span class="pt-empty-ico">🖼</span><b>Add mock-up photos</b><small>Front and back · JPG, PNG or WEBP · up to 8 · made small on your phone and sent at once</small></span>
@@ -173,8 +175,10 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   </section>
   <?php $pfNow = $ed ? (design_extra($ed)['print_file'] ?? null) : null; $pfId = (string)($_POST['print_file_id'] ?? ''); ?>
   <section class="pt-card pt-printfile" id="pdPrintFile" data-up="<?= h(base_url('partner/print_upload.php')) ?>">
-    <div class="pt-sub2">Original design file <small>— needed: upload your full-size design (PNG, PDF, AI, PSD …) here — it goes straight to Looma’s Google Drive — or paste a Google Drive link. Please don’t send it on WhatsApp. Texts made in the designer are sent by themselves.</small></div>
-    <label class="pt-btn filled pt-pf-pick" data-pf-pick><input type="file" data-pf-file accept=".png,.pdf,.jpg,.jpeg,.svg,.ai,.psd,.tif,.tiff,.eps,.zip,.webp" hidden>⬆ Upload original design file</label>
+    <div class="pt-pf-head"><b>Original design file</b><span class="pt-req">Required</span></div>
+    <p class="pt-pf-sub">Your full-size design, for printing. Upload it here — please don’t send it on WhatsApp.</p>
+    <label class="pt-pf-drop" data-pf-pick><input type="file" data-pf-file accept=".png,.pdf,.jpg,.jpeg,.svg,.ai,.psd,.tif,.tiff,.eps,.zip,.webp" hidden>
+      <span class="pt-pf-ico" aria-hidden="true">⬆</span><b>Upload original design file</b><small>PNG, PDF, AI, PSD … · up to 500 MB · saved in Looma’s Google Drive</small></label>
     <div class="pt-pf-prog" data-pf-prog hidden><div class="pt-pf-bar"><span data-pf-bar></span></div><small data-pf-msg></small></div>
     <p class="pt-pf-done" data-pf-done<?= $pfNow || $pfId !== '' ? '' : ' hidden' ?>>✓ <b data-pf-name><?= h($pfId !== '' ? (string)($_POST['print_file_name'] ?? 'Print file') : (string)($pfNow['name'] ?? '')) ?></b> is in Looma’s Drive <button type="button" class="pt-linkbtn" data-pf-change>Change</button></p>
     <p class="pt-hint err" data-pf-err hidden></p>
@@ -182,6 +186,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <details class="pt-more"<?= !$pfNow && $pfId === '' && $v['print_link'] !== '' ? ' open' : '' ?>><summary>Or paste a Google Drive link</summary>
       <input name="print_link" type="url" inputmode="url" value="<?= h($v['print_link']) ?>" placeholder="https://drive.google.com/…" data-pf-link aria-label="Google Drive link">
       <p class="pt-hint">Set sharing to “Anyone with the link”.</p></details>
+    <p class="pt-pf-note">✍️ Texts you add in the designer are sent automatically.</p>
   </section>
   <div class="pt-actions"><button class="pt-btn filled"><?= $ed ? 'Save changes' : 'Save product' ?></button><?php if ($designs): ?><a class="pt-btn plain" href="designs.php">Cancel</a><?php endif; ?></div>
   </div></div>
