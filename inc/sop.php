@@ -477,14 +477,14 @@ function sop_topics(): array
                 '“🧾 Bills” tab: go down the “To do” bills (by their last payment date). :: Split payment? Each payment typed in the ERP gets its own bank line: same amount (±₹1), up to 2 weeks before it was typed. Cash counts as paid.',
                 'Right line → tap it (✓). :: The app ticks by itself only on the customer’s phone number or UTR. One payment for two orders (₹1,000 = ₹500 + ₹500)? Tick it on the first bill; the rest shows on the other bill as “balance from another order”.',
                 '✗ Not in the bank → “Find it” → 🔍 Search. :: Search every bank line by amount, name, UTR or date; “Show matched too” shows used lines in green. Or “Paid another way”.',
-                'Other tabs, each with a 🔍 search box. :: “🏦 Bank lines left over” → “Not a bill” or search the bill. “🤝 Partner payments” → “Find it”. “📦 Partner orders & wallets”: orders paid from the wallet and the money left in each wallet.',
+                'Other tabs, each with a 🔍 search box. :: “🏦 Bank lines left over” → “Not a bill” or search the bill; a payment with money left → “Pick the other bill”. “🤝 Partner payments” → “Find it”. “📦 Partner orders & wallets”: orders paid from the wallet and the money left in each wallet.',
             ], ''],
             ['ബാങ്ക് ചെക്ക് (ഓരോ ബില്ലിന്റെയും പണം ബാങ്കിൽ വന്നോ?)', [
                 'More → “Bank check” → “⬆ Upload a bank statement”, ഓരോ അക്കൗണ്ടിനും. :: ആഴ്ചയിൽ ഒരിക്കൽ, അല്ലെങ്കിൽ കഴിഞ്ഞ 30 ദിവസം. PDF (പാസ്‌വേഡ്), Excel, CSV. അക്കൗണ്ട് പേര് നോക്കി → “💾 Save & match”.',
                 '“🧾 Bills” ടാബ്: “To do” ബില്ലുകൾ നോക്കുക (അവസാന പേയ്മെന്റ് തീയതി പ്രകാരം). :: പല തവണയായി അടച്ചോ? ERP-ൽ ചേർത്ത ഓരോ പേയ്മെന്റിനും അതിന്റെ ബാങ്ക് ലൈൻ: അതേ തുക (±₹1), ചേർത്തതിന് 2 ആഴ്ച മുമ്പ് വരെ. ക്യാഷ് = അടച്ചതായി കണക്കാക്കും.',
                 'ശരിയായ ലൈൻ → ടാപ്പ് ചെയ്യുക (✓). :: ഫോൺ നമ്പറോ UTR-ഓ ഉണ്ടെങ്കിൽ മാത്രം ആപ്പ് തനിയെ ടിക്ക് ചെയ്യും. രണ്ട് ഓർഡറിന് ഒറ്റ പേയ്മെന്റ് (₹1,000 = ₹500 + ₹500)? ആദ്യ ബില്ലിൽ ടിക്ക് ചെയ്യുക; ബാക്കി മറ്റേ ബില്ലിൽ “balance from another order” ആയി കാണാം.',
                 '✗ Not in the bank → “Find it” → 🔍 Search. :: തുക, പേര്, UTR, തീയതി വെച്ച് എല്ലാ ബാങ്ക് ലൈനുകളും തിരയാം; “Show matched too” = ഉപയോഗിച്ച ലൈനുകൾ പച്ചയിൽ. അല്ലെങ്കിൽ “Paid another way”.',
-                'മറ്റ് ടാബുകൾ, ഓരോന്നിലും 🔍 സെർച്ച്. :: “🏦 Bank lines left over” → “Not a bill” അല്ലെങ്കിൽ ബിൽ തിരയുക. “🤝 Partner payments” → “Find it”. “📦 Partner orders & wallets”: വാലറ്റിൽ നിന്ന് അടച്ച ഓർഡറുകൾ, ഓരോ വാലറ്റിലും ബാക്കി പണം.',
+                'മറ്റ് ടാബുകൾ, ഓരോന്നിലും 🔍 സെർച്ച്. :: “🏦 Bank lines left over” → “Not a bill” അല്ലെങ്കിൽ ബിൽ തിരയുക; പണം ബാക്കിയുള്ള പേയ്മെന്റ് → “Pick the other bill”. “🤝 Partner payments” → “Find it”. “📦 Partner orders & wallets”: വാലറ്റിൽ നിന്ന് അടച്ച ഓർഡറുകൾ, ഓരോ വാലറ്റിലും ബാക്കി പണം.',
             ], '']],
         ['payments', 'money', 'money', 'payment paid received money advance balance due dues pending payment collect upi cash record',
             ['Record a payment', [

@@ -289,6 +289,9 @@ function bank_decide(int $id, string $what, string $value = ''): ?string
             if (!$t['order_id'] && !$t['ledger_id']) {
                 return 'Choose the order first.';
             }
+            if ($t['kind'] !== 'partner' && $t['bill_id'] && !q('SELECT 1 FROM bank_allocs WHERE txn_id = ?', [$id])->fetchColumn()) {
+                return bank_decide($id, 'bill', (string)$t['bill_id']); // the bill takes what it needs; the rest stays free
+            }
             q("UPDATE bank_txns SET status = 'done', matched_by = ?, matched_at = ? WHERE id = ?", [$me, now(), $id]);
             return null;
         case 'order':
@@ -296,7 +299,13 @@ function bank_decide(int $id, string $what, string $value = ''): ?string
             if (!$oid || !get_order($oid)) {
                 return 'Order “' . $value . '” not found.';
             }
-            $bill = order_auto_bill($oid);
+            $bill = order_auto_bill($oid) ?: (q("SELECT * FROM bills WHERE order_id = ? AND status = 'final' ORDER BY id DESC LIMIT 1", [$oid])->fetch() ?: null);
+            if ($bill) { // like ticking it on the bill: the bill takes what it needs, the rest stays free for another bill
+                if ($t['status'] === 'auto' || $t['status'] === 'doubt' || !q('SELECT 1 FROM bank_allocs WHERE txn_id = ?', [$id])->fetchColumn()) {
+                    q("UPDATE bank_txns SET status = 'open', bill_id = NULL, order_id = NULL WHERE id = ? AND matched_by IS NULL", [$id]);
+                }
+                return bank_decide($id, 'bill', (string)$bill['id']);
+            }
             q('DELETE FROM bank_allocs WHERE txn_id = ?', [$id]);
             q("UPDATE bank_txns SET status = 'done', kind = 'order', order_id = ?, bill_id = ?, ledger_id = NULL, note = ?, matched_by = ?, matched_at = ? WHERE id = ?",
                 [$oid, $bill['id'] ?? null, 'matched by hand', $me, now(), $id]);

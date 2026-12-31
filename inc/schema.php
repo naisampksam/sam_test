@@ -591,6 +591,12 @@ function migrate(PDO $pdo): void
         }
         $pdo->exec("INSERT IGNORE INTO settings (k, v) VALUES ('brick_rename', '1')");
     }
+    // lines ticked before split payments were given whole to their bill: a bill keeps only its total, the rest of the
+    // line is free again (₹1,000 ticked for a ₹500 bill → ₹500 left for the customer's other bill) — once
+    if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'bank_allocs_cap'")->fetchColumn()) {
+        $pdo->exec("UPDATE bank_allocs a JOIN bills b ON b.id = a.bill_id SET a.amount = b.total WHERE b.total > 0 AND a.amount > b.total");
+        $pdo->exec("INSERT IGNORE INTO settings (k, v) VALUES ('bank_allocs_cap', '1')");
+    }
     // Brick's colour dot = the brick colour of the T-shirt photos (it was still Brown's #79472D) — once, only if unchanged
     if (!$pdo->query("SELECT 1 FROM settings WHERE k = 'brick_hex'")->fetchColumn()) {
         $pdo->exec("UPDATE product_colors c JOIN products p ON p.id = c.product_id JOIN gsm_options g ON g.id = p.gsm_id

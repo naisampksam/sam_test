@@ -46,6 +46,23 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   // Undo on bill B frees only its share
   await Promise.all([p.waitForNavigation(), p.locator('#b' + bB).locator('button:has-text("Undo")').first().click()]);
   ok(sql(`SELECT GROUP_CONCAT(CONCAT(bill_id, ':', amount)) FROM bank_allocs WHERE txn_id = ${L}`) === `${bA}:500.00` && sql(`SELECT status FROM bank_txns WHERE id = ${L}`) === 'done', 'Undo on bill B: only its ₹500 is freed; bill A keeps its share');
+  // 2. a line ticked before split payments (whole ₹1,000 on bill A): after the update bill A keeps ₹500, ₹500 is free
+  sql(`DELETE FROM bank_allocs WHERE txn_id = ${L}; INSERT INTO bank_allocs (txn_id, bill_id, amount, created_at) VALUES (${L}, ${bA}, 1000, NOW()); UPDATE bank_txns SET status = 'done', kind = 'order', bill_id = ${bA}, order_id = ${oA}, matched_by = 1 WHERE id = ${L}; DELETE FROM settings WHERE k = 'bank_allocs_cap'`);
+  execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; require_once "${ROOT}/inc/schema.php"; migrate(db());'`);
+  ok(sql(`SELECT amount FROM bank_allocs WHERE txn_id = ${L}`) === '500.00', 'old tick (whole ₹1,000 on a ₹500 bill) → bill keeps ₹500, ₹500 free again');
+  // 3. Bank lines tab: the line shows what it paid and what is left, and “Pick the other bill” gives the rest to bill B
+  await p.goto(U + 'bank.php?tab=credits&st=open');
+  const row = p.locator('#t' + L);
+  ok(/Paid: Bill SH-\d+ ₹500(\.00)? · ₹500(\.00)? left/.test(await row.innerText()), 'Bank lines (✗ No bill yet): “Paid: Bill … ₹500 · ₹500 left”');
+  await row.locator('summary:has-text("Pick the other bill")').click();
+  const bx = row.locator('.bank-search'); await bx.locator('[data-bs-q]').fill(sql(`SELECT number FROM bills WHERE id = ${bB}`)); await bx.locator('[data-bs-go]').click();
+  await bx.locator(`[data-pick="${bB}"]`).waitFor({ timeout: 5000 });
+  await Promise.all([p.waitForNavigation(), bx.locator(`[data-pick="${bB}"]`).click()]);
+  ok(sql(`SELECT GROUP_CONCAT(CONCAT(bill_id, ':', amount) ORDER BY id) FROM bank_allocs WHERE txn_id = ${L}`) === `${bA}:500.00,${bB}:500.00`, 'Pick the other bill → ₹500 + ₹500');
+  // 4. matched by order number: the order's bill takes ₹500, the rest stays free
+  sql(`DELETE FROM bank_allocs WHERE txn_id = ${L}; UPDATE bank_txns SET status = 'open', kind = '', bill_id = NULL, order_id = NULL, matched_by = NULL WHERE id = ${L}`);
+  const r4 = execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; require_once "${ROOT}/inc/orders.php"; require_once "${ROOT}/inc/bank.php"; echo json_encode(bank_decide(${L}, "order", "${oA}"));'`).toString().trim();
+  ok(sql(`SELECT GROUP_CONCAT(CONCAT(bill_id, ':', amount)) FROM bank_allocs WHERE txn_id = ${L}`) === `${bA}:500.00`, 'matched by order number → its bill takes ₹500, ₹500 left');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   sql(`DELETE FROM bank_allocs WHERE txn_id = ${L}; DELETE FROM bank_txns WHERE id = ${L}`);
   for (const id of [oA, oB]) sql(`DELETE FROM bills WHERE order_id = ${id}; DELETE FROM orders WHERE id = ${id}`);

@@ -159,8 +159,16 @@ if ($tab === 'credits' && $canOrders):
     $a = [$from, $to];
     if ($acctF !== '') { $w[] = 'account = ?'; $a[] = $acctF; }
     $counts = q('SELECT status, COUNT(*) FROM bank_txns WHERE ' . implode(' AND ', $w) . ' GROUP BY status', $a)->fetchAll(PDO::FETCH_KEY_PAIR);
-    if ($st === 'matched') { $w[] = "status IN ('auto', 'done')"; } elseif ($st !== '') { $w[] = 'status = ?'; $a[] = $st; }
+    $partLeft = "(status = 'done' AND kind = 'order' AND amount - (SELECT IFNULL(SUM(x.amount), 0) FROM bank_allocs x WHERE x.txn_id = bank_txns.id) >= 1 AND EXISTS (SELECT 1 FROM bank_allocs y WHERE y.txn_id = bank_txns.id))";
+    if ($st === 'matched') { $w[] = "status IN ('auto', 'done')"; } elseif ($st === 'open') { $w[] = "(status = 'open' OR $partLeft)"; } elseif ($st !== '') { $w[] = 'status = ?'; $a[] = $st; }
     $txns = q('SELECT * FROM bank_txns WHERE ' . implode(' AND ', $w) . ' ORDER BY txn_date DESC, id DESC LIMIT 500', $a)->fetchAll();
+    // one payment for two orders: which bills each line paid, and what is left of it
+    $allocs = [];
+    if ($txns) {
+        foreach (q('SELECT a.txn_id, a.amount, b.number FROM bank_allocs a JOIN bills b ON b.id = a.bill_id WHERE a.txn_id IN (' . implode(',', array_map(fn($x) => (int)$x['id'], $txns)) . ') ORDER BY a.id')->fetchAll() as $x) {
+            $allocs[(int)$x['txn_id']][] = $x;
+        }
+    }
     $sum = fn(array $k) => array_sum(array_map(fn($x) => (int)($counts[$x] ?? 0), $k)); ?>
 <nav class="chips bank-chips">
   <?php foreach (['open' => ['✗ No bill yet', $sum(['open'])], 'doubt' => ['? Guessed', $sum(['doubt'])], 'matched' => ['✓ Matched', $sum(['auto', 'done'])], 'ignored' => ['Not a bill', $sum(['ignored'])], '' => ['All', $sum(array_keys(BANK_STATUS))]] as $k => [$l, $n]): ?>
@@ -182,7 +190,11 @@ if ($tab === 'credits' && $canOrders):
       <td data-l="Order"><span class="badge bank-st <?= h($t['status']) ?>"><?= h(BANK_STATUS[$t['status']] ?? $t['status']) ?></span>
         <?= $t['kind'] === 'order' ? ' ' . $orderInfo($t['order_id'] ? (int)$t['order_id'] : null) : '' ?>
         <?= $t['note'] !== '' ? '<br><small class="muted">' . h($t['note']) . '</small>' : '' ?>
-        <?= $t['matched_by'] ? '<br><small class="muted">by ' . h(user_name((int)$t['matched_by'])) . '</small>' : '' ?></td>
+        <?= $t['matched_by'] ? '<br><small class="muted">by ' . h(user_name((int)$t['matched_by'])) . '</small>' : '' ?>
+        <?php $al = $allocs[(int)$t['id']] ?? []; $left = round((float)$t['amount'] - array_sum(array_map(fn($x) => (float)$x['amount'], $al)), 2);
+          if ($al && (count($al) > 1 || $left >= 1)): ?>
+          <br><small>Paid: <?= h(implode(' + ', array_map(fn($x) => 'Bill ' . $x['number'] . ' ' . money((float)$x['amount']), $al))) ?><?= $left >= 1 ? ' · <b class="warn-text">' . h(money($left)) . ' left</b>' : '' ?></small>
+        <?php endif; ?></td>
       <td class="bank-acts">
         <?php if ($t['status'] === 'doubt' && $t['order_id']): ?>
           <form method="post"><?= $hidden((int)$t['id']) ?><button class="btn small primary" name="action" value="ok">✓ Yes, this order</button></form>
@@ -203,6 +215,11 @@ if ($tab === 'credits' && $canOrders):
               <form method="post"><?= $hidden((int)$t['id']) ?><input type="hidden" name="action" value="ignore"><button class="btn small ghost">Not a bill</button></form>
             </div></details>
         <?php else: ?>
+          <?php if ($t['status'] === 'done' && $t['kind'] === 'order' && ($allocs[(int)$t['id']] ?? []) && $left >= 1): ?>
+            <details class="bank-pick"><summary class="btn small primary">Pick the other bill (<?= h(money($left)) ?> left)</summary>
+              <div class="bank-pick-body"><p class="small muted" style="margin:0 0 4px">One payment for two orders: the rest goes to this bill.</p>
+                <?= $picker('bills', ['act' => 'bill', 'id' => (int)$t['id']], 'e.g. 1250 or C1322 or Rahul') ?></div></details>
+          <?php endif; ?>
           <form method="post"><?= $hidden((int)$t['id']) ?><button class="btn small ghost" name="action" value="reset" title="Undo the match">Undo</button></form>
         <?php endif; ?>
       </td></tr>
