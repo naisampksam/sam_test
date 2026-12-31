@@ -562,7 +562,11 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     if ($link === '' && $textFiles) {
         $link = $textFiles[0]['link']; // a text-only product: its text is the print file
     }
-    // the original design file is optional (upload to Looma's Drive, a Google Drive link, or a text made here)
+    // partners must give the original design file here — uploaded to Looma's Drive or a Google Drive link (or a text made
+    // in the designer), never on WhatsApp; Looma staff can add it later
+    if (!empty($pu['id']) && $link === '') {
+        $errors[] = 'Add your original design file: tap “⬆ Upload original design file”, or paste a Google Drive link.';
+    }
     // photos: uploaded ready mock-ups + mock-ups made here
     $list = [];
     foreach ((array)($files['name'] ?? []) as $i => $n) {
@@ -584,9 +588,7 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
         }
     }
     $total = count($keepIds) + count($list) + count($made) + count($tmp);
-    if (!$total) {
-        $errors[] = 'Add a mock-up: make it here, or upload a photo.';
-    } elseif ($total > 8) {
+    if ($total > 8) { // a mock-up is optional: the original design file is what is printed
         $errors[] = 'At most 8 pictures per product.';
     }
     foreach ($list as $f) {

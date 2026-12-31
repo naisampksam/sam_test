@@ -104,12 +104,21 @@ const ART = __dirname + '/shots/pproduct-art.png', PHOTO = __dirname + '/shots/p
   ok(gone === 'gone', 'the removed picture’s file is deleted (space freed)');
   const d3 = execSync(`php -r 'require "${ROOT}/inc/bootstrap.php"; require "${ROOT}/inc/orders.php"; $p = upload_dir() . "/" . $argv[1]; [$w, $h] = getimagesize($p); echo "$w|$h|" . filesize($p) . "|" . pathinfo($p, PATHINFO_EXTENSION);' ${f2[1]}`).toString().split('|');
   ok(+d3[0] === 1200 && +d3[1] === 800 && +d3[2] < 250000 && d3[3] === 'webp', `uploaded 3000×2000 photo stored as ${d3[0]}×${d3[1]} WebP, ${Math.round(d3[2] / 1024)} KB`);
-  // can't remove every picture
-  await t.goto(U + 'partner/designs.php?edit=' + did);
-  for (const l of await t.locator('.pt-mk-old').all()) await l.click();
-  await t.evaluate(() => { const l = document.querySelector('[data-pf-link]'); if (l && !l.value) l.value = 'https://drive.google.com/file/d/TESTPRINT/view'; });
-  await t.click('#newDesign button.pt-btn.filled'); await t.waitForLoadState();
-  ok(/Add a mock-up/.test(await t.locator('.pt-note.err').innerText()) && sql(`SELECT COUNT(*) FROM design_images WHERE design_id = ${did}`) === '2', 'removing every picture is refused');
+  // the mock-up is optional: a product with only its original design file (a Drive link) and no picture is saved
+  await t.goto(U + 'partner/designs.php?new=1');
+  await t.selectOption('#pdTshirt', tsh); await t.locator('#pdColors .pt-sw').first().click();
+  await t.fill('[name=name]', 'No Mockup Tee');
+  await t.evaluate(() => { document.querySelector('[data-pf-link]').value = 'https://drive.google.com/file/d/NOMOCK/view'; });
+  await Promise.all([t.waitForNavigation({ timeout: 30000 }), t.click('#newDesign button.pt-btn.filled')]);
+  const nm = sql("SELECT d.id FROM designs d JOIN design_customers dc ON dc.design_id = d.id WHERE dc.customer_code = 'PTEST1' AND d.name = 'No Mockup Tee' AND d.active = 1");
+  ok(!!nm, 'no design made, only the original design file → saved (the mock-up is optional; the plain T-shirt picture shows)');
+  if (nm) sql(`UPDATE designs SET active = 0 WHERE id = ${nm}`);
+  // …but the original design file is needed
+  await t.goto(U + 'partner/designs.php?new=1');
+  await t.selectOption('#pdTshirt', tsh); await t.locator('#pdColors .pt-sw').first().click();
+  await t.fill('[name=name]', 'No File At All');
+  await t.click('#newDesign button.pt-btn.filled'); await t.waitForTimeout(500);
+  ok(/Add your original design file/.test(await t.locator('[data-pf-err]').innerText()) && sql("SELECT COUNT(*) FROM designs WHERE name = 'No File At All' AND active = 1") === '0', 'no original design file → not saved: “Add your original design file”');
 
   // 3. order form: the product fills T-shirt and colour; Edit opens them
   await t.goto(U + 'partner/order.php?new=1&design=' + did);

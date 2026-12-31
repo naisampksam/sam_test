@@ -64,7 +64,7 @@
       return chain;
     });
   }
-  // saving: wait for uploads; upload the texts first (the original design file is optional)
+  // saving: wait for uploads; upload the texts first; the original design file (upload, Drive link or a text) is needed
   form.addEventListener('submit', function (e) {
     if (busy) { e.preventDefault(); e.stopImmediatePropagation(); showErr('Still uploading — wait a moment.'); return; }
     var upMode = form.querySelector('[name=mk_mode]:checked'); upMode = upMode && upMode.value === 'upload';
@@ -81,6 +81,9 @@
         if (form.requestSubmit) form.requestSubmit(btn || undefined); else btn.click();
       });
       return;
+    }
+    if (!q('[data-pf-id]').value && done.hidden && !q('[data-pf-link]').value.trim() && !(textCount() && !upMode)) {
+      e.preventDefault(); e.stopImmediatePropagation(); showErr('Add your original design file: tap “⬆ Upload original design file”, or paste a Google Drive link.'); box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }, true);
 })();
