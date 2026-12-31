@@ -133,7 +133,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
     <?php $uNow = $_POST ? array_intersect_key($_POST, array_flip(['pf', 'pb', 'sd', 'sm', 'ssz', 'ssz2', 'pf2', 'pb2'])) : ($ed ? partner_design_usual($ed) : []); ?>
     <?= partner_print_pickers('', $uNow) ?>
     <label class="pt-switch pt-neckopt"><span>Neck label with my brand<small>Free with an A4 / A3 / A2 print</small></span><input type="checkbox" name="neck_on" value="1" role="switch" id="pdNeck" <?= ($_POST ? !empty($_POST['neck_on']) : !empty($ed['neck_label_on'])) ? 'checked' : '' ?>><i></i></label>
-    <p class="pt-hint">Pocket, A6, A5, A4, A3 or A2 — the size goes by the design’s width. Two separate designs on one side (e.g. a chest logo and a big print)? Each gets its own size box. A design on a sleeve sets the sleeve print by itself.</p>
+    <p class="pt-hint">The size goes by the design’s width. Two designs on one side get a size box each.</p>
     <div class="pt-price" id="pdPrice" data-t="<?= h(json_encode($ptab)) ?>" hidden></div>
   </section>
 

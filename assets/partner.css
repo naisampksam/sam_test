@@ -731,6 +731,9 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
   .pt .pt-pform { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "ts mock" "det mock"; gap: 0 32px; align-items: start; } /* steps read 1 (left) → 2 (designer, right) → 3 */
   .pt .pt-pf-ts { grid-area: ts; } .pt .pt-pf-mock { grid-area: mock; } .pt .pt-pf-det { grid-area: det; }
   .pt .pt-pf-mock .ds-studio { margin-top: 0; }
+  /* the mock-up stays in view while steps 1 and 3 scroll beside it (no empty half of the page) */
+  .pt .pt-pf-mock { position: sticky; top: calc(var(--pt-bar-h, 64px) + 12px); max-height: calc(100vh - var(--pt-bar-h, 64px) - 24px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; scrollbar-width: thin; }
+  .pt .pt-pf-mock .pt-mk-empty { min-height: 360px; }
   /* lists and grids get more per row */
   .pt .pt-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .pt .pt-imp-list, .pt #ptImp { max-width: none; }
