@@ -356,18 +356,20 @@ function sop_topics(): array
             ], '']],
 
         // ------------------------------------------------------------ production
-        ['print-list', 'production', 'orders', 'print list printing what to print blanks to pick today printer not ready hold',
+        ['print-list', 'production', 'orders', 'print list printing what to print blanks to pick today printer not ready hold design file download original file text file google drive',
             ['Print list', [
                 'Open “Print list”. :: In the top bar.',
                 '“Blanks to pick”: T-shirts to take. :: GSM, colour, size and how many, from stock.',
                 '“Items to print”: tick Printed when done. :: Oldest dispatch date first, with mock-ups.',
                 'Not ready? “⏸ Not ready”. :: Waiting for the customer or payment. “▶ Ready to print” brings it back.',
+                'Need the design? Tap “⬇ Design file”. :: The original file opens from Looma’s Google Drive (also on the order page and Partner orders). “⬇ Text file” = a text made in the partner designer.',
             ], ''],
             ['പ്രിന്റ് ലിസ്റ്റ്', [
                 '“Print list” തുറക്കുക. :: മുകളിലെ ബാറിൽ.',
                 '“Blanks to pick”: എടുക്കേണ്ട ടീ-ഷർട്ട്. :: GSM, കളർ, സൈസ്, എണ്ണം — സ്റ്റോക്കിൽ നിന്ന്.',
                 '“Items to print”: കഴിഞ്ഞാൽ Printed ടിക്ക്. :: ആദ്യം ഡിസ്പാച്ച് തീയതി അടുത്തത്, മോക്കപ്പ് സഹിതം.',
                 'തയ്യാറല്ലേ? “⏸ Not ready”. :: കസ്റ്റമർ / പേയ്മെന്റ് കാത്തിരിക്കുന്നു. “▶ Ready to print” തിരികെ.',
+                'ഡിസൈൻ വേണോ? “⬇ Design file” ടാപ്പ് ചെയ്യുക. :: ഒറിജിനൽ ഫയൽ Looma-യുടെ Google Drive-ൽ നിന്ന് തുറക്കും (ഓർഡർ പേജിലും Partner orders-ലും ഉണ്ട്). “⬇ Text file” = പാർട്ണർ ഡിസൈനറിൽ ചേർത്ത ടെക്സ്റ്റ്.',
             ], '']],
         ['ticks', 'production', 'orders', 'tick print processed printed packed shipped status stage progress mark done courier tracking',
             ['Tick the order’s progress', [

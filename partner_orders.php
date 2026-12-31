@@ -179,7 +179,8 @@ foreach ($rows as $r): $block = null; $pcs = array_sum(array_column($r['items'],
           <?= h(implode(' · ', array_filter([$it['gsm'], $it['product'], $it['color'] ?: '<colour?>', $it['size'] ?: '<size?>']))) ?><?= $isShop && ($it['variant'] ?? '') !== '' ? ' <small class="muted">— Shopify: ' . h($it['variant']) . '</small>' : '' ?> <b>× <?= (int)$it['qty'] ?></b>
           <?php if (($pt = partner_print_text($it)) !== ''): ?><br><span class="mini-tag">🖨 <?= h($pt) ?></span><?php endif; ?>
           <?php if ($d && !empty($d['extra']['partner_note'])): ?><br><small class="muted">Note: <?= h($d['extra']['partner_note']) ?></small><?php endif; ?>
-          <?php if ($d && !empty($d['extra']['print_link'])): ?><br><a class="small" href="<?= h($d['extra']['print_link']) ?>" target="_blank" rel="noopener noreferrer">⬇ Print file ↗</a><?php elseif ($d && ($it['src'] ?? 'new') !== 'return'): ?><br><small class="muted">No print file link — ask for it on WhatsApp</small><?php endif; ?></span></li>
+          <?php $dfb = $d && ($it['src'] ?? 'new') !== 'return' ? design_file_buttons(['design_id' => (int)$it['design_id']]) : ''; ?>
+          <?php if ($dfb !== ''): ?><br><?= $dfb ?><?php elseif ($d && ($it['src'] ?? 'new') !== 'return'): ?><br><small class="muted">No design file yet — ask the partner to add it on the product (upload or Drive link)</small><?php endif; ?></span></li>
       <?php endforeach; ?>
     </ul>
     <div class="meta"><b class="qty"><?= plural((int)$pcs, 'pc', 'pcs') ?></b><?= $r['payment_type'] === 'cod' ? ' <span class="badge cod">COD ₹' . h(inr_number((float)$r['cod_amount'])) . '</span>' : ' <span>Prepaid</span>' ?>

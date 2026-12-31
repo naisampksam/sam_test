@@ -410,6 +410,52 @@ function order_images_by_item(int $orderId): array
  * Items that used a saved design but have no mock-up of their own show the design's images
  * (rows get id 0 and 'from_design' so they are never offered for deletion from the order).
  */
+/**
+ * Files to print a saved design from (Looma's Google Drive or a Drive link): the original design file, then the texts
+ * made in the partner designer (high-resolution PNGs). [['label' => '⬇ Design file', 'url' => …, 'title' => …], …]
+ */
+function design_files(?int $designId): array
+{
+    static $cache = [];
+    $designId = (int)$designId;
+    if ($designId <= 0) {
+        return [];
+    }
+    if (!isset($cache[$designId])) {
+        $x = json_decode((string)(q('SELECT extra FROM designs WHERE id = ?', [$designId])->fetchColumn() ?: '{}'), true) ?: [];
+        $out = []; $seen = [];
+        $main = (string)($x['print_link'] ?? '');
+        $texts = array_values(array_filter((array)($x['text_files'] ?? []), fn($t) => is_array($t) && preg_match('~^https?://~i', (string)($t['link'] ?? ''))));
+        $mainIsText = $main !== '' && in_array($main, array_column($texts, 'link'), true);
+        if ($main !== '' && preg_match('~^https?://~i', $main) && !$mainIsText) {
+            $out[] = ['label' => '⬇ Design file', 'url' => $main, 'title' => (string)($x['print_file']['name'] ?? 'Original design file')];
+            $seen[$main] = 1;
+        }
+        foreach ($texts as $i => $t) {
+            if (isset($seen[$t['link']])) {
+                continue;
+            }
+            $seen[$t['link']] = 1;
+            $out[] = ['label' => count($texts) > 1 ? '⬇ Text ' . ($i + 1) : '⬇ Text file', 'url' => (string)$t['link'], 'title' => (string)($t['name'] ?? 'Text made in the designer')];
+        }
+        $cache[$designId] = $out;
+    }
+    return $cache[$designId];
+}
+
+/** The design-file buttons for an order line ('' when it has none). */
+function design_file_buttons(array $it): string
+{
+    if (($it['item_type'] ?? 'print') === 'plain' || !empty($it['plain'])) {
+        return '';
+    }
+    $html = '';
+    foreach (design_files((int)($it['design_id'] ?? 0)) as $f) {
+        $html .= '<a class="btn small design-file" href="' . h($f['url']) . '" target="_blank" rel="noopener noreferrer" title="' . h($f['title']) . '">' . h($f['label']) . '</a> ';
+    }
+    return $html !== '' ? '<span class="design-files">' . trim($html) . '</span>' : '';
+}
+
 function with_design_images(array $items, array $byItem): array
 {
     $need = [];
