@@ -562,10 +562,7 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
     if ($link === '' && $textFiles) {
         $link = $textFiles[0]['link']; // a text-only product: its text is the print file
     }
-    // partners must give the print file (upload, a Google Drive link, or a text made here); Looma staff can add it later
-    if (!empty($pu['id']) && $link === '') {
-        $errors[] = 'Add your print file: upload it, or paste a Google Drive link.';
-    }
+    // the original design file is optional (upload to Looma's Drive, a Google Drive link, or a text made here)
     // photos: uploaded ready mock-ups + mock-ups made here
     $list = [];
     foreach ((array)($files['name'] ?? []) as $i => $n) {

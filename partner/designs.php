@@ -173,8 +173,8 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   </section>
   <?php $pfNow = $ed ? (design_extra($ed)['print_file'] ?? null) : null; $pfId = (string)($_POST['print_file_id'] ?? ''); ?>
   <section class="pt-card pt-printfile" id="pdPrintFile" data-up="<?= h(base_url('partner/print_upload.php')) ?>">
-    <div class="pt-sub2">Print file <small>— needed: your original design (full size PNG or PDF). It goes to Looma’s Google Drive.</small></div>
-    <label class="pt-btn filled pt-pf-pick" data-pf-pick><input type="file" data-pf-file accept=".png,.pdf,.jpg,.jpeg,.svg,.ai,.psd,.tif,.tiff,.eps,.zip,.webp" hidden>⬆ Upload print file</label>
+    <div class="pt-sub2">Original design file <small>— optional: your full-size design (PNG, PDF, AI, PSD …) goes straight to Looma’s Google Drive, for the sharpest print. Texts made in the designer are sent by themselves.</small></div>
+    <label class="pt-btn filled pt-pf-pick" data-pf-pick><input type="file" data-pf-file accept=".png,.pdf,.jpg,.jpeg,.svg,.ai,.psd,.tif,.tiff,.eps,.zip,.webp" hidden>⬆ Upload original design file</label>
     <div class="pt-pf-prog" data-pf-prog hidden><div class="pt-pf-bar"><span data-pf-bar></span></div><small data-pf-msg></small></div>
     <p class="pt-pf-done" data-pf-done<?= $pfNow || $pfId !== '' ? '' : ' hidden' ?>>✓ <b data-pf-name><?= h($pfId !== '' ? (string)($_POST['print_file_name'] ?? 'Print file') : (string)($pfNow['name'] ?? '')) ?></b> is in Looma’s Drive <button type="button" class="pt-linkbtn" data-pf-change>Change</button></p>
     <p class="pt-hint err" data-pf-err hidden></p>

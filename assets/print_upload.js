@@ -64,7 +64,7 @@
       return chain;
     });
   }
-  // saving: wait for uploads; upload the texts first; a print file (upload, link or a text) is needed
+  // saving: wait for uploads; upload the texts first (the original design file is optional)
   form.addEventListener('submit', function (e) {
     if (busy) { e.preventDefault(); e.stopImmediatePropagation(); showErr('Still uploading — wait a moment.'); return; }
     var upMode = form.querySelector('[name=mk_mode]:checked'); upMode = upMode && upMode.value === 'upload';
@@ -76,11 +76,11 @@
       uploadTexts().then(function () {
         busy = false; prog.hidden = true; textSigDone = sig; if (btn) btn.disabled = false;
         if (form.requestSubmit) form.requestSubmit(btn || undefined); else btn.click();
-      }, function (er) { busy = false; prog.hidden = true; if (btn) btn.disabled = false; showErr('Your text could not be uploaded: ' + er.message); });
+      }, function () { // not sent to the Drive (e.g. not switched on): the product is still saved, Looma makes the file
+        busy = false; prog.hidden = true; textSigDone = sig; if (btn) btn.disabled = false;
+        if (form.requestSubmit) form.requestSubmit(btn || undefined); else btn.click();
+      });
       return;
-    }
-    if (!q('[data-pf-id]').value && done.hidden && !q('[data-pf-link]').value.trim() && !window.ptTextFiles()) {
-      e.preventDefault(); e.stopImmediatePropagation(); showErr('Add your print file: upload it, or paste a Google Drive link.'); box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }, true);
 })();

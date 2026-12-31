@@ -11,7 +11,7 @@ const sql = s => execSync(`mysql --default-character-set=utf8mb4 -N ${process.en
 const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/'), ROOT = __dirname + '/../..', ART = __dirname + '/shots/pproduct-art.png', BIG = __dirname + '/shots/print-file.png';
 (async () => {
   sql("INSERT INTO settings (k, v) VALUES ('gdrive_client_id', 'CID'), ('gdrive_client_secret', 'SECRET'), ('gdrive_refresh_token', 'REFRESH1') ON DUPLICATE KEY UPDATE v = VALUES(v)");
-  sql("UPDATE designs SET active = 0 WHERE name IN ('Print File Tee', 'Text Only Tee')");
+  sql("UPDATE designs SET active = 0 WHERE name IN ('Print File Tee', 'Text Only Tee', 'No File Tee')");
   sql("UPDATE partners SET active = 1 WHERE code = 'PTEST1'");
   execSync(`php -r '$i = imagecreatetruecolor(2400, 2400); for ($y = 0; $y < 2400; $y += 3) imageline($i, 0, $y, 2399, $y, imagecolorallocate($i, $y % 256, (int)($y / 10) % 256, 120)); imagepng($i, "${BIG}", 0);'`);
   const b = await chromium.launch(); const errs = [];
@@ -26,15 +26,22 @@ const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/'), ROOT = __dirname +
   ok(!(await t.locator('[data-bg-wrap]').isVisible()) && !(await t.locator('[data-replace-btn]').isVisible()) && !(await t.locator('[data-rep]').first().isVisible().catch(() => false)), 'designer: no “remove background” and no “replace image”');
   await t.selectOption('[data-pb]', 'none');
   await t.fill('[name=name]', 'Print File Tee');
-  await t.click('#newDesign .pt-actions .pt-btn.filled'); await t.waitForTimeout(500);
-  ok(/Add your print file/.test(await t.locator('[data-pf-err]').innerText()) && /designs\.php\?new=1/.test(t.url()), 'no print file → not saved: “Add your print file”');
+  ok(/Upload original design file/.test(await t.locator('[data-pf-pick]').innerText()) && /optional/.test(await t.locator('#pdPrintFile .pt-sub2').innerText()), 'step 3: “⬆ Upload original design file” (optional)');
+  await t.fill('[name=name]', 'No File Tee');
+  await Promise.all([t.waitForNavigation({ timeout: 30000 }), t.click('#newDesign .pt-actions .pt-btn.filled')]);
+  ok(sql("SELECT COUNT(*) FROM designs WHERE name = 'No File Tee' AND active = 1") === '1', 'no original design file → still saved (optional)');
+  await start();
+  await t.locator('[data-studio] [data-file]').setInputFiles(ART);
+  await t.waitForFunction(() => window.ptStudio.layers() === 1); await t.waitForTimeout(900);
+  await t.selectOption('[data-pb]', 'none');
+  await t.fill('[name=name]', 'Print File Tee');
   // 2. upload: progress bar, then done
   await t.setInputFiles('[data-pf-file]', BIG);
   await t.locator('[data-pf-prog]').waitFor({ state: 'visible', timeout: 5000 });
   ok(await t.locator('[data-pf-prog]').isVisible(), 'upload: the progress bar shows');
   await t.locator('[data-pf-done]').waitFor({ state: 'visible', timeout: 30000 });
   const fid = await t.inputValue('[data-pf-id]');
-  ok(/print-file\.png/.test(await t.locator('[data-pf-name]').innerText()) && /^f\d+$/.test(fid), 'uploaded: “✓ print-file.png is in Looma’s Drive” (' + fid + ')');
+  ok(/print-file\.png/.test(await t.locator('[data-pf-name]').innerText()) && /^f\d+$/.test(fid), 'uploaded with a progress bar: “✓ print-file.png is in Looma’s Drive” (' + fid + ')');
   await Promise.all([t.waitForNavigation({ timeout: 30000 }), t.click('#newDesign .pt-actions .pt-btn.filled')]);
   const x1 = JSON.parse((sql("SELECT extra FROM designs WHERE name = 'Print File Tee' AND active = 1 ORDER BY id DESC LIMIT 1") || '{}').replace(/\\\\\//g, '/'));
   ok(x1.print_file && x1.print_file.id === fid && x1.print_link === 'http://drive.example/' + fid, 'saved: the product keeps the Drive file and its link');
@@ -53,6 +60,6 @@ const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/'), ROOT = __dirname +
   const db2 = JSON.parse(fs.readFileSync(__dirname + '/fixtures/fakedrive/db.json', 'utf8'));
   ok(tf && /text-front-kerala\.png/.test(tf.name) && x2.print_link === tf.link && db2.files[tf.id] && +db2.files[tf.id].size > 20000, 'text made here → uploaded by itself as a high-resolution PNG and used as the print file (' + (tf && tf.name) + ', ' + (tf && db2.files[tf.id].size) + ' bytes)');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
-  sql("UPDATE designs SET active = 0 WHERE name IN ('Print File Tee', 'Text Only Tee')");
+  sql("UPDATE designs SET active = 0 WHERE name IN ('Print File Tee', 'Text Only Tee', 'No File Tee')");
   await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
