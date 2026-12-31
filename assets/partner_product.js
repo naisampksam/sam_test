@@ -238,13 +238,27 @@
   ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.add('over'); }); });
   ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.remove('over'); }); });
 
-  // Saving: the studio's mock-ups go along when there is a design on it — or a plain T-shirt picture for a new
-  // product that has no picture at all yet.
+  // Saving: the studio's mock-ups go along when there is a design on it. A mock-up is needed: made here (a design on
+  // the T-shirt), or uploaded photos, or the pictures the product already has.
   var sending = false;
+  function mockErr(show) {
+    var m = document.getElementById('pdMockErr');
+    if (!m) { m = document.createElement('p'); m.id = 'pdMockErr'; m.className = 'pt-hint err'; m.textContent = 'Add a mock-up: make it here (put your design on the T-shirt), or upload your mock-up photos.'; var h = document.getElementById('pdStep2'); h.parentNode.insertBefore(m, h.nextSibling); }
+    m.hidden = !show; if (show) m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   form.addEventListener('submit', function (e) {
-    if (sending || !S() || !studio || studio.hidden || upload()) return;
-    var saved = form.querySelectorAll('[name="remove_img[]"]').length, files = ups.querySelectorAll('.pt-up').length;
-    if (!S().layers() && (saved || files)) return; // nothing designed: keep what is there (a plain picture only for a new product)
+    if (sending || !S() || !studio) return;
+    var saved = form.querySelectorAll('[name="remove_img[]"]').length, removed = form.querySelectorAll('[name="remove_img[]"]:checked').length, files = ups.querySelectorAll('.pt-up').length;
+    var have = saved - removed + files;
+    if (studio.hidden || upload()) { // “I already have mock-up photos”
+      if (!have) { e.preventDefault(); e.stopImmediatePropagation(); mockErr(true); }
+      return;
+    }
+    if (!S().layers()) {
+      if (have) return; // nothing designed here: keep the pictures it has
+      e.preventDefault(); e.stopImmediatePropagation(); mockErr(true); return;
+    }
+    mockErr(false);
     e.preventDefault();
     var btn = form.querySelector('.pt-actions .pt-btn.filled'), label = btn.textContent;
     btn.disabled = true; btn.textContent = 'Making the mock-up…';

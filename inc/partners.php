@@ -588,7 +588,9 @@ function partner_save_product(array $pu, array $in, ?array $files, ?int $editId 
         }
     }
     $total = count($keepIds) + count($list) + count($made) + count($tmp);
-    if ($total > 8) { // a mock-up is optional: the original design file is what is printed
+    if (!$total) { // a mock-up is needed: made here, or uploaded photos
+        $errors[] = 'Add a mock-up: make it here, or upload your mock-up photos.';
+    } elseif ($total > 8) {
         $errors[] = 'At most 8 pictures per product.';
     }
     foreach ($list as $f) {

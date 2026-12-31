@@ -27,7 +27,6 @@ const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/'), ROOT = __dirname +
   await t.selectOption('[data-pb]', 'none');
   await t.fill('[name=name]', 'Print File Tee');
   ok(/Upload original design file/.test(await t.locator('[data-pf-pick]').innerText()) && /needed/.test(await t.locator('#pdPrintFile .pt-sub2').innerText()) && /WhatsApp/.test(await t.locator('#pdPrintFile .pt-sub2').innerText()), 'step 3: “⬆ Upload original design file” — needed, not on WhatsApp');
-  ok(/optional/.test(await t.locator('#pdStep2').innerText()), 'step 2 (design & mock-up) is optional');
   await t.fill('[name=name]', 'No File Tee');
   await t.click('#newDesign .pt-actions .pt-btn.filled'); await t.waitForTimeout(500);
   ok(/Add your original design file/.test(await t.locator('[data-pf-err]').innerText()) && /designs\.php\?new=1/.test(t.url()), 'no original design file → not saved');

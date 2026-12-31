@@ -138,7 +138,7 @@ partner_head($ed ? 'Edit ' . $ed['name'] : ($showForm && empty($designs) || !emp
   </section>
 
   </div><div class="pt-pf-mock">
-  <h2 class="pt-h2" id="pdStep2"><span class="pt-stepn2">2</span> Design &amp; mock-up <small class="pt-opt">optional</small></h2>
+  <h2 class="pt-h2" id="pdStep2"><span class="pt-stepn2">2</span> Add your mock-up</h2>
   <div class="pt-seg pt-mk-mode pt-vh" role="radiogroup" aria-label="Mock-up">
     <label><input type="radio" name="mk_mode" value="make" checked><span>Make it here</span></label>
     <label><input type="radio" name="mk_mode" value="upload"><span>Upload photos</span></label>

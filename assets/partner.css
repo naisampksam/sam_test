@@ -1275,4 +1275,3 @@ html[data-theme="dark"]:has(body.pt) { background: #0b1020; }
 .pt-pf-done { margin: 10px 0; color: var(--ok, #15753c); }
 .pt-printfile .pt-hint.err { color: #b42318; }
 .pt-printfile input[type=url] { width: 100%; margin-top: 6px; }
-.pt-h2 .pt-opt { font-size: .7em; font-weight: 600; color: var(--muted, #6b7280); background: rgba(0,0,0,.06); border-radius: 99px; padding: 2px 8px; vertical-align: middle; margin-left: 4px; }
