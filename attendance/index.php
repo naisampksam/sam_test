@@ -145,7 +145,12 @@ function looma_site_no_cache() {
 function looma_site_page( $which, $base, $root, $no_rewrite = false ) {
 	$file = $root . '/assets/' . ( 'admin' === $which ? 'admin.html' : 'index.html' );
 	$html = file_get_contents( $file );
-	$ver  = LOOMA_ATT_VERSION . '.' . filemtime( $file );
+	// newest of the page and its scripts / styles: uploading only admin.js (or app.css …) must load the new file, not a cached one
+	$mt = filemtime( $file );
+	foreach ( array( 'admin.js', 'kiosk.js', 'common.js', 'app.css' ) as $f ) {
+		$mt = max( $mt, (int) @filemtime( $root . '/assets/' . $f ) );
+	}
+	$ver  = LOOMA_ATT_VERSION . '.' . $mt;
 	$a    = $base . '/assets/';
 	$h    = function ( $s ) {
 		return htmlspecialchars( $s, ENT_QUOTES, 'UTF-8' );
