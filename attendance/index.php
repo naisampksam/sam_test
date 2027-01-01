@@ -14,7 +14,7 @@ if ( preg_match( '/^(partners|partner|pod|orders)\./', strtolower( (string) ( $_
 }
 
 define( 'LOOMA_ATT_CORE', true );
-define( 'LOOMA_ATT_VERSION', '1.0.0' );
+define( 'LOOMA_ATT_VERSION', '1.1.0' );
 
 $root = __DIR__;
 $cfg  = is_file( $root . '/config.php' ) ? (array) include $root . '/config.php' : array();
@@ -145,12 +145,13 @@ function looma_site_no_cache() {
 function looma_site_page( $which, $base, $root, $no_rewrite = false ) {
 	$file = $root . '/assets/' . ( 'admin' === $which ? 'admin.html' : 'index.html' );
 	$html = file_get_contents( $file );
-	// newest of the page and its scripts / styles: uploading only admin.js (or app.css …) must load the new file, not a cached one
-	$mt = filemtime( $file );
-	foreach ( array( 'admin.js', 'kiosk.js', 'common.js', 'app.css' ) as $f ) {
-		$mt = max( $mt, (int) @filemtime( $root . '/assets/' . $f ) );
+	// a fingerprint of the page and its scripts / styles: any new admin.js, app.css … gets a new address, so browsers
+	// and caches (Hostinger CDN, LiteSpeed) can't keep showing the old one — even when an upload keeps the old file date
+	$fp = '';
+	foreach ( array( basename( $file ), 'admin.js', 'kiosk.js', 'common.js', 'app.css' ) as $f ) {
+		$fp .= (string) @md5_file( $root . '/assets/' . $f );
 	}
-	$ver  = LOOMA_ATT_VERSION . '.' . $mt;
+	$ver  = LOOMA_ATT_VERSION . '.' . substr( md5( $fp ), 0, 10 );
 	$a    = $base . '/assets/';
 	$h    = function ( $s ) {
 		return htmlspecialchars( $s, ENT_QUOTES, 'UTF-8' );
