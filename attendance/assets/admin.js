@@ -716,6 +716,10 @@ async function renderHolidays() {
 
 // ---------------- payslip ----------------
 
+// Hours worked against required: red when short, green when more (class for the payslip boxes / cells).
+const hoursCls = (r) => (r.attendance === false ? '' : (r.shortHours > 0.004 ? 'hr-short' : (r.extraHours > 0.004 ? 'hr-plus' : '')));
+const hoursNote = (r) => (r.shortHours > 0.004 ? `${fmtHours(r.shortHours)} h short` : (r.extraHours > 0.004 ? `+${fmtHours(r.extraHours)} h extra` : 'exactly as required'));
+
 function leaveBreakdown(r) {
   const parts = [];
   if (r.recordedLeaveDays) parts.push(`${r.recordedLeaveDays} planned`);
@@ -760,7 +764,7 @@ function payslipPage2(d, r, attMonth) {
       <div class="slip-grid">
         <div><span>Required, full month</span><b>${fmtHours(fullMonth)}</b><small>${d.workingDays} days × ${hpd} h, without leave</small></div>
         <div><span>Required after leave</span><b>${fmtHours(r.requiredHours)}</b><small>(${d.workingDays} − ${r.leaveDays} leave${r.holidayDays ? ` − ${r.holidayDays} own holiday${r.holidayDays === 1 ? '' : 's'}` : ''}) × ${hpd} h</small></div>
-        <div><span>Worked</span><b>${tracked ? fmtHours(r.workedHours) : 'Not tracked'}</b>${tracked ? `<small>${r.extraHours ? `+${fmtHours(r.extraHours)} extra` : (r.shortHours ? `${fmtHours(r.shortHours)} short` : 'exactly as required')}</small>` : ''}</div>
+        <div class="${hoursCls(r)}"><span>Worked</span><b>${tracked ? fmtHours(r.workedHours) : 'Not tracked'}</b>${tracked ? `<small>${hoursNote(r)}</small>` : ''}</div>
         <div><span>Days present</span><b>${tracked ? r.daysPresent : '—'}</b><small>of ${d.workingDays} working days</small></div>
       </div>
       <h3 class="slip-h">Leave</h3>
@@ -773,17 +777,17 @@ function payslipPage2(d, r, attMonth) {
         <div class="tot"><span>Total leave days</span><b>${r.leaveDays}</b>${r.futureLeaveDays ? `<small>incl. ${r.futureLeaveDays} after ${esc(fmtDate(d.until, { day: 'numeric', month: 'short' }))}</small>` : ''}</div>
       </div>
       <h3 class="slip-h">Incentive for ${esc(fmtMonth(d.month))}</h3>
-      <p class="slip-note">Pool = ${d.incentivePercent}% × total sales ${money(d.totalSales)} = <b>${money(d.pool)}</b>.
+      ${!r.incentive ? `<p class="slip-sub slip-noinc">No sales incentive for ${esc(r.name)} this month.</p>` : `<p class="slip-note">Pool = ${d.incentivePercent}% × total sales ${money(d.totalSales)} = <b>${money(d.pool)}</b>.
         Target reached = hours worked ÷ required hours. Score = hours worked × target reached.
         Each person gets pool × own score ÷ everyone's score.</p>
       ${inc.length ? `<table class="slip-table small-table">
         <tr class="sec"><td>Name</td><td class="amt">Worked h</td><td class="amt">Required h</td><td class="amt">Target</td><td class="amt">Score</td><td class="amt">Share</td><td class="amt">Incentive</td></tr>
         ${inc.map((x) => `<tr${x.id === r.id ? ' class="me"' : ''}><td>${esc(x.name)}</td>
-          <td class="amt">${x.attendance === false ? 'Not tracked' : fmtHours(x.workedHours)}</td><td class="amt">${fmtHours(x.requiredHours)}</td>
+          <td class="amt ${hoursCls(x)}">${x.attendance === false ? 'Not tracked' : fmtHours(x.workedHours)}</td><td class="amt">${fmtHours(x.requiredHours)}</td>
           <td class="amt">${x.achievement}%</td><td class="amt">${fmtHours(x.score)}</td><td class="amt">${x.incentiveShare}%</td><td class="amt">${money(x.totalIncentive)}</td></tr>`).join('')}
         <tr class="total"><td>Total</td><td class="amt">${fmtHours(inc.filter((x) => x.attendance !== false).reduce((t, x) => t + x.workedHours, 0))}</td><td></td><td></td>
           <td class="amt">${fmtHours(inc.reduce((t, x) => t + x.score, 0))}</td><td></td><td class="amt">${money(inc.reduce((t, x) => t + x.totalIncentive, 0))}</td></tr>
-      </table>` : '<p class="slip-sub">Nobody gets the incentive this month.</p>'}
+      </table>` : '<p class="slip-sub">Nobody gets the incentive this month.</p>'}`}
     </div>`;
 }
 
@@ -795,7 +799,7 @@ function payslipText(d, r, forWhatsApp, attMonth) {
     `${r.name}${r.position ? ` (${r.position})` : ''}`,
     '',
     `Working days: ${d.workingDays}${r.attendance === false ? '' : ` · Present: ${r.daysPresent}`} · Leave: ${r.leaveDays}${leaveBreakdown(r) ? ` (${leaveBreakdown(r)})` : ''}`,
-    r.attendance === false ? 'Attendance: not tracked' : `Hours worked: ${fmtHours(r.workedHours)} of ${fmtHours(r.requiredHours)} required`,
+    r.attendance === false ? 'Attendance: not tracked' : `Hours worked: ${fmtHours(r.workedHours)} of ${fmtHours(r.requiredHours)} required${hoursCls(r) === 'hr-short' ? ` · 🔴 ${hoursNote(r)}` : (hoursCls(r) === 'hr-plus' ? ` · 🟢 ${hoursNote(r)}` : '')}`,
     '',
     b('Earnings'),
     `Basic salary: ${money(r.basicSalary)}`,
@@ -818,7 +822,8 @@ function payslipText(d, r, forWhatsApp, attMonth) {
     `Worked: ${r.attendance === false ? 'not tracked' : `${fmtHours(r.workedHours)} h`}`,
     '', b('Leave'),
     `Planned: ${lc.plannedFull} full, ${lc.plannedHalf} half · Unplanned: ${lc.unplanned} · Short day: ${lc.shortFull} full, ${lc.shortHalf} half${r.futureLeaveDays ? ` · After the till date: ${r.futureLeaveDays}` : ''} · Total: ${r.leaveDays} days`);
-  const inc = incentiveRows(d);
+  // others' incentive only on the payslip of someone who gets the incentive
+  const inc = r.incentive ? incentiveRows(d) : [];
   if (inc.length) {
     lines.push('', b(`Incentive: ${d.incentivePercent}% of sales ${money(d.totalSales)} = ${money(d.pool)}`));
     inc.forEach((x) => lines.push(`${x.name}: ${x.attendance === false ? 'not tracked' : `${fmtHours(x.workedHours)} h`} of ${fmtHours(x.requiredHours)} h (${x.achievement}%) → ${money(x.totalIncentive)}`));
@@ -842,7 +847,7 @@ function payslipHtml(d, r) {
         <div><span>Days present</span><b>${r.attendance === false ? '—' : r.daysPresent}</b></div>
         <div><span>Leave days</span><b>${r.leaveDays}</b>${leaveBreakdown(r) ? `<small>${esc(leaveBreakdown(r))}</small>` : ''}</div>
         ${r.attendance === false ? '<div><span>Attendance</span><b>Not tracked</b><small>full month</small></div>'
-          : `<div><span>Hours worked</span><b>${fmtHours(r.workedHours)}</b><small>of ${fmtHours(r.requiredHours)} required</small></div>`}
+          : `<div class="${hoursCls(r)}"><span>Hours worked</span><b>${fmtHours(r.workedHours)}</b><small>of ${fmtHours(r.requiredHours)} required · ${hoursNote(r)}</small></div>`}
       </div>
       <table class="slip-table">
         <tr class="sec"><td colspan="2">Earnings</td></tr>
@@ -892,6 +897,13 @@ const PAYSLIP_CSS = `
   .slip-page2 .slip-h { margin: 12px 0 6px; }
   @media (max-width: 700px) { .leave-grid { grid-template-columns: repeat(3, 1fr); } }
   .slip-table .me td { background: #fef3c7; font-weight: 600; }
+  .slip, .slip * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slip-grid div.hr-short { background: #fee2e2; box-shadow: inset 0 0 0 2px #dc2626; }
+  .slip-grid div.hr-short b, .slip-grid div.hr-short small { color: #b91c1c; }
+  .slip-grid div.hr-plus { background: #dcfce7; box-shadow: inset 0 0 0 2px #16a34a; }
+  .slip-grid div.hr-plus b, .slip-grid div.hr-plus small { color: #15803d; }
+  .slip-table td.hr-short { color: #b91c1c; font-weight: 700; }
+  .slip-table td.hr-plus { color: #15803d; font-weight: 700; }
   .slip-table tr:hover td { background: transparent; }
   .slip-table .me:hover td { background: #fef3c7; }
   @media print { .slip { max-width: none; } .slip-page2 { break-before: page; page-break-before: always; margin-top: 0; } }
