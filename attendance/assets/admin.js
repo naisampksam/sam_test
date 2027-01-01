@@ -918,6 +918,8 @@ function waNumber(phone) {
 }
 
 async function payslipDialog(d, r) {
+  // the server's attendance files are older than this page (only admin.js was uploaded): say so, numbers would be old
+  if (r.attendance !== false && r.requiredDays === undefined) toast('Old server files: upload attendance/includes/class-looma-calc.php and class-looma-app.php from the latest zip — required hours shown here are the old way.', true);
   let attMonth = null;
   try { attMonth = await api('GET', `/api/admin/attendance?month=${d.month}`); } catch (e) { toast('Attendance details could not be loaded', true); }
   const dlg = openDialog(`
