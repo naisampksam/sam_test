@@ -132,7 +132,16 @@ t('salary: pool = 1% of total sales', $near($r['pool'], 1000), $r['pool']);
 t('salary: leave cut = basic ÷ working days × leave days', $near($A['leaveDeduction'], 1000) && $near($A['salaryAfterLeave'], 25000), $A);
 t('salary: required hours = (working days − leave) × hours a day', $near($A['requiredHours'], 225) && $near($B['requiredHours'], 234));
 t('salary: incentive shares add up to the pool', $near($A['totalIncentive'] + $B['totalIncentive'], 1000), [$A['totalIncentive'], $B['totalIncentive']]);
-t('salary: more hours worked → bigger share', $B['totalIncentive'] > $A['totalIncentive']);
+t('salary: both exactly on their required hours → 100 points each, equal share', $near($A['score'], 100) && $near($B['score'], 100) && $near($A['totalIncentive'], $B['totalIncentive']));
+// points: 100 + 3 per extra hour − 3 per short hour (December: Fayiz +7.15 h, Shahana −3 h, Sumana −2.9 h)
+$pr = fn($id, $req, $worked) => ['id' => $id, 'name' => $id, 'position' => '', 'basicSalary' => 12000, 'leaveDays' => 0, 'totalMinutes' => $worked * 60,
+    'daysPresent' => 0, 'openSessions' => 0, 'incentive' => true, 'attendance' => true, 'requiredDays' => $req / 9];
+$pts = Looma_Calc::compute_salary([$pr('F', 216, 223.15), $pr('Sh', 225, 222), $pr('Su', 207, 204.10)], 27, 507742.24, $settings)['rows'];
+t('points: Fayiz 121.45, Shahana 91, Sumana 91.3', $near($pts[0]['score'], 121.45) && $near($pts[1]['score'], 91) && $near($pts[2]['score'], 91.3), array_column($pts, 'score'));
+t('points: incentive ₹2,030 / ₹1,521 / ₹1,526 of ₹5,077.42', abs($pts[0]['totalIncentive'] - 2030.2) < 1 && abs($pts[1]['totalIncentive'] - 1521.2) < 1 && abs($pts[2]['totalIncentive'] - 1526.2) < 1, array_column($pts, 'totalIncentive'));
+$half = $pr('J', 100, 100); $half['employedShare'] = 0.5;
+$pj = Looma_Calc::compute_salary([$pr('F', 216, 216), $half], 26, 100000, $settings)['rows'];
+t('points: joined mid-month (half the month) → base 50 points', $near($pj[1]['score'], 50) && $near($pj[0]['score'], 100), array_column($pj, 'score'));
 t('salary: net pay = salary after leave + incentive', $near($A['netPay'], $A['salaryAfterLeave'] + $A['totalIncentive']) && $near($B['netPay'], $B['salaryAfterLeave'] + $B['totalIncentive']));
 $r0 = Looma_Calc::compute_salary([$row('A', 26000, 0, 0)], 26, 100000, $settings);
 t('salary: nobody worked → incentive not shared out', $near($r0['undistributed'], 1000) && $near($r0['rows'][0]['totalIncentive'], 0));

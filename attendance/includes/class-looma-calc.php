@@ -151,6 +151,25 @@ class Looma_Calc {
 				}
 			}
 			$joined_on  = isset( $e['joinedOn'] ) ? $e['joinedOn'] : '';
+			// part of the month they worked here (joined, or left = marked inactive, mid-month): their incentive
+			// base (100 points) is cut to the same part. Leave does not change it.
+			$from   = ( $joined_on && $joined_on > $dates[0] ) ? $joined_on : $dates[0];
+			$to     = $last_date;
+			if ( empty( $e['active'] ) && $sessions ) {
+				$to = max( array_column( $sessions, 'date' ) );
+			}
+			$wd_all = 0;
+			$wd_emp = 0;
+			foreach ( $dates as $d ) {
+				if ( in_array( Looma_Time::weekday( $d ), $offs, false ) || isset( $holidays[ $d ] ) ) {
+					continue;
+				}
+				$wd_all++;
+				if ( $d >= $from && $d <= $to ) {
+					$wd_emp++;
+				}
+			}
+			$employed_share = $wd_all > 0 ? min( 1, $wd_emp / $wd_all ) : 1;
 			$sick_start = $sick_from && $joined_on && $joined_on > $sick_from ? $joined_on : $sick_from;
 			$sick_days  = 0;
 			// staff who don't need to clock in get no automatic leave (unplanned or short day)
@@ -303,6 +322,7 @@ class Looma_Calc {
 				'sickDays'          => $sick_days,
 				'holidayDays'       => $holiday_days,
 				'requiredDays'      => $required_days,
+				'employedShare'     => $employed_share,
 				'openSessions'      => $open_sessions,
 				'days'              => $days,
 			);
@@ -324,6 +344,9 @@ class Looma_Calc {
 	 *  Extra hours     = max(0, workedHours - requiredHours)
 	 *
 	 *  Incentive pool  = totalSales * incentivePercent%            (default 1%)
+ *  Points          = 100 (× part of the month employed, for joiners / leavers) + incentivePointsPerHour × (extra hours − short hours), never below 0 (default 3 a
+ *                    point per hour); each person gets pool × own points ÷ everyone's points.
+ *  (older rule below, kept for reference: score = worked × worked ÷ required)
 	 *  Shared by target achievement: each person's score is
 	 *      workedHours * (workedHours / requiredHours)
 	 *  so working beyond the requirement raises the share faster than hours
@@ -332,7 +355,9 @@ class Looma_Calc {
 	 */
 	public static function compute_salary( $rows, $working_days, $total_sales, $settings ) {
 		$hpd        = (float) $settings['hoursPerDay'];
-		$pool       = (float) $total_sales * (float) $settings['incentivePercent'] / 100;
+		$pool       = (float) $total_sales * (float) ( $settings['incentivePercent'] ?? 1 ) / 100;
+		// points for each hour more (or less) than required (default 3)
+		$pph        = isset( $settings['incentivePointsPerHour'] ) ? (float) $settings['incentivePointsPerHour'] : 3;
 
 		$base = array();
 		foreach ( $rows as $r ) {
@@ -357,7 +382,9 @@ class Looma_Calc {
 			$r['incentive']        = ! isset( $r['incentive'] ) || false !== $r['incentive'];
 			// share of the target reached (1 = exactly the required hours)
 			$r['achievement']      = $required > 0 ? $worked / $required : ( $worked > 0 ? 1 : 0 );
-			$r['score']            = $r['incentive'] ? $worked * $r['achievement'] : 0;
+			// points: 100 for the regular work + pph per extra hour − pph per short hour (never below 0); nobody
+			// in the month (nothing required, nothing worked) gets none
+			$r['score']            = ( $r['incentive'] && ( $required > 0 || $worked > 0 ) ) ? max( 0, 100 * ( isset( $r['employedShare'] ) ? (float) $r['employedShare'] : 1 ) + $pph * ( $worked - $required ) ) : 0;
 			$base[]                = $r;
 		}
 
@@ -399,6 +426,7 @@ class Looma_Calc {
 				'sickDays'          => $r['sickDays'] ?? 0,
 				'holidayDays'       => $r['holidayDays'] ?? 0,
 				'requiredDays'      => $r['requiredDays'] ?? null,
+				'employedShare'     => $r['employedShare'] ?? 1,
 			);
 		}
 

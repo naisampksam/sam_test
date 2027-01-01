@@ -85,6 +85,7 @@ class Looma_App {
 			'hoursPerDay'       => 9,
 			'weeklyOffs'        => array( 0 ), // 0 = Sunday
 			'incentivePercent'  => 1,
+			'incentivePointsPerHour' => 3,
 			'halfDayShortHours' => 2,
 			'fullDayShortHours' => 5,
 			'restrictDevices'   => false,
@@ -1412,6 +1413,7 @@ class Looma_App {
 				};
 				$num( 'hoursPerDay', 'Hours per day', 1, 24 );
 				$num( 'incentivePercent', 'Incentive %', 0, 100 );
+				$num( 'incentivePointsPerHour', 'Incentive points per hour', 0, 100 );
 				$num( 'fullDayShortHours', 'Full-day rule hours', 0, 24 );
 				$num( 'halfDayShortHours', 'Half-day rule hours', 0, 24 );
 				if ( isset( $body['restrictDevices'] ) ) {
@@ -2243,6 +2245,7 @@ class Looma_App {
 						'holidays'           => $self->month_holidays( $month ),
 						'hoursPerDay'        => $s['hoursPerDay'],
 						'incentivePercent'   => $s['incentivePercent'],
+						'incentivePointsPerHour' => $s['incentivePointsPerHour'] ?? 3,
 						'currency'           => $s['currency'],
 						'companyName'        => $s['companyName'],
 					),

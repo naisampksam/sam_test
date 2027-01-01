@@ -718,6 +718,8 @@ async function renderHolidays() {
 
 // Hours worked against required: red when short, green when more (class for the payslip boxes / cells).
 const hoursCls = (r) => (r.attendance === false ? '' : (r.shortHours > 0.004 ? 'hr-short' : (r.extraHours > 0.004 ? 'hr-plus' : '')));
+const pph = (d) => (d.incentivePointsPerHour ?? 3);
+const extraShort = (x) => (x.attendance === false ? '—' : (x.shortHours > 0.004 ? `−${fmtHours(x.shortHours)} h` : (x.extraHours > 0.004 ? `+${fmtHours(x.extraHours)} h` : '0')));
 const hoursNote = (r) => (r.shortHours > 0.004 ? `${fmtHours(r.shortHours)} h short` : (r.extraHours > 0.004 ? `+${fmtHours(r.extraHours)} h extra` : 'exactly as required'));
 
 function leaveBreakdown(r) {
@@ -778,13 +780,13 @@ function payslipPage2(d, r, attMonth) {
       </div>
       <h3 class="slip-h">Incentive for ${esc(fmtMonth(d.month))}</h3>
       ${!r.incentive ? `<p class="slip-sub slip-noinc">No sales incentive for ${esc(r.name)} this month.</p>` : `<p class="slip-note">Pool = ${d.incentivePercent}% × total sales ${money(d.totalSales)} = <b>${money(d.pool)}</b>.
-        Target reached = hours worked ÷ required hours. Score = hours worked × target reached.
-        Each person gets pool × own score ÷ everyone's score.</p>
+        Points = 100 for the regular work + ${pph(d)} for each extra hour − ${pph(d)} for each short hour.
+        Each person gets pool × own points ÷ everyone's points.${inc.some((x) => x.employedShare < 0.999) ? ` Someone who joined or left this month starts at 100 × the part of the month they were here (${inc.filter((x) => x.employedShare < 0.999).map((x) => `${esc(x.name)} ${Math.round(x.employedShare * 100)}%`).join(', ')}).` : ''}</p>
       ${inc.length ? `<table class="slip-table small-table">
-        <tr class="sec"><td>Name</td><td class="amt">Worked h</td><td class="amt">Required h</td><td class="amt">Target</td><td class="amt">Score</td><td class="amt">Share</td><td class="amt">Incentive</td></tr>
+        <tr class="sec"><td>Name</td><td class="amt">Worked h</td><td class="amt">Required h</td><td class="amt">Extra / short</td><td class="amt">Points</td><td class="amt">Share</td><td class="amt">Incentive</td></tr>
         ${inc.map((x) => `<tr${x.id === r.id ? ' class="me"' : ''}><td>${esc(x.name)}</td>
           <td class="amt ${hoursCls(x)}">${x.attendance === false ? 'Not tracked' : fmtHours(x.workedHours)}</td><td class="amt">${fmtHours(x.requiredHours)}</td>
-          <td class="amt">${x.achievement}%</td><td class="amt">${fmtHours(x.score)}</td><td class="amt">${x.incentiveShare}%</td><td class="amt">${money(x.totalIncentive)}</td></tr>`).join('')}
+          <td class="amt ${hoursCls(x)}">${extraShort(x)}</td><td class="amt">${fmtHours(x.score)}</td><td class="amt">${x.incentiveShare}%</td><td class="amt">${money(x.totalIncentive)}</td></tr>`).join('')}
         <tr class="total"><td>Total</td><td class="amt">${fmtHours(inc.filter((x) => x.attendance !== false).reduce((t, x) => t + x.workedHours, 0))}</td><td></td><td></td>
           <td class="amt">${fmtHours(inc.reduce((t, x) => t + x.score, 0))}</td><td></td><td class="amt">${money(inc.reduce((t, x) => t + x.totalIncentive, 0))}</td></tr>
       </table>` : '<p class="slip-sub">Nobody gets the incentive this month.</p>'}`}
@@ -827,7 +829,8 @@ function payslipText(d, r, forWhatsApp, attMonth) {
   const inc = r.incentive ? incentiveRows(d) : [];
   if (inc.length) {
     lines.push('', b(`Incentive: ${d.incentivePercent}% of sales ${money(d.totalSales)} = ${money(d.pool)}`));
-    inc.forEach((x) => lines.push(`${x.name}: ${x.attendance === false ? 'not tracked' : `${fmtHours(x.workedHours)} h`} of ${fmtHours(x.requiredHours)} h (${x.achievement}%) → ${money(x.totalIncentive)}`));
+    lines.push(`Points = 100 + ${pph(d)} per extra hour − ${pph(d)} per short hour`);
+    inc.forEach((x) => lines.push(`${x.name}: ${x.attendance === false ? 'not tracked' : `${fmtHours(x.workedHours)} h`} of ${fmtHours(x.requiredHours)} h (${extraShort(x)}) → ${fmtHours(x.score)} points → ${money(x.totalIncentive)}`));
   }
   return lines.join('\n');
 }
@@ -853,7 +856,7 @@ function payslipHtml(d, r) {
       <table class="slip-table">
         <tr class="sec"><td colspan="2">Earnings</td></tr>
         ${line('Basic salary', money(r.basicSalary))}
-        ${line(`Sales incentive${r.incentive ? ` <small>(target reached ${r.achievement}%)</small>` : ''}`, money(r.totalIncentive))}
+        ${line(`Sales incentive${r.incentive ? ` <small>(${fmtHours(r.score)} points)</small>` : ''}`, money(r.totalIncentive))}
         ${r.expenses ? line('Expenses paid back', money(r.expenses)) + r.expenseItems.map((x) => `<tr class="sub"><td>${esc(fmtDate(x.date, { day: 'numeric', month: 'short' }))} · ${esc(x.description)}</td><td class="amt">${money(x.amount)}</td></tr>`).join('') : ''}
         <tr class="sec"><td colspan="2">Deductions</td></tr>
         ${line(`Leave <small>(${r.leaveDays} day${r.leaveDays === 1 ? '' : 's'} × ${money(r.perDay)})</small>`, r.leaveDeduction ? '−' + money(r.leaveDeduction) : money(0))}
@@ -1082,11 +1085,10 @@ async function renderSalary() {
       • <b>Salary</b> = basic − (basic ÷ ${d.workingDays} working days × leave days).<br>
       ${autoRules() ? `• <b>Leave days</b> include recorded leaves plus automatic leave on short days (${esc(autoRules())}). Hours worked on those days still count towards worked and extra hours.<br>` : ''}
       ${S.settings.sickLeaveFrom ? `• <b>Unplanned leave</b>: from ${esc(fmtDate(S.settings.sickLeaveFrom, { day: 'numeric', month: 'short', year: 'numeric' }))}, a past working day with no attendance and no leave booked counts as a full day of leave.<br>` : ''}
-      • <b>Required hours</b> = (${d.workingDays} working days − leave days − own holidays) × ${d.hoursPerDay} h. A holiday for selected people is paid but needs no hours from them. Full month = ${d.workingDays * d.hoursPerDay} h.<br>
+      • <b>Required hours</b> = working days the person came in × ${d.hoursPerDay} h (half-day leave: half). Leave days, holidays and weekly offs are left out of both required and worked hours. Staff who don't clock in: (${d.workingDays} − leave) × ${d.hoursPerDay} h.<br>
       • <b>Incentive pool</b> = ${d.incentivePercent}% × total sales ${money(d.totalSales)} = ${money(d.pool)}.<br>
-      • <b>Target reached</b> = hours worked ÷ required hours (100% = exactly the required hours).<br>
-      • <b>Score</b> = hours worked × target reached. Working more than required raises the score faster than the hours alone; working less lowers it.<br>
-      • <b>Incentive</b> = pool × own score ÷ everyone's score. The whole pool is always paid out. Staff marked "No incentive" in Employees are left out.<br>
+      • <b>Points</b> = 100 for the regular work + ${pph(d)} for each hour more than required − ${pph(d)} for each hour short (never below 0).<br>
+      • <b>Incentive</b> = pool × own points ÷ everyone's points. The whole pool is always paid out. Staff marked "No incentive" in Employees are left out.<br>
       • <b>Net pay</b> = salary + incentive. <b>Total to pay</b> = net pay + approved expenses (see the Expenses tab).
     </div>`;
 
@@ -1261,7 +1263,7 @@ function offerTerms(o) {
     ['Date of joining', `${fmtDate(o.joinedOn, { day: 'numeric', month: 'long', year: 'numeric' })}.`],
     ['Salary', `A basic monthly salary of ${fmtMoney(o.basicSalary, cur)} (Rupees ${amountInWords(Number(o.basicSalary))} only), paid every month.`],
   ];
-  if (o.incentive) t.push(['Sales incentive', `You will be eligible for the monthly sales incentive. ${S.settings.incentivePercent}% of the month's total sales is shared among eligible staff according to the hours each person works against their required hours.`]);
+  if (o.incentive) t.push(['Sales incentive', `You will be eligible for the monthly sales incentive. ${S.settings.incentivePercent}% of the month's total sales is shared among eligible staff by points: 100 for the regular work, more for each extra hour, less for each short hour.`]);
   t.push(
     ['Working hours', `${fmtTime12(S.settings.workStart)} to ${fmtTime12(S.settings.workEnd)} (${S.settings.hoursPerDay} hours a day), ${wd.days}. Weekly off: ${wd.offs}. Attendance is recorded on the office clock-in system.`],
     ['Leave', `Planned leave must be requested at least 2 days in advance and approved. A working day missed without approved leave counts as unplanned leave. Leave days are deducted from the salary at the basic salary divided by the month's working days. Holidays are as announced by the company.`],
@@ -1573,7 +1575,8 @@ function renderSettings() {
         </div>
         <h3 style="grid-column:1/-1;margin-top:8px">Incentive</h3>
         <label>Incentive (% of total sales)<input type="number" name="incentivePercent" min="0" max="100" step="0.01" value="${s.incentivePercent}" required></label>
-        <p class="muted small" style="grid-column:1/-1;margin:0">Shared by target reached: score = hours worked × (hours worked ÷ required hours); each person gets pool × own score ÷ everyone's score.</p>
+        <label>Points for each extra / short hour<input type="number" name="incentivePointsPerHour" min="0" max="100" step="0.5" value="${s.incentivePointsPerHour ?? 3}" required></label>
+        <p class="muted small" style="grid-column:1/-1;margin:0">Shared by points: everyone starts at 100 for the regular work, + these points for each hour more than required, − for each hour short. Each person gets pool × own points ÷ everyone's points.</p>
         <div class="form-actions" style="grid-column:1/-1"><button class="primary">Save settings</button></div>
       </form>
     </div>
