@@ -295,6 +295,13 @@ function schema_sql(): array
             design_name VARCHAR(200) NOT NULL DEFAULT '', gsm VARCHAR(40) NOT NULL DEFAULT '', product VARCHAR(150) NOT NULL DEFAULT '',
             color VARCHAR(80) NOT NULL DEFAULT '', size VARCHAR(40) NOT NULL DEFAULT '', qty INT NOT NULL DEFAULT 0, updated_at DATETIME NULL,
             UNIQUE KEY (partner_id, kind, design_id, gsm, product, color, size)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        // "Forgot password" on the partner portal: the partner asks from their phone, Looma staff check (call the
+        // registered mobile) and approve, then only that same phone can set a new password. Token kept as a hash.
+        "CREATE TABLE IF NOT EXISTS partner_resets (
+            id INT AUTO_INCREMENT PRIMARY KEY, partner_user_id INT NOT NULL, partner_id INT NOT NULL, token_hash CHAR(64) NOT NULL,
+            status VARCHAR(10) NOT NULL DEFAULT 'pending', ip VARCHAR(64) NOT NULL DEFAULT '', device VARCHAR(255) NOT NULL DEFAULT '',
+            created_at DATETIME NOT NULL, decided_by INT NULL, decided_at DATETIME NULL, expires_at DATETIME NULL, used_at DATETIME NULL,
+            UNIQUE KEY (token_hash), INDEX (status), INDEX (partner_user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS partner_stock_moves (
             id INT AUTO_INCREMENT PRIMARY KEY, partner_id INT NOT NULL, stock_id INT NOT NULL, qty_change INT NOT NULL, reason VARCHAR(10) NOT NULL,
             partner_order_id INT NULL, order_id INT NULL, note VARCHAR(255) NOT NULL DEFAULT '', created_by INT NULL, created_at DATETIME NOT NULL,

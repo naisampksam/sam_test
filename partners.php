@@ -5,6 +5,7 @@ require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/shopify.php';
 require __DIR__ . '/inc/partner_admin.php';
 require_once __DIR__ . '/inc/bank.php';
+require_once __DIR__ . '/inc/partner_reset.php';
 
 require_login();
 if (!cap('partners')) {
@@ -32,6 +33,7 @@ $todo = array_filter([
     ['💸', $c['payouts'], 'payout', 'payouts', 'to send', 'partner_money.php#tocheck'],
     ['🚚', $c['cod'], 'COD order', 'COD orders', 'to tick when the courier pays', 'partner_money.php#cod'],
     ['🙋', $c['signups'], 'sign-up', 'sign-ups', 'to approve', '#signups'],
+    ['🔑', $c['resets'], 'password reset', 'password resets', 'to check', '#resets'],
 ], fn($t) => $t[1] > 0);
 $pageTitle = 'Partners';
 $active = 'partners';
@@ -72,6 +74,22 @@ require __DIR__ . '/inc/header.php';
         <label class="small">Customer ID <input name="code" value="<?= h($w['code']) ?>" style="max-width:150px"></label>
         <button class="btn small primary" name="action" value="approve"<?= !$jpay && $jfee > 0 ? ' onclick="return confirm(\'They have not paid the joining ₹' . h(inr_number($jfee)) . ' yet. Approve anyway?\')"' : $jAsk ?>>✓ Approve</button>
         <button class="btn small ghost" name="action" value="reject" onclick="return confirm('Reject this sign-up?')">Reject</button></form>
+    </div>
+  <?php endforeach; ?>
+</section>
+<?php endif; ?>
+
+<?php $resets = partner_resets_waiting(); if ($resets): ?>
+<section class="panel pm-wait pm-resets" id="resets">
+  <h2>🔑 Password resets to check <span class="count"><?= count($resets) ?></span> <small class="muted">partners who tapped “Forgot password?”</small></h2>
+  <p class="alert warn small"><b>Before you approve:</b> call the <b>registered mobile</b> shown here (not a number from WhatsApp or a new caller) and ask if they asked for a new password just now. Not them, or no answer? Tap <b>Refuse</b>.</p>
+  <?php foreach ($resets as $r): ?>
+    <div class="pm-row">
+      <div><b><?= h($r['partner_name']) ?></b> · login <b><?= h($r['username']) ?></b><?= $r['user_name'] !== '' ? ' (' . h($r['user_name']) . ')' : '' ?> · 📞 <a href="tel:<?= h($r['phone']) ?>"><?= h($r['phone']) ?></a>
+        <br><span class="small muted">Asked <?= h(fmt_date($r['created_at'], true)) ?> · <?= h(preset_device((string)$r['device'])) ?> · IP <?= h($r['ip']) ?></span></div>
+      <form method="post" action="<?= h(base_url('admin/partners.php')) ?>" class="inline-form"><?= csrf_field() ?><input type="hidden" name="rid" value="<?= (int)$r['id'] ?>">
+        <button class="btn small primary" name="action" value="reset_ok" onclick="return confirm('Did you call <?= h($r['phone']) ?> and did <?= h(addslashes($r['partner_name'])) ?> say they asked? Approve?')">✓ Approve</button>
+        <button class="btn small ghost" name="action" value="reset_no" onclick="return confirm('Refuse this password reset?')">Refuse</button></form>
     </div>
   <?php endforeach; ?>
 </section>

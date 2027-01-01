@@ -16,7 +16,7 @@ const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/');
   ok(await a.locator('header a:has-text("How to")').count() >= 1, '“How to” is in the top bar');
   await a.click('header a:has-text("How to") >> nth=0'); await a.waitForLoadState();
   const all = await visible(a);
-  ok(all.length === 56, 'admin sees every topic: ' + all.length);
+  ok(all.length === 57, 'admin sees every topic: ' + all.length);
 
   // search in plain words
   let r = await search(a, 'how I can create order');
@@ -46,7 +46,7 @@ const U = (process.env.BASE_URL || 'http://127.0.0.1:8080/');
 
   // what's in the app
   await search(a, '');
-  ok(await a.locator('#sopOptions').isVisible() && await a.locator('.sop-opt').count() === 34, '“What’s in the app”: 34 options for the admin');
+  ok(await a.locator('#sopOptions').isVisible() && await a.locator('.sop-opt').count() === 35, '“What’s in the app”: 35 options for the admin');
   await search(a, 'stock'); ok(await a.locator('#sopOptions').isHidden(), 'hidden while searching');
   await search(a, '');
   await a.click('.sop-opt:has-text("Damaged")'); await a.waitForTimeout(200);

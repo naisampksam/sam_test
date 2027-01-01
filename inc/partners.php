@@ -1027,6 +1027,7 @@ function partner_admin_counts(): array
     };
     return [
         'signups' => $one("SELECT COUNT(*) FROM partners WHERE approval = 'pending'"),
+        'resets' => $one("SELECT COUNT(*) FROM partner_resets WHERE status = 'pending' AND created_at > '" . date('Y-m-d H:i:s', time() - 48 * 3600) . "'"),
         'orders' => $one("SELECT COUNT(*) FROM partner_orders WHERE status = 'new'"),
         'changes' => $one("SELECT COUNT(*) FROM partner_orders WHERE change_state = 'open'"),
         'payments' => $one("SELECT COUNT(*) FROM partner_ledger l JOIN partners p ON p.id = l.partner_id WHERE l.status = 'pending' AND l.kind = 'payment'"),

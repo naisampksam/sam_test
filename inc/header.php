@@ -114,7 +114,8 @@ if (is_admin()) {
 }
 if (cap('partners')) { // the admin, and staff given “Partners (POD)”
     try {
-        $pdWait = (int)q("SELECT COUNT(*) FROM partners WHERE approval = 'pending'")->fetchColumn();
+        $pdWait = (int)q("SELECT COUNT(*) FROM partners WHERE approval = 'pending'")->fetchColumn()
+            + (int)q("SELECT COUNT(*) FROM partner_resets WHERE status = 'pending' AND created_at > ?", [date('Y-m-d H:i:s', time() - 48 * 3600)])->fetchColumn();
     } catch (Throwable $e) {
         $pdWait = 0;
     }

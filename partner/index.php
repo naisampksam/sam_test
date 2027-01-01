@@ -35,6 +35,7 @@ if (!$pu) {
         </div>
         <button class="pt-btn filled wide">Log in</button>
       </form>
+      <p class="pt-sub pt-forgot-link"><a href="<?= h(base_url('partner/forgot.php')) ?>">Forgot password?</a></p>
       <div class="pt-login-or"><span>New to Looma?</span></div>
       <a class="pt-btn tinted wide" href="<?= h(base_url('partner/register.php')) ?>">Create a partner account</a>
     </div>

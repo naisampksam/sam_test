@@ -6,6 +6,7 @@ require __DIR__ . '/../inc/shopify.php';
 require __DIR__ . '/../inc/partner_money.php';
 require __DIR__ . '/../inc/partner_stock.php';
 require __DIR__ . '/../inc/partner_admin.php';
+require __DIR__ . '/../inc/partner_reset.php';
 
 require_login();
 if (!cap('partners')) { // the admin, and staff the admin gave “Partners (POD)”
@@ -36,6 +37,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $err = partner_approve((int)($_POST['pid'] ?? 0), $act === 'approve', (string)($_POST['code'] ?? ''));
         flash($err ?? ($act === 'approve' ? 'Approved — they can log in now. Set their prices below.' : 'Sign-up rejected.'), $err ? 'err' : 'ok');
         redirect($act === 'approve' && !$err ? 'admin/partners.php?id=' . (int)$_POST['pid'] . '&t=prices' : 'partners.php');
+    } elseif (in_array($act, ['reset_ok', 'reset_no'], true)) { // a partner's "Forgot password?" request
+        $err = partner_reset_decide((int)($_POST['rid'] ?? 0), $act === 'reset_ok');
+        flash($err ?? ($act === 'reset_ok' ? '✓ Approved — they can set a new password on their phone for the next 24 hours.' : 'Password reset refused.'), $err ? 'err' : 'ok');
+        redirect('partners.php');
     } elseif ($act === 'money' && $p) {
         $errors = save_partner_money($id, $_POST, $_FILES['qr_own'] ?? null);
         if (!$errors) {
@@ -308,6 +313,12 @@ $portal = partner_portal_url();
     <input name="password" type="password" required placeholder="Password (8+, letters and numbers)" autocomplete="new-password" aria-label="Password">
     <button class="btn primary small">＋ Add login</button></form>
   <p class="hint">A new password or switching a login off logs that person out at once.</p>
+  <?php if ($ph = partner_reset_history($id)): $phs = ['pending' => '⏳ waiting', 'approved' => '✓ approved, not set yet', 'used' => '✓ new password set', 'refused' => '✗ refused', 'expired' => 'expired', 'replaced' => 'replaced by a newer one']; ?>
+  <h3 class="small">“Forgot password?” requests</h3>
+  <ul class="small muted pm-resethist">
+  <?php foreach ($ph as $r): ?><li><?= h(fmt_date($r['created_at'], true)) ?> · <b><?= h($r['username']) ?></b> · <?= h($phs[$r['status']] ?? $r['status']) ?><?= $r['staff'] ? ' · by ' . h($r['staff']) : '' ?> · <?= h(preset_device((string)$r['device'])) ?></li><?php endforeach; ?>
+  </ul>
+  <?php endif; ?>
 </section>
 <section class="panel" id="money" data-ptab="prices"<?= $t === 'prices' ? '' : ' hidden' ?>>
   <h2>Prices &amp; payment <small class="muted">before GST · charged when you accept an order</small></h2>

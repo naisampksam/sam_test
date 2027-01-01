@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
     <button class="btn primary">Log in</button>
   </form>
+  <p class="muted small auth-forgot">Forgot your password? Ask the admin to set a new one (Staff → your name).</p>
 </main>
 </body>
 </html>
