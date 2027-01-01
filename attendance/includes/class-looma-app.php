@@ -1020,7 +1020,7 @@ class Looma_App {
 					'name'            => $emp['name'],
 					'workingDays'     => $cfg['workingDays'],
 					'hoursPerDay'     => $hpd,
-					'requiredMinutes' => max( 0, $cfg['workingDays'] - $leave - ( $summary ? $summary['holidayDays'] : 0 ) ) * $hpd * 60,
+					'requiredMinutes' => ( $summary && false !== ( $summary['attendance'] ?? true ) ? $summary['requiredDays'] : max( 0, $cfg['workingDays'] - $leave - ( $summary ? $summary['holidayDays'] : 0 ) ) ) * $hpd * 60, // days came in × hours a day
 					'holidayDays'     => $summary ? $summary['holidayDays'] : 0,
 					'totalMinutes'    => $summary ? $summary['totalMinutes'] : 0,
 					'daysPresent'     => $summary ? $summary['daysPresent'] : 0,
@@ -1618,7 +1618,8 @@ class Looma_App {
 				$cfg     = $self->month_config( $month );
 				$hpd     = $self->db['settings']['hoursPerDay'];
 				foreach ( $summary['employees'] as &$e ) {
-					$e['requiredMinutes'] = max( 0, $cfg['workingDays'] - $e['leaveDays'] - $e['holidayDays'] ) * $hpd * 60; // personal holidays need no hours
+					// clock-in staff: days they came in × hours a day (leave not counted); others: the month less leave
+					$e['requiredMinutes'] = ( false !== ( $e['attendance'] ?? true ) ? $e['requiredDays'] : max( 0, $cfg['workingDays'] - $e['leaveDays'] - $e['holidayDays'] ) ) * $hpd * 60;
 				}
 				unset( $e );
 				return array_merge(

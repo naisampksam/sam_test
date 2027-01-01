@@ -179,6 +179,10 @@ class Looma_Calc {
 			$open_sessions = 0;
 			$auto_half     = 0;
 			$auto_full     = 0;
+			// required hours come only from the days the person came in: each working day with attendance needs
+			// hoursPerDay, less any leave on that day (½-day leave = half). Leave days, holidays and weekly offs need none.
+			$required_days = 0;
+			$all_minutes   = 0; // every clocked minute, also on offs / holidays / leave days (not used for pay)
 
 			foreach ( $dates as $date ) {
 				$day_sessions = array();
@@ -254,13 +258,22 @@ class Looma_Calc {
 					'autoHalfDay' => (bool) $half,
 					'sick'        => false,
 				);
-				$total_minutes += $minutes;
+				$all_minutes   += $minutes;
 				$open_sessions += $open;
 				if ( $day_sessions ) {
 					$days_present++;
 				}
 				if ( $full ) {
 					$auto_full++;
+				}
+				// worked and required hours both count only working days the person came in: weekly offs, holidays,
+				// own holidays and full-day leave days are left out of both (½-day leave: the hours count, 4½ h required)
+				if ( $day_sessions && ! $running && ! in_array( Looma_Time::weekday( $date ), $offs, false ) && ! isset( $holidays[ $date ] ) && ! isset( $own[ $date ] ) ) {
+					$off_part = $leave ? ( isset( $leave['portion'] ) ? (float) $leave['portion'] : 0 ) : ( $full ? 1 : ( $half ? 0.5 : 0 ) );
+					if ( $off_part < 1 ) {
+						$required_days += 1 - $off_part;
+						$total_minutes += $minutes;
+					}
 				}
 				if ( $half ) {
 					$auto_half++;
@@ -281,6 +294,7 @@ class Looma_Calc {
 				'incentive'         => ! isset( $e['incentive'] ) || false !== $e['incentive'],
 				'attendance'        => $tracked,
 				'totalMinutes'      => $total_minutes,
+				'allMinutes'        => $all_minutes,
 				'daysPresent'       => $days_present,
 				'leaveDays'         => $recorded + $auto_half * 0.5 + $auto_full + $sick_days,
 				'recordedLeaveDays' => $recorded,
@@ -288,6 +302,7 @@ class Looma_Calc {
 				'autoFullDays'      => $auto_full,
 				'sickDays'          => $sick_days,
 				'holidayDays'       => $holiday_days,
+				'requiredDays'      => $required_days,
 				'openSessions'      => $open_sessions,
 				'days'              => $days,
 			);
@@ -304,7 +319,8 @@ class Looma_Calc {
 	 * Salary + incentive for a month.
 	 *
 	 *  Monthly salary  = basic - (basic / workingDays) * leaveDays
-	 *  Required hours  = (workingDays - leaveDays) * hoursPerDay
+	 *  Required hours  = days the person came in (less leave on those days) * hoursPerDay;
+ *                    leave is not counted. Staff who don't clock in: (workingDays - leaveDays) * hoursPerDay
 	 *  Extra hours     = max(0, workedHours - requiredHours)
 	 *
 	 *  Incentive pool  = totalSales * incentivePercent%            (default 1%)
@@ -323,9 +339,10 @@ class Looma_Calc {
 			$basic                 = (float) $r['basicSalary'];
 			$leave_days            = min( $r['leaveDays'], $working_days );
 			$holiday_days          = isset( $r['holidayDays'] ) ? (float) $r['holidayDays'] : 0; // personal holidays: paid, but no hours expected
-			$required              = max( 0, $working_days - $leave_days - $holiday_days ) * $hpd;
 			// staff who don't clock in count as working exactly their required hours
 			$tracked               = ! isset( $r['attendance'] ) || false !== $r['attendance'];
+			// clock-in staff: hours per day × the days they came in (leave not counted); others: the month less leave
+			$required              = $tracked && isset( $r['requiredDays'] ) ? $r['requiredDays'] * $hpd : max( 0, $working_days - $leave_days - $holiday_days ) * $hpd;
 			$worked                = $tracked ? $r['totalMinutes'] / 60 : $required;
 			$r['attendance']       = $tracked;
 			$per_day               = $working_days > 0 ? $basic / $working_days : 0;
@@ -381,6 +398,7 @@ class Looma_Calc {
 				'autoFullDays'      => $r['autoFullDays'] ?? 0,
 				'sickDays'          => $r['sickDays'] ?? 0,
 				'holidayDays'       => $r['holidayDays'] ?? 0,
+				'requiredDays'      => $r['requiredDays'] ?? null,
 			);
 		}
 

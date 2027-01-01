@@ -763,7 +763,7 @@ function payslipPage2(d, r, attMonth) {
       <h3 class="slip-h">Hours</h3>
       <div class="slip-grid">
         <div><span>Required, full month</span><b>${fmtHours(fullMonth)}</b><small>${d.workingDays} days × ${hpd} h, without leave</small></div>
-        <div><span>Required after leave</span><b>${fmtHours(r.requiredHours)}</b><small>(${d.workingDays} − ${r.leaveDays} leave${r.holidayDays ? ` − ${r.holidayDays} own holiday${r.holidayDays === 1 ? '' : 's'}` : ''}) × ${hpd} h</small></div>
+        <div><span>Required</span><b>${fmtHours(r.requiredHours)}</b><small>${tracked && r.requiredDays != null ? `${+r.requiredDays.toFixed(2)} day${r.requiredDays === 1 ? '' : 's'} came in × ${hpd} h · leave, holidays and offs not counted` : `(${d.workingDays} − ${r.leaveDays} leave${r.holidayDays ? ` − ${r.holidayDays} own holiday${r.holidayDays === 1 ? '' : 's'}` : ''}) × ${hpd} h`}</small></div>
         <div class="${hoursCls(r)}"><span>Worked</span><b>${tracked ? fmtHours(r.workedHours) : 'Not tracked'}</b>${tracked ? `<small>${hoursNote(r)}</small>` : ''}</div>
         <div><span>Days present</span><b>${tracked ? r.daysPresent : '—'}</b><small>of ${d.workingDays} working days</small></div>
       </div>
@@ -818,7 +818,8 @@ function payslipText(d, r, forWhatsApp, attMonth) {
   const lc = leaveCounts(att);
   lines.push('', b('Hours'),
     `Required, full month (without leave): ${fmtHours(d.workingDays * d.hoursPerDay)} h`,
-    `Required after leave${r.holidayDays ? ` and ${r.holidayDays} own holiday${r.holidayDays === 1 ? '' : 's'}` : ''}: ${fmtHours(r.requiredHours)} h`,
+    r.attendance !== false && r.requiredDays != null ? `Required (${+r.requiredDays.toFixed(2)} days came in × ${d.hoursPerDay} h, leave not counted): ${fmtHours(r.requiredHours)} h`
+      : `Required after leave${r.holidayDays ? ` and ${r.holidayDays} own holiday${r.holidayDays === 1 ? '' : 's'}` : ''}: ${fmtHours(r.requiredHours)} h`,
     `Worked: ${r.attendance === false ? 'not tracked' : `${fmtHours(r.workedHours)} h`}`,
     '', b('Leave'),
     `Planned: ${lc.plannedFull} full, ${lc.plannedHalf} half · Unplanned: ${lc.unplanned} · Short day: ${lc.shortFull} full, ${lc.shortHalf} half${r.futureLeaveDays ? ` · After the till date: ${r.futureLeaveDays}` : ''} · Total: ${r.leaveDays} days`);

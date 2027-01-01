@@ -159,6 +159,22 @@ $left = $mk(false); $stay = $mk(true);
 t('left mid-month (inactive): 17 days present, the other 10 working days are leave', $left['daysPresent'] === 17 && $left['leaveDays'] == 10, [$left['daysPresent'], $left['leaveDays']]);
 t('same for someone still active', $stay['leaveDays'] == 10, $stay['leaveDays']);
 
+// required hours = days the person came in × hours a day; leave (and a holiday inside a typed working-days count) not counted
+$db = ['settings' => ['hoursPerDay' => 9, 'weeklyOffs' => [0], 'sickLeaveFrom' => '2026-01-01', 'halfDayShortHours' => 2, 'fullDayShortHours' => 5],
+    'employees' => [['id' => 'v', 'name' => 'Vy', 'active' => true, 'basicSalary' => 20000, 'joinedOn' => '2025-01-01']],
+    'sessions' => [], 'leaves' => [], 'leaveRequests' => [], 'holidays' => [['date' => '2026-12-25', 'name' => 'Christmas']]];
+foreach (Looma_Time::month_dates('2026-12') as $d) {
+    if (Looma_Time::weekday($d) === 0 || in_array($d, ['2026-12-05', '2026-12-12', '2026-12-23', '2026-12-25'], true)) continue;
+    $db['sessions'][] = ['id' => 'v' . $d, 'employeeId' => 'v', 'date' => $d, 'in' => '09:10', 'out' => '18:00', 'status' => 'approved'];
+}
+$db['sessions'][] = ['id' => 'vsun', 'employeeId' => 'v', 'date' => '2026-12-27', 'in' => '10:00', 'out' => '12:00', 'status' => 'approved']; // came on a Sunday
+$vy = Looma_Calc::attendance_summary($db, '2026-12', '2027-01-02')['employees'][0];
+$vs = Looma_Calc::compute_salary([$vy], 27, 0, $db['settings'])['rows'][0];
+t('required hours: 23 working days came in × 9 h = 207 h (3 unplanned leave, Christmas and a Sunday visit need none)',
+    $vy['leaveDays'] == 3 && $near($vs['requiredHours'], 207), [$vy['daysPresent'], $vy['leaveDays'], $vs['requiredHours']]);
+t('worked hours: only those 23 working days (the 2 h on a Sunday left out): 23 × 8 h 50 m', $near($vs['workedHours'], 23 * (8 + 50 / 60)), $vs['workedHours']);
+t('required hours: short = 207 h − worked', $near($vs['shortHours'], 207 - $vs['workedHours']), [$vs['workedHours'], $vs['shortHours']]);
+
 t('inr_number with a minus: -504 → -504.00, -1222 → -1,222.00, -1234567.5 → -12,34,567.50, -0.001 → 0.00',
     [inr_number(-504, 2), inr_number(-1222, 2), inr_number(-1234567.5, 2), inr_number(-0.001, 2), inr_number(123456)] === ['-504.00', '-1,222.00', '-12,34,567.50', '0.00', '1,23,456']);
 // ---- partner shipping: Kerala / outside Kerala per piece; bulk by weight; recharge rounded up to ₹100
